@@ -4,6 +4,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { ProblemDetailsFilter } from './infrastructure/problem-details.filter.js';
 import { serializeRequest, serializeResponse } from './infrastructure/redact.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 
@@ -18,6 +20,8 @@ import { PlatformModule } from './modules/platform/platform.module.js';
     InfrastructureModule,
     PlatformModule,
     IdentityModule,
+    CustomersModule,
+    CatalogModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })

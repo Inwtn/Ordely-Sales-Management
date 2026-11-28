@@ -91,12 +91,18 @@ model Organization {
   id           String   @id @default(uuid(7)) @db.Uuid
   name         String
   baseCurrency String   @map("base_currency") @db.Char(3)
+  skuPrefix    String   @default("P") @map("sku_prefix")
+  /// Próximo número da sequência de SKU: só cresce, para nunca reutilizar um código.
+  nextSkuNumber Int     @default(1) @map("next_sku_number")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   memberships Membership[]
   invitations Invitation[]
   auditEvents AuditEvent[]
+  customers   Customer[]
+  categories  ProductCategory[]
+  products    Product[]
 
   @@map("organizations")
 }
@@ -142,6 +148,72 @@ model Invitation {
   @@unique([organizationId, id])
   @@index([organizationId, email])
   @@map("invitations")
+}
+
+// Clientes e catálogo (DOMAIN_MODEL.md §4.2 e §4.3)
+
+model Customer {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  /// Nome sem acentos nem caixa, para a busca por trigramas.
+  searchName     String    @map("search_name")
+  phone          String?
+  whatsapp       String?
+  email          String?
+  address        String?
+  notes          String?
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, searchName])
+  @@index([organizationId, phone])
+  @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_search_name_trgm_idx")
+  @@map("customers")
+}
+
+model ProductCategory {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products     Product[]
+
+  @@unique([organizationId, id])
+  @@map("product_categories")
+}
+
+model Product {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  name                  String
+  searchName            String   @map("search_name")
+  sku                   String
+  brand                 String?
+  description           String?
+  categoryId            String?  @map("category_id") @db.Uuid
+  estimatedCostMinor    BigInt?  @map("estimated_cost_minor")
+  estimatedCostCurrency String?  @map("estimated_cost_currency") @db.Char(3)
+  suggestedPriceMinor   BigInt?  @map("suggested_price_minor")
+  active                Boolean  @default(true)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category     ProductCategory? @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, searchName])
+  @@index([organizationId, categoryId])
+  @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_search_name_trgm_idx")
+  @@map("products")
 }
 
 // Auditoria: somente inserção (um gatilho no banco rejeita alterações).

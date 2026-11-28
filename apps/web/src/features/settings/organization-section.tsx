@@ -9,6 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { ME_KEY } from '@/features/session/use-me';
@@ -43,7 +44,11 @@ function OrganizationForm({
   const notify = useToast();
   const form = useForm<OrganizationInput>({
     resolver: zodResolver(organizationInputSchema),
-    values: { name: organization.name, baseCurrency: organization.baseCurrency },
+    values: {
+      name: organization.name,
+      baseCurrency: organization.baseCurrency,
+      skuPrefix: organization.skuPrefix,
+    },
   });
   const save = useMutation({
     mutationFn: settingsApi.updateOrganization,
@@ -62,6 +67,25 @@ function OrganizationForm({
       onSubmit={form.handleSubmit((values) => save.mutate(values))}
     >
       <OrganizationFields form={form} disabled={!canEdit} />
+      <Field
+        label="Prefixo do SKU"
+        hint={
+          form.formState.errors.skuPrefix ? (
+            <FormError message={form.formState.errors.skuPrefix.message} />
+          ) : (
+            'Vale para os produtos novos. Com “P”, os códigos são P01, P02…'
+          )
+        }
+      >
+        <Input
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={6}
+          className="font-mono"
+          disabled={!canEdit}
+          {...form.register('skuPrefix')}
+        />
+      </Field>
       <FormError message={save.error?.message} />
       {canEdit ? (
         <Button

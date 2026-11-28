@@ -33,7 +33,7 @@
 | Linguagem | TypeScript 6.0 (fixado) | **ajustado** | O TypeScript 7 ainda não é suportado pelo `typescript-eslint`, que quebra o lint. Reavaliar quando houver suporte. |
 | Monorepo | pnpm workspaces + Turborepo | **adicionado** | Compartilhar contratos e regras entre web e api sem publicar pacotes. Cache de build e teste. |
 | Frontend | Next.js (App Router), React, TypeScript strict | mantido | |
-| UI | Tailwind CSS + shadcn/ui personalizado | mantido | Os componentes ficam no repositório e são adaptados ao design system (DESIGN.md). |
+| UI | Tailwind CSS + shadcn/ui personalizado | mantido | Os componentes ficam no repositório e são adaptados ao design system (DESIGN.md). Comportamento acessível de folha e combobox vem do Radix e do `cmdk`, base do shadcn/ui. |
 | Dados no cliente | TanStack Query | mantido | Cache, invalidação e atualizações otimistas em telas muito interativas. |
 | Formulários | React Hook Form + Zod | mantido | Os schemas vêm do pacote de contratos. |
 | Backend | NestJS | mantido | O domínio tem regras transacionais relevantes (alocação, pagamentos). Módulos, injeção de dependência e guards dão estrutura sem inventar framework. |
@@ -171,7 +171,8 @@ O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalh
 - Base: `/api/v1`. Recursos no plural, em inglês: `/orders`, `/orders/{id}/payments`, `/purchase-cycles/{id}/lines`.
 - Os schemas de request e response ficam em `packages/contracts`. Controllers e cliente web usam os mesmos.
 - **Erros** no formato RFC 9457 (`application/problem+json`), com `type`, `title`, `status`, `detail` e um `code` estável para a UI (ex.: `ORDER_ITEM_BELOW_ALLOCATED`).
-- **Paginação** por cursor (`?cursor=&limit=`) em listas que crescem (pedidos, clientes, auditoria).
+- **Paginação** por cursor (`?cursor=&limit=`) em listas que só crescem (pedidos, auditoria). Clientes e produtos usam `?limit=&offset=`: são cadastros pequenos, e a busca ordena por semelhança.
+- **Busca por nome** em SQL cru (`infrastructure/search.ts`), sobre `search_name`: trecho, texto sem espaços ou semelhança de trigramas a partir de 0,4. Por ser SQL cru, a organização é filtrada ali, e a suíte de multi-tenancy cobre as listas com e sem termo.
 - **Idempotência:** o header `Idempotency-Key` é obrigatório em `POST /orders/{id}/payments` e recomendado em criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso.
 - **Concorrência otimista** na edição de pedidos: `If-Match` com a versão (`updated_at`). Uma versão divergente retorna `412`.
 - Datas em ISO 8601 UTC. O fuso de exibição vem da organização.

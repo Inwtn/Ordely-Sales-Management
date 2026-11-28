@@ -207,15 +207,21 @@ a {
   overscroll-behavior: contain;
 }
 
-.sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.sheet[open] {
+.sheet {
   box-shadow:
     0 4px 16px rgb(0 0 0 / 0.08),
     0 1px 2px rgb(0 0 0 / 0.06);
   animation: sheet-in 150ms ease-out;
+}
+
+.skeleton {
+  animation: skeleton-in 0s linear 300ms both;
+}
+
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes sheet-in {

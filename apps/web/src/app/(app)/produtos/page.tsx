@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { EmptyState, Summary } from '@/components/page-header';
+import { Suspense } from 'react';
+import { ProductsScreen } from '@/features/catalog/products-screen';
 import { messages } from '@/messages/pt-BR';
 
 export const metadata: Metadata = { title: messages.nav.products };
 
 export default function Page() {
   return (
-    <>
-      <Summary title={messages.nav.products} />
-      <EmptyState>{messages.empty.products}</EmptyState>
-    </>
+    <Suspense>
+      <ProductsScreen />
+    </Suspense>
   );
 }

@@ -100,12 +100,13 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | Coluna | Tipo | Notas |
 |---|---|---|
 | name | text | obrigatório |
+| search_name | text | nome sem acentos, caixa e pontuação, gravado pela aplicação (`searchKey`) |
 | phone, whatsapp, email | text null | telefones normalizados para E.164 quando possível |
 | address | text null | texto livre. Endereço estruturado não é necessário no MVP. |
 | notes | text null | |
 | archived_at | timestamptz null | |
 
-Índices: `(organization_id, name)` com `pg_trgm` para busca; `(organization_id, phone)`.
+Índices: trigram (`pg_trgm`) em `search_name` para busca; `(organization_id, phone)`.
 
 ### 4.3 Catalog
 
@@ -115,16 +116,16 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | Coluna | Tipo | Notas |
 |---|---|---|
 | name | text | obrigatório |
-| sku | text | obrigatório; gerado na criação como `sku_prefix` + `next_sku_number` com no mínimo 2 dígitos (`P01`); editável. Ordenar pela sequência, não pelo texto (`P100` viria antes de `P11`) |
+| sku | text | obrigatório; gerado na criação como `sku_prefix` + `next_sku_number` com no mínimo 2 dígitos (`P01`); não editável. Ordenar pela sequência, não pelo texto (`P100` viria antes de `P11`) |
 | brand, description | text null | |
 | category_id | uuid null | FK composta |
 | estimated_cost_minor / estimated_cost_currency | bigint null / char(3) null | ambos ou nenhum (`CHECK`) |
 | suggested_price_minor | bigint null | na moeda base |
 | active | boolean | |
 
-Índices: trigram em `name`; `UNIQUE (organization_id, lower(sku))`.
+Índices: trigram em `search_name` (mesma coluna dos clientes); `UNIQUE (organization_id, lower(sku))`.
 
-Se o usuário editou um SKU para um valor que coincide com um número futuro da sequência (ex.: digitou `P50` manualmente), a geração pula para o próximo número livre. A criação tenta de novo ao encontrar conflito no índice único, em vez de consultar antes.
+Depois de uma troca de prefixo, um código novo pode coincidir com um antigo (`P1` + `05` e `P` + `105`): a criação pula para o próximo número ao encontrar conflito no índice único. O número é reservado por uma atualização atômica fora da transação do produto: uma falha deixa um intervalo na sequência, nunca um número repetido.
 
 ### 4.4 Orders
 

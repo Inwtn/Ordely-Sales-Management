@@ -1,0 +1,41 @@
+import {
+  type ProductInput,
+  type ProductUpdate,
+  categoryListSchema,
+  categorySchema,
+  nextSkuSchema,
+  productPageSchema,
+  productSchema,
+} from '@ordely/contracts';
+import { api } from '@/lib/api';
+
+export type ProductStatus = 'active' | 'inactive' | 'all';
+
+export const CATEGORIES_KEY = ['categories'] as const;
+
+export const catalogApi = {
+  products: (query: {
+    status: ProductStatus;
+    search: string;
+    categoryId?: string;
+    offset?: number;
+    limit?: number;
+  }) => {
+    const params = new URLSearchParams({ status: query.status });
+    if (query.search) params.set('search', query.search);
+    if (query.categoryId) params.set('categoryId', query.categoryId);
+    if (query.offset) params.set('offset', String(query.offset));
+    if (query.limit) params.set('limit', String(query.limit));
+    return api.get(`/products?${params}`, productPageSchema);
+  },
+  nextSku: () => api.get('/products/next-sku', nextSkuSchema),
+  createProduct: async (input: ProductInput) =>
+    productSchema.parse(await api.post('/products', input)),
+  updateProduct: async (id: string, input: ProductUpdate) =>
+    productSchema.parse(await api.patch(`/products/${id}`, input)),
+  categories: () => api.get('/categories', categoryListSchema),
+  createCategory: async (name: string) =>
+    categorySchema.parse(await api.post('/categories', { name })),
+  renameCategory: (id: string, name: string) => api.patch(`/categories/${id}`, { name }),
+  removeCategory: (id: string) => api.delete(`/categories/${id}`),
+};

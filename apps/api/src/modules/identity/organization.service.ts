@@ -4,7 +4,7 @@ import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 
-const select = { id: true, name: true, baseCurrency: true } as const;
+const select = { id: true, name: true, baseCurrency: true, skuPrefix: true } as const;
 
 @Injectable()
 export class OrganizationService {

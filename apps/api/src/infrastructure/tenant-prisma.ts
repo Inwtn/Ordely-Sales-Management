@@ -7,6 +7,9 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Membership: 'organizationId',
   Invitation: 'organizationId',
   AuditEvent: 'organizationId',
+  Customer: 'organizationId',
+  ProductCategory: 'organizationId',
+  Product: 'organizationId',
 };
 
 const FILTERED_OPERATIONS = new Set([

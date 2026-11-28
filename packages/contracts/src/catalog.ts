@@ -1,0 +1,53 @@
+import { z } from 'zod';
+import { optionalText, pageQueryShape, pageSchema, requiredName } from './fields.js';
+import { moneySchema } from './money.js';
+
+export const categoryInputSchema = z.object({ name: requiredName(60) });
+export type CategoryInput = z.infer<typeof categoryInputSchema>;
+
+export const categorySchema = z.object({ id: z.uuid(), name: z.string() });
+export type CategoryDto = z.infer<typeof categorySchema>;
+export const categoryListSchema = z.array(categorySchema);
+
+const positiveAmount = z.string().regex(/^\d{1,15}$/, 'Informe um valor válido.');
+
+export const productInputSchema = z.object({
+  name: requiredName(160),
+  brand: optionalText(60),
+  description: optionalText(1000),
+  categoryId: z.uuid().nullable().optional(),
+  estimatedCost: moneySchema.extend({ amountMinor: positiveAmount }).nullable().optional(),
+  /** Na moeda base da organização. */
+  suggestedPriceMinor: positiveAmount.nullable().optional(),
+});
+export type ProductInput = z.infer<typeof productInputSchema>;
+
+export const productUpdateSchema = productInputSchema
+  .partial()
+  .extend({ active: z.boolean().optional() });
+export type ProductUpdate = z.infer<typeof productUpdateSchema>;
+
+export const productSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  sku: z.string(),
+  brand: z.string().nullable(),
+  description: z.string().nullable(),
+  category: categorySchema.nullable(),
+  estimatedCost: moneySchema.nullable(),
+  suggestedPriceMinor: z.string().nullable(),
+  active: z.boolean(),
+});
+export type ProductDto = z.infer<typeof productSchema>;
+export const productPageSchema = pageSchema(productSchema);
+
+/** Código que o próximo produto deve receber; só a criação o confirma. */
+export const nextSkuSchema = z.object({ sku: z.string() });
+export type NextSkuDto = z.infer<typeof nextSkuSchema>;
+
+export const productQuerySchema = z.object({
+  ...pageQueryShape,
+  status: z.enum(['active', 'inactive', 'all']).default('active'),
+  categoryId: z.uuid().optional(),
+});
+export type ProductQuery = z.infer<typeof productQuerySchema>;

@@ -1,4 +1,4 @@
-const SKU_PREFIX_PATTERN = /^[A-Za-z0-9]{1,6}$/;
+export const SKU_PREFIX_PATTERN = /^[A-Za-z0-9]{1,6}$/;
 
 export function formatSku(prefix: string, sequence: number): string {
   if (!SKU_PREFIX_PATTERN.test(prefix)) throw new RangeError(`Invalid SKU prefix: "${prefix}"`);

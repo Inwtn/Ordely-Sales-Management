@@ -153,10 +153,10 @@ Seguem os tokens acima. Componentes novos só quando um padrão se repete três 
 |---|---|
 | **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive`. Alturas: 32 px no desktop, 44 px no mobile. Um único `primary` por tela ou contexto, além do "Novo pedido" fixo na navegação. |
 | **Input / Textarea / Select** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Sem placeholder no lugar de rótulo. |
-| **Combobox com criação** | Cliente e produto: busca enquanto digita; a última opção é sempre "Criar '{texto}'". Peça central da criação rápida de pedidos. |
+| **Combobox com criação** | Cliente, produto e categoria: um botão abre a lista com busca; a última opção é "Criar '{texto}'". Sobre Radix Popover e `cmdk`. Peça central da criação rápida de pedidos. |
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
-| **DataTable** | §8. |
+| **DataTable** | §8. No código, `RecordList`: tabela no desktop, lista no celular. |
 | **Summary** | Cabeçalho escuro da tela: título, número principal, até três apoios. |
 | **Tile** | Quadro à esquerda da linha (§6). |
 | **Units** | Uma barra por unidade (§6). |
@@ -176,7 +176,7 @@ Seguem os tokens acima. Componentes novos só quando um padrão se repete três 
 - Números alinhados à direita, tabulares. Texto à esquerda.
 - A linha inteira é clicável e abre o detalhe. Ações secundárias no menu "⋯" do fim da linha.
 - **No mobile, tabelas viram listas** de duas linhas (título e valor principal em cima, metadados e status embaixo). Nada de rolagem horizontal em telas principais.
-- Paginação por "carregar mais" (cursor). Contagem total visível.
+- Paginação por "carregar mais". Contagem total visível.
 
 ### Busca e filtros
 - Busca sempre visível no topo das listas, com foco por `/` no desktop.
@@ -272,7 +272,7 @@ Disponível em `/prototipo`, com dados fictícios em memória e as regras de `pa
 **Diferenças em relação à §9**
 - no desktop, o registro de compra abre o painel lateral; não há edição inline na tabela;
 - impressão e CSV da lista não estão no protótipo;
-- `Sheet` e `Combobox` foram escritos à mão (com `<dialog>` nativo), não sobre shadcn/ui. Antes da E3, decidir se migram para shadcn/Radix.
+- **[DECIDIDO]** (28/11/2026) `Sheet` e `Combobox` passaram para Radix e `cmdk` (base do shadcn/ui), também no protótipo.
 
 ---
 

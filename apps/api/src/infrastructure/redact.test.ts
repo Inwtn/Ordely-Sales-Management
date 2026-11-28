@@ -19,7 +19,11 @@ describe('log de requisições', () => {
     } as Parameters<typeof serializeRequest>[0]);
 
     expect(JSON.stringify(logged)).not.toMatch(/segredo|203\.0\.113\.9/);
-    expect(logged).toMatchObject({ method: 'GET', userAgent: 'navegador', hostingRequestId: 'gru1::abc' });
+    expect(logged).toMatchObject({
+      method: 'GET',
+      userAgent: 'navegador',
+      hostingRequestId: 'gru1::abc',
+    });
   });
 
   it('da resposta, grava só o status', () => {

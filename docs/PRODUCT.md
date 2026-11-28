@@ -161,7 +161,7 @@ Estoque com contagem, depósitos e inventário · recebimento ou conferência de
 - **[DECIDIDO]** Todo produto novo recebe um **SKU gerado automaticamente**, inclusive na criação rápida durante o pedido e ao duplicar um produto.
   - Formato curto: prefixo da organização + sequência com no mínimo 2 dígitos (`P01`, `P02`, … `P99`, `P100`). O prefixo padrão é `P` e pode ser alterado nas configurações. A mudança vale só para produtos novos.
   - A sequência é por organização, crescente e nunca reutilizada, nem quando o produto é inativado.
-  - O usuário pode editar o SKU (por exemplo, para usar o código do fornecedor), desde que ele continue único na organização. A comparação ignora maiúsculas e minúsculas.
+  - **O SKU não é editável** (decidido em 28/11/2026): é preenchido automaticamente no produto novo e não muda depois. Continua único na organização, sem diferenciar maiúsculas e minúsculas.
   - O SKU não carrega significado (categoria, marca), para não ficar errado quando o produto mudar.
 - **[DECIDIDO]** O item do pedido guarda um **snapshot** do nome e do preço no momento da venda. Mudar o catálogo não altera pedidos existentes.
 - **[DECIDIDO]** Produtos com pedidos são inativados, nunca excluídos. Produtos inativos não aparecem na busca de novos pedidos.

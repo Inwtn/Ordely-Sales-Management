@@ -6,9 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
-  NotFoundException,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
@@ -26,15 +24,13 @@ import {
   switchOrganizationSchema,
 } from '@ordely/contracts';
 import { ENV, type Env } from '../../infrastructure/env.js';
+import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
 import { type AuthenticatedSession, CurrentSession, NoTenant, Public, Roles } from './access.js';
 import { AccountService } from './account.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
 import { OrganizationService } from './organization.service.js';
-
-/** Um identificador malformado é tratado como inexistente. */
-const resourceId = new ParseUUIDPipe({ exceptionFactory: () => new NotFoundException() });
 
 @Controller('auth-options')
 export class AuthOptionsController {

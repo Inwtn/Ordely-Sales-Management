@@ -55,3 +55,9 @@ const DIACRITICS = /\p{Diacritic}/gu;
 export function normalizeForSearch(text: string): string {
   return text.normalize('NFD').replace(DIACRITICS, '').toLowerCase().trim();
 }
+
+/** Números brasileiros no formato local; os demais como foram gravados. */
+export function formatPhone(phone: string): string {
+  const match = /^\+55(\d{2})(\d{4,5})(\d{4})$/.exec(phone);
+  return match ? `(${match[1]}) ${match[2]}-${match[3]}` : phone;
+}

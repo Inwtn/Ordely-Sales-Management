@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, TextareaHTMLAttributes } from 'react';
 
 /** 16 px no mobile evita o zoom automático do iOS ao focar o campo. */
 export const controlClass =
@@ -23,14 +23,11 @@ export function Field({
   );
 }
 
-export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   return <input className={`${controlClass} ${className}`} {...props} />;
 }
 
-export function SearchField({
-  label,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+export function SearchField({ label, ...props }: ComponentProps<'input'> & { label: string }) {
   return (
     <label className="relative flex items-center md:w-72">
       <Search size={16} aria-hidden className="absolute left-3 text-text-muted" />
@@ -45,4 +42,11 @@ export function SearchField({
       />
     </label>
   );
+}
+
+export function Textarea({
+  className = '',
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea rows={3} className={`${controlClass} h-auto! py-2 ${className}`} {...props} />;
 }

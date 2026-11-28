@@ -14,6 +14,7 @@ import {
   addMember,
   createClient,
   createOrganization,
+  createResource,
   createTestApp,
   databaseUrl,
   invite,
@@ -83,6 +84,15 @@ const fill = (path: string, ids: Record<string, string>) =>
 // Corpo válido para cada escrita com parâmetro, para a recusa vir do isolamento e não da validação.
 const bodies: Record<string, object> = {
   'PATCH /api/v1/members/:membershipId': { role: 'member' },
+  'PATCH /api/v1/customers/:customerId': { name: 'Invadido' },
+  'PATCH /api/v1/products/:productId': { name: 'Invadido' },
+  'PATCH /api/v1/categories/:categoryId': { name: 'Invadida' },
+};
+
+// Listas com busca percorrem um caminho próprio (SQL cru): precisam de um termo do outro lado.
+const searches: Record<string, object> = {
+  '/api/v1/customers': { search: 'Cliente do Beto' },
+  '/api/v1/products': { search: 'Produto do Beto' },
 };
 
 describe.skipIf(!databaseUrl)('tenant isolation', () => {
@@ -105,9 +115,16 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     betoOrganization = await createOrganization(beto, 'Loja do Beto');
     await addMember(context, beto, 'membro-do-beto@teste.dev');
     const pending = await invite(context, beto, 'convidado-do-beto@teste.dev');
+    const categoryId = await createResource(beto, 'categories', { name: 'Categoria do Beto' });
     foreignIds = {
       membershipId: await membershipIdOf(beto, 'membro-do-beto@teste.dev'),
       invitationId: pending.id,
+      categoryId,
+      customerId: await createResource(beto, 'customers', {
+        name: 'Cliente do Beto',
+        phone: '45999887766',
+      }),
+      productId: await createResource(beto, 'products', { name: 'Produto do Beto', categoryId }),
     };
     foreignValues = [
       betoOrganization,
@@ -115,6 +132,10 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       'beto@teste.dev',
       'membro-do-beto@teste.dev',
       'convidado-do-beto@teste.dev',
+      'Cliente do Beto',
+      'Produto do Beto',
+      'Categoria do Beto',
+      '+5545999887766',
       ...Object.values(foreignIds),
     ];
   });
@@ -153,11 +174,34 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
   it.each(routes.filter((route) => !route.path.includes(':') && route.method === 'get'))(
     'never returns another organization’s data: $method $path',
     async (route) => {
-      const response = await ana.get(route.path).query({ organizationId: betoOrganization });
-      const body = JSON.stringify(response.body);
-      for (const value of foreignValues) expect(body).not.toContain(value);
+      const queries = [{}, searches[route.path] ?? {}, { phone: '45999887766' }];
+      for (const query of queries) {
+        const response = await ana
+          .get(route.path)
+          .query({ ...query, organizationId: betoOrganization });
+        const body = JSON.stringify(response.body);
+        for (const value of foreignValues) expect(body).not.toContain(value);
+      }
     },
   );
+
+  it('cannot attach a product to another organization’s category', async () => {
+    const response = await ana
+      .post('/api/v1/products')
+      .send({ name: 'Meu produto', categoryId: foreignIds['categoryId'] });
+    expect(response.status).toBe(400);
+    await expect(
+      context.prisma.product.create({
+        data: {
+          organizationId: anaOrganization,
+          categoryId: foreignIds['categoryId']!,
+          name: 'Direto no banco',
+          searchName: 'direto no banco',
+          sku: 'X1',
+        },
+      }),
+    ).rejects.toThrow();
+  });
 
   it('cannot switch into an organization without membership', async () => {
     await ana

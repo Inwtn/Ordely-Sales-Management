@@ -1,0 +1,223 @@
+'use client';
+
+import { type ProductDto, productInputSchema } from '@ordely/contracts';
+import { type CurrencyCode, SUPPORTED_CURRENCIES } from '@ordely/domain';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Textarea, controlClass } from '@/components/ui/field';
+import { MoneyInput } from '@/components/ui/money-input';
+import { Sheet } from '@/components/ui/sheet';
+import { useToast } from '@/components/ui/toast';
+import { FormError } from '@/features/auth/auth-shell';
+import { useDebounced } from '@/features/list/use-filters';
+import { catalogApi } from './api';
+import { CategoryField } from './category-field';
+import { type ProductValues, inputOf, valuesOf } from './product-values';
+
+const FORM_ID = 'product-form';
+const SUGGEST_AFTER = 3;
+
+/**
+ * Folha de cadastro e edição. Sem `product`, cria um novo; com `template`, o novo começa
+ * como cópia de outro (cada variação é um produto).
+ */
+export function ProductForm({
+  product,
+  template,
+  baseCurrency,
+  onClose,
+  onOpen,
+  onDuplicate,
+}: {
+  product: ProductDto | null;
+  template?: ProductDto | undefined;
+  baseCurrency: CurrencyCode;
+  onClose: () => void;
+  onOpen: (product: ProductDto) => void;
+  onDuplicate: (product: ProductDto) => void;
+}) {
+  const queryClient = useQueryClient();
+  const notify = useToast();
+  const form = useForm<ProductValues>({
+    defaultValues: valuesOf(product ?? template ?? null, baseCurrency),
+  });
+  const nextSku = useQuery({
+    queryKey: ['products', 'next-sku'],
+    queryFn: catalogApi.nextSku,
+    enabled: !product,
+    staleTime: 0,
+  });
+  const { errors, isDirty } = form.formState;
+
+  const done = async (message: string) => {
+    await queryClient.invalidateQueries({ queryKey: ['products'] });
+    notify(message);
+    onClose();
+  };
+  const save = useMutation({
+    mutationFn: (values: ProductValues) => {
+      const input = productInputSchema.parse(inputOf(values));
+      return product
+        ? catalogApi.updateProduct(product.id, input)
+        : catalogApi.createProduct(input);
+    },
+    onSuccess: (saved) =>
+      done(product ? 'Produto atualizado.' : `Produto cadastrado com o SKU ${saved.sku}.`),
+  });
+  const toggle = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      catalogApi.updateProduct(id, { active }),
+    onSuccess: (saved) => done(saved.active ? 'Produto reativado.' : 'Produto inativado.'),
+  });
+
+  // Sugestão ao digitar, sem bloquear a criação (D9).
+  const name = useDebounced(useWatch({ control: form.control, name: 'name' }).trim(), 300);
+  const similar = useQuery({
+    queryKey: ['products', 'similar', name],
+    queryFn: () => catalogApi.products({ status: 'all', search: name, limit: 3 }),
+    enabled: !product && name.length >= SUGGEST_AFTER,
+  });
+  const suggestions = product ? [] : (similar.data?.items ?? []);
+  const costCurrency = useWatch({ control: form.control, name: 'costCurrency' });
+
+  const title = product ? 'Editar produto' : template ? 'Duplicar produto' : 'Novo produto';
+
+  return (
+    <Sheet
+      open
+      title={title}
+      onClose={() => {
+        if (!isDirty || window.confirm('Descartar as alterações?')) onClose();
+      }}
+      footer={
+        <>
+          {product ? (
+            <>
+              <Button
+                disabled={toggle.isPending}
+                onClick={() => toggle.mutate({ id: product.id, active: !product.active })}
+              >
+                {product.active ? 'Inativar' : 'Reativar'}
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!isDirty || window.confirm('Descartar as alterações?')) onDuplicate(product);
+                }}
+              >
+                Duplicar
+              </Button>
+            </>
+          ) : null}
+          <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
+            {save.isPending ? 'Salvando…' : 'Salvar'}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={FORM_ID}
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      >
+        <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
+          <Input
+            autoComplete="off"
+            aria-invalid={Boolean(errors.name)}
+            {...form.register('name', {
+              maxLength: { value: 160, message: 'Use no máximo 160 caracteres.' },
+              validate: (value) => value.trim() !== '' || 'Informe um nome.',
+            })}
+          />
+        </Field>
+        <div role="status" className="empty:hidden">
+          {suggestions.length > 0 ? (
+            <div className="rounded-sm border border-border bg-surface-subtle p-2">
+              <p className="px-1 text-xs text-text-muted">Já existem parecidos:</p>
+              <ul>
+                {suggestions.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-1 text-left hover:bg-surface md:min-h-8"
+                      onClick={() => onOpen(item)}
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <span className="shrink-0 font-mono text-xs text-text-muted">
+                        {item.sku}
+                        {item.active ? '' : ' (inativo)'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+        <Field label="SKU" hint={product ? undefined : 'Preenchido automaticamente.'}>
+          <Input
+            readOnly
+            className="bg-surface-subtle! font-mono"
+            value={product?.sku ?? nextSku.data?.sku ?? ''}
+          />
+        </Field>
+        <Controller
+          control={form.control}
+          name="price"
+          render={({ field }) => (
+            <Field label="Preço de venda sugerido">
+              <MoneyInput
+                label="Preço de venda sugerido"
+                currency={baseCurrency}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            </Field>
+          )}
+        />
+        <div className="flex gap-2">
+          <div className="w-28 shrink-0">
+            <Field label="Moeda do custo">
+              <select className={controlClass} {...form.register('costCurrency')}>
+                {SUPPORTED_CURRENCIES.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="min-w-0 flex-1">
+            <Controller
+              control={form.control}
+              name="cost"
+              render={({ field }) => (
+                <Field label="Custo estimado">
+                  <MoneyInput
+                    label="Custo estimado"
+                    currency={costCurrency}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+          </div>
+        </div>
+        <Controller
+          control={form.control}
+          name="categoryId"
+          render={({ field }) => <CategoryField value={field.value} onChange={field.onChange} />}
+        />
+        <Field label="Marca">
+          <Input autoComplete="off" maxLength={60} {...form.register('brand')} />
+        </Field>
+        <Field label="Descrição">
+          <Textarea maxLength={1000} {...form.register('description')} />
+        </Field>
+        <FormError message={save.error?.message ?? toggle.error?.message} />
+      </form>
+    </Sheet>
+  );
+}

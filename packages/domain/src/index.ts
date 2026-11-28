@@ -5,3 +5,5 @@ export * from './rounding.js';
 export * from './allocation.js';
 export * from './sku.js';
 export * from './status.js';
+export * from './search.js';
+export * from './phone.js';

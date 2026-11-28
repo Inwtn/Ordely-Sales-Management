@@ -1,0 +1,40 @@
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  type CustomerInput,
+  type CustomerQuery,
+  type CustomerUpdate,
+  customerInputSchema,
+  customerQuerySchema,
+  customerUpdateSchema,
+} from '@ordely/contracts';
+import { resourceId } from '../../infrastructure/resource-id.js';
+import { ZodPipe } from '../../infrastructure/zod.pipe.js';
+import { CustomersService } from './customers.service.js';
+
+@Controller('customers')
+export class CustomersController {
+  constructor(private readonly customers: CustomersService) {}
+
+  @Get()
+  list(@Query(new ZodPipe(customerQuerySchema)) query: CustomerQuery) {
+    return this.customers.list(query);
+  }
+
+  @Get(':customerId')
+  get(@Param('customerId', resourceId) id: string) {
+    return this.customers.get(id);
+  }
+
+  @Post()
+  create(@Body(new ZodPipe(customerInputSchema)) input: CustomerInput) {
+    return this.customers.create(input);
+  }
+
+  @Patch(':customerId')
+  update(
+    @Param('customerId', resourceId) id: string,
+    @Body(new ZodPipe(customerUpdateSchema)) input: CustomerUpdate,
+  ) {
+    return this.customers.update(id, input);
+  }
+}

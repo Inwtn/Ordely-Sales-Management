@@ -1,0 +1,104 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  type Client,
+  type TestApp,
+  createOrganization,
+  createResource,
+  createTestApp,
+  databaseUrl,
+  resetDatabase,
+  signUp,
+} from './support/app.js';
+
+describe.skipIf(!databaseUrl)('customers', () => {
+  let context: TestApp;
+  let ana: Client;
+
+  beforeAll(async () => {
+    context = await createTestApp();
+  });
+  beforeEach(async () => {
+    await resetDatabase(context.prisma);
+    ana = await signUp(context, 'ana@teste.dev');
+    await createOrganization(ana, 'Loja da Ana');
+  });
+  afterAll(() => context.app.close());
+
+  const namesFor = async (query: Record<string, string>) => {
+    const response = await ana.get('/api/v1/customers').query(query).expect(200);
+    return (response.body.items as { name: string }[]).map((item) => item.name);
+  };
+
+  it('requires only the name and normalizes the phones', async () => {
+    const response = await ana
+      .post('/api/v1/customers')
+      .send({ name: '  João Silva ', phone: '(45) 99988-7766', email: '' })
+      .expect(201);
+    expect(response.body).toMatchObject({
+      name: 'João Silva',
+      phone: '+5545999887766',
+      email: null,
+      notes: null,
+      archived: false,
+    });
+    await ana.post('/api/v1/customers').send({ name: '   ' }).expect(400);
+    await ana.post('/api/v1/customers').send({ name: 'Ana', email: 'torto' }).expect(400);
+  });
+
+  it('finds names without accents and with one typing mistake', async () => {
+    for (const name of ['João Silva', 'Maria Oliveira', 'Pedro Souza', 'Joana Prado']) {
+      await createResource(ana, 'customers', { name });
+    }
+    expect((await namesFor({ search: 'joao' }))[0]).toBe('João Silva');
+    expect((await namesFor({ search: 'JOÃO' }))[0]).toBe('João Silva');
+    expect((await namesFor({ search: 'mria' }))[0]).toBe('Maria Oliveira');
+    expect((await namesFor({ search: 'olivera' }))[0]).toBe('Maria Oliveira');
+    expect((await namesFor({ search: 'pedro sousa' }))[0]).toBe('Pedro Souza');
+    expect(await namesFor({ search: 'xyz' })).toEqual([]);
+    expect(await namesFor({ search: '%' })).toEqual([]);
+  });
+
+  it('finds by phone digits and warns about a number already in use', async () => {
+    await createResource(ana, 'customers', { name: 'João', whatsapp: '45 99988-7766' });
+    expect(await namesFor({ search: '99988' })).toEqual(['João']);
+    expect(await namesFor({ phone: '+55 45 99988-7766' })).toEqual(['João']);
+    expect(await namesFor({ phone: '45 91111-2222' })).toEqual([]);
+    // Duplicado é aviso, não bloqueio.
+    await ana.post('/api/v1/customers').send({ name: 'Filha', phone: '45999887766' }).expect(201);
+  });
+
+  it('archives instead of deleting, and restores', async () => {
+    const id = await createResource(ana, 'customers', { name: 'Pedro', notes: 'paga no dia 5' });
+    await ana.delete(`/api/v1/customers/${id}`).expect(404);
+    await ana.patch(`/api/v1/customers/${id}`).send({ archived: true }).expect(200);
+    expect(await namesFor({})).toEqual([]);
+    expect(await namesFor({ search: 'pedro' })).toEqual([]);
+    expect(await namesFor({ status: 'archived' })).toEqual(['Pedro']);
+    const restored = await ana
+      .patch(`/api/v1/customers/${id}`)
+      .send({ archived: false })
+      .expect(200);
+    expect(restored.body).toMatchObject({ archived: false, notes: 'paga no dia 5' });
+  });
+
+  it('changes only the fields that were sent', async () => {
+    const id = await createResource(ana, 'customers', {
+      name: 'Maria',
+      phone: '45999887766',
+      address: 'Rua A',
+    });
+    const response = await ana.patch(`/api/v1/customers/${id}`).send({ address: '' }).expect(200);
+    expect(response.body).toMatchObject({
+      name: 'Maria',
+      phone: '+5545999887766',
+      address: null,
+    });
+  });
+
+  it('pages the list', async () => {
+    for (const name of ['Carla', 'Ana', 'Bruno']) await createResource(ana, 'customers', { name });
+    const response = await ana.get('/api/v1/customers').query({ limit: 2, offset: 2 }).expect(200);
+    expect(response.body.total).toBe(3);
+    expect(response.body.items.map((item: { name: string }) => item.name)).toEqual(['Carla']);
+  });
+});

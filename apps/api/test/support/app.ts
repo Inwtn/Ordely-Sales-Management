@@ -118,6 +118,12 @@ export async function addMember(
   return client;
 }
 
+/** Cria um registro pela API e devolve o identificador. */
+export async function createResource(client: Client, path: string, body: object): Promise<string> {
+  const response = await client.post(`/api/v1/${path}`).send(body).expect(201);
+  return response.body.id as string;
+}
+
 export async function membershipIdOf(owner: Client, email: string): Promise<string> {
   const response = await owner.get('/api/v1/members').expect(200);
   const member = (response.body as { id: string; email: string }[]).find((m) => m.email === email);

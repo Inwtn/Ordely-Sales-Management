@@ -22,6 +22,7 @@ export class AccountService {
       id: organization.id,
       name: organization.name,
       baseCurrency: organization.baseCurrency,
+      skuPrefix: organization.skuPrefix,
       role,
     }));
     return {
@@ -57,6 +58,7 @@ export class AccountService {
         id: organization.id,
         name: organization.name,
         baseCurrency: organization.baseCurrency,
+        skuPrefix: organization.skuPrefix,
       };
     });
   }

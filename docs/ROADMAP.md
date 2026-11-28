@@ -57,7 +57,8 @@ E11 Monetização ─▶ E12 Lançamento
 - Protótipo publicado em <https://ordely-sales-management.vercel.app/prototipo> (28/11/2026).
 - Funções fixadas em São Paulo (`gru1`).
 - Protótipo conferido no celular pelo dono do projeto (28/11/2026).
-- Pendente: registrar o tempo de um pedido em celular real (meta: menos de 30 s); mostrar a CI barrando um erro num PR de exemplo.
+- CI conferida num PR de exemplo com erro de tipo proposital: barrou (PR #1, 28/11/2026). O PR foi incorporado por engano e desfeito em seguida; proteger a `main` contra merge com a CI vermelha.
+- Pendente: registrar o tempo de um pedido em celular real (meta: menos de 30 s).
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.
@@ -110,10 +111,14 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E2 · decisões D4 e D9.
 
+**Estado (28/11/2026): implementada, ainda não publicada**
+- Feito: clientes, produtos e categorias na API e nas telas; busca sem acentos e tolerante a erro de digitação; aviso de telefone repetido; SKU automático e não editável, com prefixo configurável; sugestão de nomes parecidos; duplicação; `Combobox` e `Sheet` sobre Radix.
+- O combobox com criação aparece aqui no campo de categoria. Os de cliente e produto dependem da tela de pedido: o critério correspondente passou para a E4. A criação rápida usa `POST /customers` e `POST /products` só com o nome.
+- Não há exclusão de clientes nem de produtos, apenas arquivamento e inativação; a regra "com pedidos não pode excluir" fica atendida por construção.
+
 **Critérios de aceite**
-- Criar um cliente e um produto a partir do combobox, sem sair da tela, nos dois tamanhos.
 - A busca encontra "joao" para "João" e tolera um erro de digitação.
-- Todo produto criado (cadastro, criação rápida ou duplicação) recebe um SKU sequencial único. Criações simultâneas nunca geram SKU repetido. Um SKU editado para um valor já existente é rejeitado.
+- Todo produto criado (cadastro, criação rápida ou duplicação) recebe um SKU sequencial único. Criações simultâneas nunca geram SKU repetido. O SKU não pode ser definido nem alterado pelo cliente.
 - Um cliente ou produto com pedidos não pode ser excluído, só arquivado ou inativado.
 - Telas aprovadas em 360 px e 1280 px, com navegação por teclado e contraste AA.
 
@@ -135,6 +140,7 @@ E11 Monetização ─▶ E12 Lançamento
 **Dependências:** E3.
 
 **Critérios de aceite**
+- Criar um cliente e um produto a partir do combobox, sem sair da tela de pedido, nos dois tamanhos.
 - Um pedido com cliente novo e dois produtos novos é criado em menos de 30 segundos num celular (medido no E2E com roteiro fixo).
 - Totais: o desconto percentual arredonda corretamente; o total nunca é negativo; o total nunca fica abaixo do valor pago.
 - O pagamento duplicado com a mesma `Idempotency-Key` cria um único registro.

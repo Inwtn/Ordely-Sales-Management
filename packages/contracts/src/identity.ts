@@ -1,3 +1,4 @@
+import { SKU_PREFIX_PATTERN } from '@ordely/domain';
 import { z } from 'zod';
 import { currencySchema } from './money.js';
 
@@ -13,6 +14,11 @@ const nameSchema = z
 export const organizationInputSchema = z.object({
   name: nameSchema,
   baseCurrency: currencySchema,
+  skuPrefix: z
+    .string()
+    .trim()
+    .regex(SKU_PREFIX_PATTERN, 'Use de 1 a 6 letras ou números.')
+    .optional(),
 });
 export type OrganizationInput = z.infer<typeof organizationInputSchema>;
 
@@ -20,6 +26,7 @@ export const organizationSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   baseCurrency: currencySchema,
+  skuPrefix: z.string(),
 });
 export type OrganizationDto = z.infer<typeof organizationSchema>;
 

@@ -1,9 +1,10 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { Dialog } from 'radix-ui';
+import { type ReactNode, useRef } from 'react';
 
-/** Folha inferior no mobile, painel lateral no desktop. `<dialog>` cuida do foco e do Esc. */
+/** Folha inferior no mobile, painel lateral no desktop. O Radix cuida do foco e do Esc. */
 export function Sheet({
   open,
   title,
@@ -17,40 +18,34 @@ export function Sheet({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+  // A folha abre por código, sem gatilho: o foco volta para onde estava.
+  const opener = useRef<HTMLElement | null>(null);
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === ref.current) onClose();
-      }}
-      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none rounded-t-lg border border-border bg-surface p-0 text-text md:left-auto md:top-0 md:h-dvh md:max-h-none md:w-[420px] md:rounded-none"
-    >
-      {open ? (
-        <div className="flex max-h-[90dvh] flex-col md:h-full md:max-h-none">
+    <Dialog.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+          className="sheet fixed inset-x-0 bottom-0 z-40 flex max-h-[90dvh] flex-col rounded-t-lg border border-border bg-surface text-text md:left-auto md:top-0 md:h-dvh md:max-h-none md:w-[420px] md:rounded-none"
+        >
           <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-            <h2 id={titleId} className="pt-1 text-[16px] font-semibold leading-6">
+            <Dialog.Title className="pt-1 text-[16px] font-semibold leading-6">
               {title}
-            </h2>
-            <button
-              type="button"
+            </Dialog.Title>
+            <Dialog.Close
               aria-label="Fechar"
-              onClick={onClose}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-subtle"
             >
               <X size={20} aria-hidden />
-            </button>
+            </Dialog.Close>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
           {footer ? (
@@ -58,8 +53,8 @@ export function Sheet({
               {footer}
             </footer>
           ) : null}
-        </div>
-      ) : null}
-    </dialog>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
