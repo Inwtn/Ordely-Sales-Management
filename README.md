@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E6 — Custos e resultado** (E5 e E6 implementadas, ainda não publicadas). Pendências no [ROADMAP](docs/ROADMAP.md). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+> Fase atual: **E7 — Painel e preparo do piloto** (parte técnica publicada; faltam itens que dependem de contas e revisão). Pendências no [ROADMAP](docs/ROADMAP.md). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > Publicado: <https://ordely-app.vercel.app> · protótipo em <https://ordely-app.vercel.app/prototipo>
 
@@ -15,6 +15,7 @@ Plataforma de gestão comercial orientada à demanda: registre os pedidos primei
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, estrutura, módulos, multi-tenancy, autenticação, API, testes, infraestrutura e ADRs |
 | [docs/DESIGN.md](docs/DESIGN.md)             | Direção visual, marca e design system                                                      |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)     | Publicação e banco local                                                                   |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md)     | Acompanhamento, backup, LGPD e checklist de segurança                                      |
 | [docs/ROADMAP.md](docs/ROADMAP.md)           | Entregas, critérios de aceite e piloto                                                     |
 
 Esses documentos são a fonte de verdade para pessoas e agentes de IA que trabalham no projeto.

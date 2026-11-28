@@ -6,6 +6,7 @@ import type {
   ExpenseListDto,
   ExpenseQuery,
 } from '@ordely/contracts';
+import { monthDates } from '../../infrastructure/business-time.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -30,7 +31,7 @@ export class ExpensesService {
 
   /** As despesas gerais, de um mês ou de sempre. */
   async list({ month }: ExpenseQuery): Promise<ExpenseListDto> {
-    const range = month ? monthRange(month) : undefined;
+    const range = month ? monthDates(month) : undefined;
     const rows = await this.prisma.expense.findMany({
       where: { purchaseCycleId: null, ...(range ? { incurredOn: range } : {}) },
       orderBy: [{ incurredOn: 'desc' }, { createdAt: 'desc' }],
@@ -141,11 +142,4 @@ export class ExpensesService {
       data,
     });
   }
-}
-
-function monthRange(month: string): { gte: Date; lt: Date } {
-  const start = new Date(`${month}-01T00:00:00Z`);
-  const end = new Date(start);
-  end.setUTCMonth(end.getUTCMonth() + 1);
-  return { gte: start, lt: end };
 }

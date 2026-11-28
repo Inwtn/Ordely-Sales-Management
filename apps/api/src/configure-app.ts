@@ -1,7 +1,16 @@
+import type { ServerResponse } from 'node:http';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { toNodeHandler } from 'better-auth/node';
 import { TenantContext } from './infrastructure/tenant-context.js';
 import { AUTH, AUTH_BASE_PATH, type Auth } from './modules/identity/auth.js';
+
+export const SECURITY_HEADERS = {
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 /**
  * Configuração HTTP compartilhada pela aplicação e pelos testes. A aplicação precisa ser
@@ -9,6 +18,12 @@ import { AUTH, AUTH_BASE_PATH, type Auth } from './modules/identity/auth.js';
  */
 export function configureApp(app: NestExpressApplication): void {
   app.disable('x-powered-by');
+  // Antes de tudo, para valer também nas rotas da Better Auth. As respostas são dados
+  // privados: nada de cache, de adivinhar o tipo ou de aparecer dentro de outra página.
+  app.use((_request: unknown, response: ServerResponse, next: () => void) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
+    next();
+  });
   // A Better Auth lê o corpo bruto: o handler dela vem antes do parser de JSON.
   app
     .getHttpAdapter()

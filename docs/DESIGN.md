@@ -251,7 +251,8 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 
 ### Painel
 - **Lista de atenção primeiro** (PRODUCT §8), cada item com ação direta.
-- Indicadores numa faixa horizontal compacta: número, rótulo e comparação com o período anterior em texto. Sem cards grandes nem ícones.
+- Cabeçalho: **a receber** como número principal; "prontos para entrega" e "sem lista de compras" como apoios, com a ação ao lado.
+- Indicadores do mês (vendas, recebido, lucro realizado) numa lista compacta: número, rótulo e o mês anterior em texto. Ao lado no desktop, depois da lista de atenção no celular. Sem cards grandes nem ícones.
 - Sem gráficos no MVP (a barra de progresso do ciclo é a única exceção). Um gráfico entra quando responder a uma pergunta que os números não respondem.
 
 ---

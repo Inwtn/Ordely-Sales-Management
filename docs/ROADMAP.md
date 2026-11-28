@@ -173,7 +173,7 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E4 · D8.
 
-**Estado (28/11/2026): implementada, ainda não publicada**
+**Estado (28/11/2026): publicada**
 - Feito: todo o escopo acima, com listas, registro de compra (com prévia de quem recebe e desfazer), correção e exclusão, remanejamento, indisponível, sobras (usar, alocar, baixar, compra avulsa), entrega total, parcial e desfazer no pedido, impressão e CSV.
 - Critérios cobertos por testes de integração (exemplo 6/5, compras paralelas, invariantes e barreiras do banco, demanda em uma lista, cancelamento, entrega) e de navegador em 360 px e 1280 px (registro em dois toques depois de abrir o produto; primeiro produto antes da metade da tela).
 - Desempenho: o teste com 200 produtos e 500 pedidos mede p95 e exige menos de 300 ms na CI; no banco embutido local, mais lento, só informa o valor.
@@ -204,7 +204,7 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E5 · D3.
 
-**Estado (28/11/2026): implementada, ainda não publicada**
+**Estado (28/11/2026): publicada**
 - Feito: despesas de lista e gerais, taxas sugeridas por organização, yuan, custo e lucro por pedido e item (estimado e realizado), rateio e resultado da lista.
 - Critérios cobertos por testes de integração (guarani e dólar, custo incompleto, rateio que soma o total, recálculo sem escrita) e de navegador em 360 px e 1280 px.
 - Despesas não são editadas: exclui-se e registra-se de novo. O resultado do período (lucro realizado) entra com o painel, na E7.
@@ -231,6 +231,10 @@ E11 Monetização ─▶ E12 Lançamento
 - Política de privacidade e termos de uso (texto revisado por quem for responsável legal).
 
 **Dependências:** E6 · D1 · T6.
+
+**Estado (28/11/2026): parte técnica publicada**
+- Feito: painel com lista de atenção e os seis indicadores do PRODUCT §8, cada um conferido contra uma consulta de referência; manifest e ícones (instalação); cabeçalhos de segurança no web e na API; `pnpm audit` na CI e Dependabot; script de exportação e exclusão (LGPD); jornada de navegador cobrindo UC1 a UC10 em desktop e celular, com acessibilidade; medição de desempenho com 10 mil pedidos; [OPERATIONS.md](OPERATIONS.md) com o checklist; rascunhos de [privacidade](legal/PRIVACIDADE.md) e [termos](legal/TERMOS.md).
+- **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); Sentry e alertas; ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
 
 **Critérios de aceite**
 - Cada indicador bate com uma consulta de referência escrita no teste.

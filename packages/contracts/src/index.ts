@@ -8,3 +8,4 @@ export * from './catalog.js';
 export * from './orders.js';
 export * from './purchasing.js';
 export * from './results.js';
+export * from './dashboard.js';

@@ -192,6 +192,34 @@ export class ResultsService {
     return apportion(totalOf(rows.map((row) => toExpense(row, base))), weights);
   }
 
+  /**
+   * Lucro realizado de vários pedidos entregues: custo comprado mais a parte das despesas de
+   * cada lista, calculada uma vez por lista.
+   */
+  async realizedProfits(orders: readonly { id: string; totalMinor: bigint }[]): Promise<bigint> {
+    if (orders.length === 0) return 0n;
+    const base = await baseCurrencyOf(this.prisma);
+    const allocations = await this.prisma.allocation.findMany({
+      where: { item: { orderId: { in: orders.map((order) => order.id) } } },
+      select: { quantity: true, line: { select: lineSelect } },
+    });
+    const cost = allocations.reduce(
+      (sum, allocation) => sum + this.cost(allocation.quantity, allocation.line, base),
+      0n,
+    );
+    const cycleIds = [
+      ...new Set(allocations.flatMap((allocation) => allocation.line.purchaseCycleId ?? [])),
+    ];
+    const wanted = new Set(orders.map((order) => order.id));
+    let expenses = 0n;
+    for (const cycleId of cycleIds) {
+      for (const [orderId, share] of await this.shares(cycleId, base)) {
+        if (wanted.has(orderId)) expenses += share;
+      }
+    }
+    return orders.reduce((sum, order) => sum + order.totalMinor, 0n) - cost - expenses;
+  }
+
   private allocationsOf(cycleId: string) {
     return this.prisma.allocation.findMany({
       where: { line: { purchaseCycleId: cycleId } },

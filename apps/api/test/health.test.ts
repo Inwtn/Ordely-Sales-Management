@@ -23,6 +23,18 @@ describe('GET /api/v1/health', () => {
     expect(body).toEqual({ status: 'degraded', database: 'down' });
   });
 
+  it('sends the security headers on every answer', async () => {
+    for (const path of ['/api/v1/health', '/api/v1/auth/ok']) {
+      const { headers } = await request(app.getHttpServer()).get(path);
+      expect(headers).toMatchObject({
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+      });
+      expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    }
+  });
+
   it('answers unknown routes as problem+json with a stable code', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/nope').expect(404);
     expect(response.headers['content-type']).toContain('application/problem+json');

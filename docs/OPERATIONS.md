@@ -1,0 +1,62 @@
+# Ordely — Operação
+
+Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §10](ARCHITECTURE.md#10-infraestrutura-operação-e-segurança).
+
+## Acompanhar o serviço
+
+- **Está no ar?** `GET /api/v1/health` responde `200` com `"database":"up"`; sem banco, `503`.
+- **Erros:** Vercel → projeto `ordely-app` → **Logs**, filtrando por nível. O `requestId` mostrado numa resposta de erro identifica a requisição.
+- **Pendente:** Sentry (erros e desempenho) e alertas de taxa de erro e latência dependem de criar a conta. No plano gratuito, os logs da Vercel ficam por pouco tempo.
+
+## Backup e restauração
+
+**Pendente para o piloto.** O requisito é backup diário com 7 dias de retenção e restauração testada. O plano gratuito do Neon guarda um histórico curto, que não atende.
+
+Escolher uma das duas antes do piloto:
+
+1. **Plano pago do Neon**, com janela de restauração de pelo menos 7 dias (recomendado).
+2. **Cópia diária própria** com `pg_dump`, guardada **cifrada e fora do GitHub**: o repositório é público, e a cópia tem dados pessoais de clientes.
+
+Ensaio de restauração, a registrar aqui com data e duração:
+
+1. No Neon, criar um **branch** do banco a partir de um instante anterior (restauração por tempo).
+2. Apontar uma cópia local para ele (`DATABASE_URL`) e rodar `pnpm db:migrate`; não deve haver migration pendente.
+3. Conferir contagens de organizações, pedidos e pagamentos e abrir um pedido conhecido.
+4. Apagar o branch de teste.
+
+| Data | Quem | Resultado |
+|---|---|---|
+| — | — | ainda não executado |
+
+## Pedidos de titulares (LGPD)
+
+Confirmar a identidade de quem pede (o Proprietário da organização) antes de qualquer passo. Rodar de `apps/api`, com `DATABASE_URL_UNPOOLED` de produção no ambiente, sem gravar a conexão em arquivo:
+
+```bash
+node scripts/organization-data.mjs export <id-da-organização> > dados.json
+node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da organização>"
+```
+
+- A exportação traz tudo o que é da organização, com nome e e-mail dos membros, sem senhas, sessões ou segredos. Entregar por canal seguro e apagar o arquivo depois.
+- A exclusão **não tem volta**. Exige o nome exato, apaga também o histórico de auditoria da organização e mantém as contas das pessoas. Exportar antes.
+
+## Checklist de segurança
+
+| Item | Situação (28/11/2026) |
+|---|---|
+| Validação de toda entrada, com tamanhos máximos | ✔ schemas Zod compartilhados |
+| Senhas com hash forte | ✔ Better Auth (scrypt) |
+| Cookies `httpOnly`, `Secure`, `SameSite`; origem conferida nas escritas | ✔ testes de integração |
+| Cabeçalhos de segurança no web e na API | ✔ CSP, HSTS, `nosniff`, sem cache na API |
+| Limite de tentativas | ✔ por IP; falta conferir no ar a partir de uma segunda rede |
+| Isolamento entre organizações | ✔ suíte que percorre todas as rotas |
+| Segredos fora do repositório | ✔ variáveis do provedor |
+| Auditoria das operações críticas | ✔ somente inserção |
+| Dependências | ✔ `pnpm audit` na CI e Dependabot |
+| Logs sem cabeçalhos, tokens ou IP | ✔ |
+| Exportação e exclusão (LGPD) | ✔ script acima, testado |
+| Backup diário e restauração testada | **✘ pendente, severidade alta** |
+| Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |
+| Autenticação em dois fatores nas contas de operação (Vercel, GitHub, Neon, Resend) | ✘ pendente, a cargo do dono |
+
+`'unsafe-inline'` permanece em `script-src` porque o Next embute scripts nas páginas estáticas; trocar por nonce exigiria gerar cada página no servidor.

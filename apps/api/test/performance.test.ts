@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  PASSWORD,
   type TestApp,
+  createClient,
   createOrganization,
   createTestApp,
   databaseUrl,
@@ -116,4 +118,57 @@ describe.skipIf(!databaseUrl)('purchase list performance', () => {
     process.stdout.write(`lista de compras: p95 de ${p95.toFixed(0)} ms\n`);
     if (!embedded) expect(p95).toBeLessThan(TARGET_MS);
   }, 120_000);
+
+  it('reads the main screens with 10 thousand orders under the target at p95', async () => {
+    const { prisma } = context;
+    const organization = await prisma.organization.findFirstOrThrow();
+    const customer = await prisma.customer.findFirstOrThrow();
+    const product = await prisma.product.findFirstOrThrow();
+    const total = 10_000;
+    for (let start = ORDERS; start < total; start += 1000) {
+      const orders = Array.from({ length: Math.min(1000, total - start) }, (_, i) => ({
+        id: randomUUID(),
+        organizationId: organization.id,
+        number: start + i + 1,
+        customerId: customer.id,
+        lifecycle: 'confirmed' as const,
+        fulfillmentStatus: 'awaiting_purchase' as const,
+        financialStatus: 'pending' as const,
+        currency: 'BRL',
+        subtotalMinor: 100n,
+        discountMinor: 0n,
+        totalMinor: 100n,
+        confirmedAt: new Date(Date.now() - i * 60_000),
+      }));
+      await prisma.order.createMany({ data: orders });
+      await prisma.orderItem.createMany({
+        data: orders.map((order) => ({
+          organizationId: organization.id,
+          orderId: order.id,
+          productId: product.id,
+          productName: 'Produto',
+          unitPriceMinor: 100n,
+          quantity: 1,
+          position: 0,
+        })),
+      });
+    }
+    const ana = createClient(context);
+    await ana
+      .post('/api/v1/auth/sign-in/email')
+      .send({ email: 'ana@teste.dev', password: PASSWORD })
+      .expect(200);
+
+    for (const path of ['orders', 'orders/overview', 'dashboard', 'customers', 'products']) {
+      const times: number[] = [];
+      for (let sample = 0; sample < SAMPLES; sample += 1) {
+        const begin = performance.now();
+        await ana.get(`/api/v1/${path}`).expect(200);
+        times.push(performance.now() - begin);
+      }
+      const p95 = times.sort((a, b) => a - b)[Math.ceil(SAMPLES * 0.95) - 1]!;
+      process.stdout.write(`${path} com 10 mil pedidos: p95 de ${p95.toFixed(0)} ms\n`);
+      if (!embedded) expect.soft(p95, path).toBeLessThan(TARGET_MS);
+    }
+  }, 600_000);
 });

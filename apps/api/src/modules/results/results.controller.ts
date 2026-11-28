@@ -1,10 +1,21 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { type DashboardQuery, dashboardQuerySchema } from '@ordely/contracts';
 import { resourceId } from '../../infrastructure/resource-id.js';
+import { ZodPipe } from '../../infrastructure/zod.pipe.js';
+import { DashboardService } from './dashboard.service.js';
 import { ResultsService } from './results.service.js';
 
 @Controller()
 export class ResultsController {
-  constructor(private readonly results: ResultsService) {}
+  constructor(
+    private readonly results: ResultsService,
+    private readonly dashboard: DashboardService,
+  ) {}
+
+  @Get('dashboard')
+  overview(@Query(new ZodPipe(dashboardQuerySchema)) query: DashboardQuery) {
+    return this.dashboard.read(query);
+  }
 
   @Get('orders/:orderId/result')
   order(@Param('orderId', resourceId) id: string) {

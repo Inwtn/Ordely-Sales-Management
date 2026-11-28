@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+const amount = z.string().regex(/^\d{1,19}$/);
+const signed = z.string().regex(/^-?\d{1,19}$/);
+
+export const dashboardQuerySchema = z.object({
+  /** Mês no formato 2026-12; sem ele, o mês atual. */
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+});
+export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
+
+const attentionOrder = z.object({
+  orderId: z.uuid(),
+  number: z.number().int(),
+  customerName: z.string(),
+  expectedDate: z.iso.date().nullable(),
+  balanceMinor: amount,
+});
+export type AttentionOrderDto = z.infer<typeof attentionOrder>;
+const attentionGroup = z.object({ total: z.number().int(), orders: z.array(attentionOrder) });
+
+const periodFigures = z.object({
+  salesMinor: amount,
+  /** Pagamentos menos estornos; negativo quando se devolveu mais do que se recebeu. */
+  receivedMinor: signed,
+  realizedProfitMinor: signed,
+});
+
+export const dashboardSchema = z.object({
+  month: z.string(),
+  /** Zero antes do primeiro pedido, para a tela explicar por onde começar. */
+  orders: z.number().int(),
+  attention: z.object({
+    late: attentionGroup,
+    ready: attentionGroup,
+    unpaid: attentionGroup,
+    unavailable: z.array(
+      z.object({
+        cycleId: z.uuid(),
+        cycleName: z.string(),
+        productId: z.uuid(),
+        productName: z.string(),
+        waiting: z.number().int(),
+      }),
+    ),
+  }),
+  period: periodFigures,
+  previous: periodFigures,
+  receivableMinor: amount,
+  ordersWithoutCycle: z.number().int(),
+  ordersReady: z.number().int(),
+});
+export type DashboardDto = z.infer<typeof dashboardSchema>;

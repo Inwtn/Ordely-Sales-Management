@@ -261,14 +261,14 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 - Validação Zod em toda entrada; tamanhos máximos em strings e arrays.
 - Hash de senha pela biblioteca de autenticação (argon2 ou scrypt).
 - Cookies `httpOnly`, `Secure`, `SameSite`; proteção CSRF pela mesma origem mais verificação de `Origin` nas mutações.
-- Headers de segurança (CSP, HSTS, `X-Content-Type-Options`) no Next.
+- Headers de segurança (CSP, HSTS, `X-Content-Type-Options`) no Next e na API, que também proíbe cache.
 - Rate limiting (§6).
 - Segredos só em variáveis de ambiente do provedor; `.env` fora do git.
 - Auditoria das operações críticas (PRODUCT §9).
 - Dependabot e `pnpm audit` na CI.
 - Exportação e exclusão de dados da organização (LGPD), como processo manual assistido no MVP.
 
-**Backups:** diários com 7 dias de retenção no mínimo, mais PITR do provedor. Restauração testada antes do lançamento e depois a cada trimestre.
+**Backups:** diários com 7 dias de retenção no mínimo, mais PITR do provedor. Restauração testada antes do lançamento e depois a cada trimestre. Procedimentos e situação em [OPERATIONS.md](OPERATIONS.md).
 
 ---
 

@@ -35,6 +35,8 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      # Falha com vulnerabilidade alta ou crítica no que vai para produção.
+      - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @ordely/api exec prisma generate
       - run: pnpm db:migrate
       - run: pnpm lint
