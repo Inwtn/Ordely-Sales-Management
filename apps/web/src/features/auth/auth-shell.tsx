@@ -24,10 +24,9 @@ export function AuthShell({
       {/* A cor de fundo é a das bordas da arte, que se dissolvem nela. */}
       <div className="sticky top-0 hidden h-dvh flex-[3] items-center bg-[#171a21] lg:flex">
         <Image
-          src="/login.png"
+          src="/login.webp"
           width={1536}
           height={1024}
-          sizes="(min-width: 1024px) 60vw, 1px"
           alt={`Ordely. ${messages.tagline} Pedidos viram uma lista de compras e depois pedidos atendidos.`}
           className="max-h-full w-full object-contain [mask-image:linear-gradient(to_bottom,transparent,black_9%,black_91%,transparent)]"
         />
