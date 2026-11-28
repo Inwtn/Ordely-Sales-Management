@@ -12,7 +12,8 @@
     "postinstall": "prisma generate",
     "db:start": "prisma dev -d -n ordely -p 51213 -P 51214 --shadow-db-port 51215",
     "db:stop": "prisma dev stop ordely",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "release": "[ \"$VERCEL_ENV\" != production ] || prisma migrate deploy"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

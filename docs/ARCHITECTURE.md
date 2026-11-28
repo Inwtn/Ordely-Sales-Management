@@ -243,7 +243,7 @@ GET    /reports/purchase-cycles/{id}/summary
 
 **Ambientes:** local (Compose) → staging → produção. Previews por PR ficam para depois.
 
-**Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API, Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
+**Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API (no mesmo projeto, com Services, em beta), Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
 Consequências para a API, que passa a rodar como função: sem estado em memória entre requisições, conexão com o banco por agrupador e nenhum processo de longa duração. Alternativa avaliada: Railway (US$ 5 ou mais, sempre ligado, sem adaptação).
 
 **CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build`; E2E quando existirem. A publicação é feita pela integração da Vercel com o GitHub.
@@ -275,7 +275,7 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 | T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
-| T5 | Provedor de e-mail | Resend ou equivalente com domínio próprio. **Sem ele, a produção não envia e-mails** | Antes de publicar a API |
+| T5 | Provedor de e-mail | **Resend** (envio implementado). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de publicar a API |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
 
 ---

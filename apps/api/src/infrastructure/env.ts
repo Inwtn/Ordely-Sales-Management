@@ -19,10 +19,22 @@ const envSchema = z
     AUTH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: optionalSecret,
     GOOGLE_CLIENT_SECRET: optionalSecret,
+    // Envio de e-mails pelo Resend. Sem as duas, produção não envia.
+    RESEND_API_KEY: optionalSecret,
+    EMAIL_FROM: optionalSecret,
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     path: ['GOOGLE_CLIENT_SECRET'],
     message: 'Defina as duas credenciais do Google ou nenhuma.',
+  })
+  .refine((env) => Boolean(env.RESEND_API_KEY) === Boolean(env.EMAIL_FROM), {
+    path: ['EMAIL_FROM'],
+    message: 'Defina a chave do Resend e o remetente, ou nenhum dos dois.',
+  })
+  // Em produção, um endereço local denunciaria configuração esquecida.
+  .refine((env) => env.NODE_ENV !== 'production' || new URL(env.APP_URL).protocol === 'https:', {
+    path: ['APP_URL'],
+    message: 'Em produção, o endereço do web precisa usar HTTPS.',
   });
 
 export type Env = z.infer<typeof envSchema>;
@@ -30,7 +42,10 @@ export type Env = z.infer<typeof envSchema>;
 export const ENV = Symbol('ENV');
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = envSchema.safeParse(source);
+  // Na Vercel, o endereço de produção já é conhecido pela plataforma.
+  const vercelDomain = source['VERCEL_PROJECT_PRODUCTION_URL'];
+  const appUrl = source['APP_URL'] || (vercelDomain ? `https://${vercelDomain}` : undefined);
+  const parsed = envSchema.safeParse({ ...source, APP_URL: appUrl });
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new Error(`Invalid environment configuration: ${fields}`);

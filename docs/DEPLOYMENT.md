@@ -49,17 +49,43 @@ Enquanto a tela de consentimento estiver em modo de teste, só os e-mails cadast
 
 Não há provedor: a API escreve no log cada mensagem, com o link de confirmação, de convite ou de nova senha.
 
-## Antes de publicar a API
+## Publicar web e API juntos
 
-**A API ainda não está publicada.** No endereço da Vercel, só o protótipo funciona; as telas de conta mostram erro. Faltam:
+**Estado: preparado em [`vercel.json`](../vercel.json), ainda não publicado.** Até lá, o endereço atual mostra só o protótipo, e as telas de conta apresentam erro.
 
+Web e API vão no **mesmo projeto**, com o recurso [Services](https://vercel.com/docs/services) da Vercel (em **beta**). Motivo: a API recebe o pedido direto da borda, com o IP real do visitante, de que depende o limite de tentativas. Em dois projetos, a Vercel sobrescreveria `x-forwarded-for` com o IP do intermediário. Há um domínio só, sem `API_URL` nem CORS.
 
-- Criar o banco no Neon **na mesma região das funções**. A Vercel tem São Paulo (`gru1`); confirmar se o Neon oferece `sa-east-1` no plano usado.
-- Usar a conexão com agrupador (pooler) na aplicação e a direta nas migrations.
-- Variáveis: `DATABASE_URL`, `APP_URL` (endereço do web), `AUTH_SECRET` (32 caracteres ou mais, exclusivo de produção) e as credenciais do Google. No web, `API_URL`.
-- Escolher o provedor de e-mail (T5). Sem ele, cadastro, convite e recuperação de senha falham em produção de propósito.
-- Confirmar que a API recebe o IP real do cliente em `x-forwarded-for` através do proxy do web, e que um valor enviado pelo navegador é sobrescrito. Sem isso, o limite de tentativas é compartilhado por todos ou pode ser contornado.
-- Executar `prisma migrate deploy` no build de produção.
+A API é compilada pelo `tsc` e carregada por [`apps/api/server.js`](../apps/api/server.js). Em produção, o build aplica as migrations (`pnpm --filter @ordely/api run release`); em prévias, não.
+
+### Passos
+
+1. Enviar a `main` para o GitHub.
+2. Na Vercel, **Add New → Project**, importar o repositório num **projeto novo**, com Root Directory na raiz e o preset **Services**. O projeto atual do protótipo continua como está até o novo funcionar.
+3. Em **Storage**, criar o banco **Neon** na região de **São Paulo** (`sa-east-1`) e conectá-lo ao projeto. Ele cria `DATABASE_URL` (com agrupador) e `DATABASE_URL_UNPOOLED`.
+4. Variáveis do projeto (marcar como sensíveis):
+
+| Variável | Valor |
+|---|---|
+| `AUTH_SECRET` | `openssl rand -base64 32`, exclusivo de produção |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ver "E-mails em produção" |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ver "Login com Google" |
+| `APP_URL` | só com domínio próprio; sem ele, usa o endereço de produção da Vercel |
+
+5. Fazer o deploy.
+
+### Conferências depois do primeiro deploy
+
+- `/api/v1/health` responde `{"status":"ok","database":"up"}`.
+- **Limite de tentativas:** seis entradas seguidas, cada uma com um `X-Forwarded-For` inventado diferente, devem ser barradas na sexta (prova que o valor do cliente é ignorado), e outro aparelho, em outra rede, continua conseguindo entrar (prova que o contador não é um só).
+- O log da API não mostra o aviso "could not determine a client IP".
+- Cadastro, convite e Google funcionando; cookie com `Secure`.
+
+### E-mails em produção
+
+Provedor: [Resend](https://resend.com). **Sem domínio verificado, ele só entrega no e-mail da própria conta** (remetente `onboarding@resend.dev`). Para convidar e cadastrar outras pessoas, verificar um domínio ou subdomínio e usar um remetente dele em `EMAIL_FROM`.
+
+Sem as duas variáveis, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 
 ## Antes do piloto (E7)
 

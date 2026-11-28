@@ -34,6 +34,8 @@ export function setTestEnv(overrides: Record<string, string> = {}): void {
     AUTH_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
+    RESEND_API_KEY: '',
+    EMAIL_FROM: '',
     DATABASE_POOL_MAX: process.env['TEST_DATABASE_POOL_MAX'] ?? '10',
     ...overrides,
   });
