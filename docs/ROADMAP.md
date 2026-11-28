@@ -12,8 +12,13 @@ E1 Fundação ─▶ E2 Contas e organizações ─▶ E3 Clientes e produtos �
           ▼
 E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7 Painel e preparo do piloto
                                                                               │
-                                                                              ▼
-                                                   PILOTO (usuários reais) ─▶ E8 Ajustes ─▶ E9 Monetização ─▶ E10 Lançamento
+          ┌───────────────────────────────────────────────────────────────────┘
+          ▼
+PILOTO (usuários reais) ─▶ E8 Ajustes ─▶ E9 Link de pagamento ─▶ E10 Pedidos do site
+                                                                              │
+          ┌───────────────────────────────────────────────────────────────────┘
+          ▼
+E11 Monetização ─▶ E12 Lançamento
 ```
 
 **O que mudou em relação ao plano original:**
@@ -22,6 +27,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - **A entrega fica na E5**, porque depende de unidades alocadas.
 - **A monetização vem depois do piloto.** Os primeiros usuários podem ser cobrados manualmente, se for o caso.
 - **Entra um piloto explícito** antes de investir em planos, relatórios e lançamento.
+- **Link de pagamento (E9) e pedidos do site do vendedor (E10)** entraram em 28/11/2026, depois do piloto e antes da monetização.
 
 ---
 
@@ -34,7 +40,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - TypeScript strict, ESLint (incluindo as regras de fronteira de importação), Prettier, Vitest.
 - `docker-compose.yml` com Postgres. Prisma configurado com a primeira migration (extensão `pg_trgm`). IDs UUID v7 gerados na aplicação.
 - `packages/domain`: tipo `Money` (bigint), tabela de expoentes de moeda, conversão e arredondamento, com testes.
-- API: health check, logger, tratamento de erros RFC 9457, OpenAPI.
+- API: health check, logger, tratamento de erros RFC 9457. O OpenAPI passou para a E10, quando surge o primeiro consumidor externo.
 - Web: shell com navegação desktop e mobile, tokens do DESIGN.md, fonte, temas claro e escuro.
 - CI no GitHub Actions: lint, typecheck, test, build.
 - Publicação do protótipo (T3).
@@ -50,7 +56,8 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - Hospedagem decidida: Vercel, com custo zero no início ([DEPLOYMENT.md](DEPLOYMENT.md)); web preparado para publicar o protótipo.
 - Protótipo publicado em <https://ordely-sales-management.vercel.app/prototipo> (28/11/2026).
 - Funções fixadas em São Paulo (`gru1`).
-- Pendente: medir o tempo de um pedido em celular real.
+- Protótipo conferido no celular pelo dono do projeto (28/11/2026).
+- Pendente: registrar o tempo de um pedido em celular real (meta: menos de 30 s); mostrar a CI barrando um erro num PR de exemplo.
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.
@@ -120,7 +127,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - Pedido: rascunho e confirmado, número sequencial, itens com snapshot, preço negociado, desconto em valor ou percentual, previsão, observações.
 - Status operacional e financeiro derivados (`packages/domain`), gravados por um único caminho.
 - Regras de edição e cancelamento (PRODUCT §6.4), com concorrência otimista (`If-Match`).
-- Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos.
+- Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos. A idempotência deve servir também à baixa automática da E9.
 - Histórico do pedido (auditoria).
 - Lista de pedidos com filtros rápidos; detalhe do pedido; saldo por cliente.
 - "Enviar resumo" e "Enviar saldo" (WhatsApp ou cópia).
@@ -173,6 +180,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - Taxas de câmbio sugeridas por organização.
 - Custo estimado e realizado por item e por pedido; rateio de despesas (D3).
 - Lucro por pedido (estimado e realizado); resumo do ciclo (gasto, receita alocada, despesas, margem).
+- Incluir o yuan (CNY) nas moedas, para compras na China. BRL, USD, EUR, ARS e PYG já existem.
 
 **Dependências:** E5 · D3.
 
@@ -212,6 +220,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 **Objetivo:** validar com usuários reais que a Ordely substitui a planilha.
 
 - 3 a 5 vendedores do público inicial, durante 3 a 4 semanas, com pelo menos um ciclo de compra completo cada.
+- Confirmar quais provedores de pagamento e plataformas de site os vendedores usam (E9 e E10).
 - Medir: tempo para criar um pedido; pedidos registrados por semana; ciclos fechados; retorno na semana seguinte; pontos de abandono.
 - Coletar: o que ainda é feito fora da Ordely e por quê.
 - **Saída:** uma lista priorizada para a E8 e as respostas às decisões abertas que o uso real responder (D4, D6, D7, multimoeda na venda).
@@ -222,11 +231,46 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 
 Escopo definido pela saída do piloto. Candidatos já conhecidos, a confirmar: variações de produto, devolução após entrega, espanhol, cache offline para leitura, imagens de produto.
 
-## E9 — Monetização
+## E9 — Link de pagamento
+
+**Objetivo:** o vendedor manda um link, o cliente paga e o pedido recebe a baixa sozinho.
+
+**Escopo**
+- O vendedor conecta a **própria conta** no provedor (T7). O dinheiro vai direto para ele: a Ordely não guarda nem repassa valores.
+- Link público por pedido, com token aleatório e revogável.
+- Página para o cliente, desenhada para o celular: resumo do pedido e valor a pagar (saldo ou sinal).
+- Pix e cartão na página do provedor. Dados de cartão não passam pela Ordely.
+- Baixa por aviso do provedor (webhook) verificado; estornos e contestações refletidos no pedido.
+
+**Dependências:** E4 · E8 · T7 · plano pago de hospedagem.
+
+**Critérios de aceite**
+- O aviso repetido pelo provedor cria um único pagamento, e um aviso com assinatura inválida é recusado.
+- O link de um pedido não dá acesso a outro nem mostra custo, lucro ou dados de outros clientes.
+- Um pedido quitado ou cancelado não aceita pagamento pelo link.
+
+## E10 — Pedidos do site do vendedor
+
+**Objetivo:** a compra feita no site do vendedor chega à Ordely sem digitação.
+
+**Escopo**
+- Uma entrada de pedidos única na API, com chave por organização, revogável, documentada em OpenAPI.
+- O pedido chega como **rascunho**, para o vendedor conferir. Produtos são casados pelo SKU; os não reconhecidos ficam sinalizados.
+- Conectores por plataforma (Shopify, WooCommerce, Nuvemshop, site próprio) sobre essa entrada, um de cada vez, na ordem em que o piloto pedir.
+- **[ABERTO]** Como registrar um pedido que já chega pago pelo site.
+
+**Dependências:** E4 · E9 · revisão da ADR 005 (isolamento antes de API pública).
+
+**Critérios de aceite**
+- Reenviar o mesmo pedido externo não cria outro.
+- A chave de uma organização não lê nem grava nada de outra, coberta pela suíte de multi-tenancy.
+- A entrada tem limite de requisições.
+
+## E11 — Monetização
 
 Planos, limites por plano, assinatura e cobrança (T4), administração da plataforma. Só depois de saber pelo que o usuário aceita pagar.
 
-## E10 — Lançamento público
+## E12 — Lançamento público
 
 Domínio e marca definitivos, página pública, onboarding guiado, revisão final de segurança, teste de carga, documentação de suporte.
 
@@ -234,6 +278,6 @@ Domínio e marca definitivos, página pública, onboarding guiado, revisão fina
 
 ## Backlog depois do MVP (sem compromisso)
 
-Fornecedores como entidade e agrupamento por fornecedor · histórico de preços · relatórios por período, cliente e produto · venda em várias moedas · permissões granulares · portal ou link público do pedido para o cliente · importação de clientes e produtos por planilha · integração com a API do WhatsApp.
+Fornecedores como entidade e agrupamento por fornecedor · histórico de preços · relatórios por período, cliente e produto · venda em várias moedas · permissões granulares · portal do cliente final com histórico · importação de clientes e produtos por planilha · integração com a API do WhatsApp.
 
 Cada item só sobe para uma entrega com um problema observado que o justifique (PRODUCT §3).

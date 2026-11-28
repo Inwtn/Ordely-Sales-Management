@@ -38,7 +38,7 @@
 | Formulários | React Hook Form + Zod | mantido | Os schemas vêm do pacote de contratos. |
 | Backend | NestJS | mantido | O domínio tem regras transacionais relevantes (alocação, pagamentos). Módulos, injeção de dependência e guards dão estrutura sem inventar framework. |
 | Validação na API | Zod, com um pipe próprio | **ajustado** | A entrada é validada com os schemas de `contracts`, os mesmos do web. O `nestjs-zod` foi retirado na E2: não declara suporte ao Nest 12. |
-| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor. |
+| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor (E10). |
 | ORM | Prisma | mantido | Migrations versionadas, tipos e produtividade. Locks de linha via `$queryRaw` (ver ADR-004). |
 | Banco | PostgreSQL 17 | mantido | `pg_trgm` para busca. |
 | Testes | Vitest + Supertest + Playwright | **ajustado** | Um único runner em todo o monorepo. Nest roda em Vitest com SWC. |
@@ -274,9 +274,10 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 | T1 | Biblioteca de autenticação | **Decidido:** Better Auth, só para identidade | — |
 | T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
-| T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
+| T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E11 |
 | T5 | Provedor de e-mail | **Resend** (publicado e com entrega confirmada). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de convidar outras pessoas |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
+| T7 | Provedor do link de pagamento dos vendedores | **Recomendação:** Mercado Pago primeiro (o vendedor autoriza a plataforma a cobrar na conta dele; vendedores no Brasil). Reavaliar a Stripe, cujo Pix no Brasil aparece como sujeito a convite. Confirmar no piloto | E9 |
 
 ---
 
@@ -288,7 +289,7 @@ Formato curto. Uma decisão nova ou uma revisão entra aqui. Quando a discussão
 |---|---|---|
 | 001 | **Monólito modular** | Equipe pequena e domínio coeso. Um deploy e um banco. Fronteiras por módulo Nest e por regra de lint. Microsserviços estão descartados. |
 | 002 | **Monorepo pnpm + Turborepo** | Contratos e regras compartilhados sem publicar pacotes. Custo: configuração inicial de workspace. |
-| 003 | **Contratos em Zod compartilhados; DTOs derivados via `nestjs-zod`** | Elimina a divergência entre frontend, backend e OpenAPI. Abre mão do padrão `class-validator`, mais comum em Nest. |
+| 003 | **Contratos em Zod compartilhados, validados por um `ZodPipe` próprio** (o `nestjs-zod` não suporta o Nest 12) | Elimina a divergência entre frontend, backend e OpenAPI. Abre mão do padrão `class-validator`, mais comum em Nest. |
 | 004 | **Prisma, com SQL cru para locks e relatórios** | O Prisma não expõe `FOR UPDATE`. Esses pontos ficam em helpers tipados, com tenant obrigatório e testes. |
 | 005 | **Tenant por coluna + FK composta + extensão Prisma + testes; RLS adiada** | Proteção em profundidade sem o custo de RLS com pool de conexões. Revisar antes de uma API pública. |
 | 006 | **Dinheiro em `bigint` na menor unidade + moeda ISO; taxa congelada por transação** | Sem erro de ponto flutuante. Sem reavaliação cambial. Moedas com expoentes diferentes tratadas por uma tabela estática. |

@@ -25,7 +25,7 @@ Pedido → Lista de compras → Compra → Alocação → Entrega → Recebiment
 
 - **Não é um ERP**, nem um ERP reduzido.
 - Não é sistema de estoque, logística, fiscal ou contábil.
-- Não é marketplace nem loja virtual.
+- Não é marketplace nem loja virtual. Cobrar um pedido por link e receber pedidos do site do vendedor (depois do piloto) não mudam isso: a Ordely não tem vitrine nem carrinho.
 
 O diferencial está na lista de compras, que consolida a demanda e a devolve aos pedidos. Clientes, produtos, financeiro e dashboard existem para apoiar esse fluxo, não como módulos com valor próprio.
 
@@ -47,7 +47,7 @@ O diferencial está na lista de compras, que consolida a demanda e a devolve aos
 
 **Revendedores que trabalham sob encomenda**: pessoas ou pequenos negócios que recebem pedidos, compram para atendê-los, entregam e recebem, muitas vezes de forma parcelada ou com adiantamento.
 
-Exemplos: quem traz produtos do Paraguai ou de outra cidade, revendedores de eletrônicos, roupas, cosméticos e acessórios, compras sob demanda em geral.
+Exemplos: quem traz produtos do Paraguai, dos EUA, da Europa, da China ou de outra cidade, revendedores de eletrônicos, roupas, cosméticos e acessórios, compras sob demanda em geral.
 
 Características que orientam o produto:
 - Trabalha pelo celular, quase sempre no meio de conversas de WhatsApp.
@@ -63,9 +63,9 @@ Características que orientam o produto:
 
 ### Mercado e idioma
 
-**[ABERTO · recomendação]** O Paraguai é o primeiro caso de uso, mas o público pode ser brasileiro (quem compra no Paraguai e vende no Brasil) ou paraguaio.
+**[DECIDIDO]** (28/11/2026) Os vendedores estão **no Brasil**. A mercadoria pode vir de fora (Paraguai, EUA, Europa, China e outros), o que afeta a moeda das compras, não a da venda.
 
-**Recomendação:** lançar só em **pt-BR**, com os textos da interface centralizados em arquivos de mensagens desde o início, o que custa pouco. Assim, adicionar espanhol depois é traduzir, não reescrever. Nenhuma regra de negócio é específica de país.
+Lançar só em **pt-BR**, com os textos da interface centralizados em arquivos de mensagens desde o início.
 
 ---
 
@@ -125,7 +125,7 @@ Uma funcionalidade só entra se resolver um problema observado no público inici
 
 ### Depois do piloto (não entra no MVP)
 
-Assinaturas e cobrança automática, limites por plano, painel de administração da plataforma, permissões granulares, imagens de produto, histórico de preços, fornecedores como entidade, relatórios avançados, idioma espanhol, PWA instalável com cache offline.
+Assinaturas e cobrança automática, limites por plano, painel de administração da plataforma, permissões granulares, imagens de produto, histórico de preços, fornecedores como entidade, relatórios avançados, idioma espanhol, PWA instalável com cache offline, link de pagamento para o cliente final e recebimento de pedidos do site do vendedor (ROADMAP E9 e E10).
 
 ### Fora do escopo — [DECIDIDO]
 
@@ -165,8 +165,8 @@ Estoque com contagem, depósitos e inventário · recebimento ou conferência de
   - O SKU não carrega significado (categoria, marca), para não ficar errado quando o produto mudar.
 - **[DECIDIDO]** O item do pedido guarda um **snapshot** do nome e do preço no momento da venda. Mudar o catálogo não altera pedidos existentes.
 - **[DECIDIDO]** Produtos com pedidos são inativados, nunca excluídos. Produtos inativos não aparecem na busca de novos pedidos.
-- **[ABERTO · recomendação]** Variações (tamanho, cor) para roupas e acessórios. **Recomendação:** no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade depois do piloto, porque elas mexem em catálogo, consolidação e busca.
-- **[ABERTO · recomendação]** Detectar produtos duplicados ("iPhone 15" e "iphone15"). **Recomendação:** sugerir produtos parecidos ao digitar o nome. Mesclar duplicados fica para depois.
+- **[DECIDIDO]** (28/11/2026) Variações (tamanho, cor): no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade depois do piloto, porque elas mexem em catálogo, consolidação e busca.
+- **[DECIDIDO]** (28/11/2026) Produtos duplicados ("iPhone 15" e "iphone15"): sugerir os parecidos ao digitar o nome, sem bloquear a criação. Mesclar duplicados fica para depois.
 
 ### 6.4 Pedidos
 
@@ -409,14 +409,14 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|
 | D1 | Registro do nome e domínio | Verificar INPI e domínio antes do piloto | Lançamento |
-| D2 | Mercado e idioma | pt-BR com textos centralizados | — |
+| D2 | Mercado e idioma | **Decidido:** vendedores no Brasil; pt-BR com textos centralizados | — |
 | D3 | Rateio de despesas | Proporcional ao custo de aquisição, calculado na consulta | E6 |
-| D4 | Variações de produto | Cada variação é um produto no MVP | E3 |
+| D4 | Variações de produto | **Decidido:** cada variação é um produto no MVP | — |
 | D5 | Venda em várias moedas | Não no MVP | — |
 | D6 | Devolução após entrega | Fora do MVP | — |
 | D7 | Permissões de Membro para estorno e cancelamento | Permitido, com auditoria | E2 |
 | D8 | Estoque inicial | Compra avulsa sem ciclo | E5 |
-| D9 | Detecção de produtos duplicados | Sugestão ao digitar | E3 |
+| D9 | Detecção de produtos duplicados | **Decidido:** sugestão ao digitar | — |
 | D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |
 
 Decisões técnicas em aberto estão em [ARCHITECTURE.md §11](ARCHITECTURE.md#11-decisões-técnicas-em-aberto).

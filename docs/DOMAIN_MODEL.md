@@ -318,4 +318,4 @@ Calculado na consulta, sem tabela. Se `base(C) = 0` (nenhuma alocação), a desp
 | Histórico de preços | Os snapshots em itens e compras já guardam o preço praticado. Uma tabela própria só se houver relatório que precise dela. |
 | Variações de produto | Ver decisão D4. |
 | Tabela de histórico do pedido | `audit_events` com `order_id` cobre. |
-| Assinaturas e planos | Entram na E8 como `subscriptions` ligada a `organizations`, sem tocar o domínio comercial. |
+| Assinaturas e planos | Entram na E11 como `subscriptions` ligada a `organizations`, sem tocar o domínio comercial. |
