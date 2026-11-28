@@ -7,8 +7,7 @@ import {
 } from '@nestjs/common';
 import type { ProblemDetails } from '@ordely/contracts';
 import type { Request, Response } from 'express';
-import { ZodValidationException } from 'nestjs-zod';
-import type { ZodError } from 'zod';
+import { ValidationFailed } from './zod.pipe.js';
 
 const STATUS_CODES: Record<number, string> = {
   400: 'BAD_REQUEST',
@@ -35,21 +34,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private toProblem(exception: unknown, requestId: string): ProblemDetails {
-    if (exception instanceof ZodValidationException) {
-      const zodError = exception.getZodError() as ZodError;
-      return {
-        type: 'about:blank',
-        title: 'Dados inválidos',
-        status: 400,
-        code: 'VALIDATION_FAILED',
-        requestId,
-        errors: zodError.issues.map((issue) => ({
-          path: issue.path.join('.'),
-          message: issue.message,
-        })),
-      };
-    }
-
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const body = exception.getResponse();
@@ -61,6 +45,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         status,
         code: explicitCode ?? STATUS_CODES[status] ?? 'HTTP_ERROR',
         requestId,
+        ...(exception instanceof ValidationFailed ? { errors: exception.issues } : {}),
       };
     }
 

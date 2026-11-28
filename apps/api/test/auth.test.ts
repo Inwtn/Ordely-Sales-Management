@@ -1,0 +1,167 @@
+import { meSchema } from '@ordely/contracts';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  APP_URL,
+  PASSWORD,
+  type TestApp,
+  createClient,
+  createTestApp,
+  databaseUrl,
+  resetDatabase,
+  signUp,
+} from './support/app.js';
+
+const signIn = (client: ReturnType<typeof createClient>, email: string, password = PASSWORD) =>
+  client.post('/api/v1/auth/sign-in/email').send({ email, password });
+
+describe.skipIf(!databaseUrl)('authentication', () => {
+  let context: TestApp;
+
+  beforeAll(async () => {
+    context = await createTestApp();
+  });
+  beforeEach(() => resetDatabase(context.prisma));
+  afterAll(() => context.app.close());
+
+  it('does not sign in before the e-mail is verified', async () => {
+    const client = createClient(context);
+    await client
+      .post('/api/v1/auth/sign-up/email')
+      .send({ name: 'Ana', email: 'ana@teste.dev', password: PASSWORD })
+      .expect(200);
+    const response = await signIn(client, 'ana@teste.dev').expect(403);
+    expect(response.body.code).toBe('EMAIL_NOT_VERIFIED');
+    await client.get('/api/v1/me').expect(401);
+  });
+
+  it('refuses short passwords', async () => {
+    await createClient(context)
+      .post('/api/v1/auth/sign-up/email')
+      .send({ name: 'Ana', email: 'ana@teste.dev', password: 'curta' })
+      .expect(400);
+  });
+
+  it('stores a password hash, never the password', async () => {
+    await signUp(context, 'ana@teste.dev');
+    const account = await context.prisma.account.findFirstOrThrow();
+    expect(account.password).toBeTruthy();
+    expect(account.password).not.toContain(PASSWORD);
+  });
+
+  it('signs in after verification and describes the user', async () => {
+    const client = await signUp(context, 'ana@teste.dev');
+    const response = await client.get('/api/v1/me').expect(200);
+    const me = meSchema.parse(response.body);
+    expect(me.user.email).toBe('ana@teste.dev');
+    expect(me.organizations).toEqual([]);
+    expect(me.activeOrganizationId).toBeNull();
+  });
+
+  it('revokes the session on sign out', async () => {
+    const client = await signUp(context, 'ana@teste.dev');
+    const signedIn = await signIn(client, 'ana@teste.dev').expect(200);
+    const cookie = signedIn.get('Set-Cookie')!.map((value) => value.split(';')[0]);
+    await client.post('/api/v1/auth/sign-out').send({}).expect(200);
+    // Mesmo reapresentado, o cookie antigo não vale mais.
+    await createClient(context).get('/api/v1/me').set('Cookie', cookie.join('; ')).expect(401);
+  });
+
+  it('resets the password and ends the other sessions', async () => {
+    const client = await signUp(context, 'ana@teste.dev');
+    await createClient(context)
+      .post('/api/v1/auth/request-password-reset')
+      .send({ email: 'ana@teste.dev', redirectTo: `${APP_URL}/redefinir-senha` })
+      .expect(200);
+    const link = context.mailer.linkFor('ana@teste.dev');
+    const token = link.pathname.split('/').pop();
+    await createClient(context)
+      .post('/api/v1/auth/reset-password')
+      .send({ token, newPassword: 'outra-senha-bem-comprida' })
+      .expect(200);
+    await client.get('/api/v1/me').expect(401);
+    await signIn(createClient(context), 'ana@teste.dev').expect(401);
+    await signIn(createClient(context), 'ana@teste.dev', 'outra-senha-bem-comprida').expect(200);
+  });
+
+  it('does not reveal whether an e-mail has an account', async () => {
+    const response = await createClient(context)
+      .post('/api/v1/auth/request-password-reset')
+      .send({ email: 'ninguem@teste.dev', redirectTo: `${APP_URL}/redefinir-senha` })
+      .expect(200);
+    expect(response.body.status).toBe(true);
+    expect(context.mailer.sent.filter((m) => m.to === 'ninguem@teste.dev')).toEqual([]);
+  });
+
+  it('limits repeated sign-in attempts from the same address', async () => {
+    const attacker = createClient(context);
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      statuses.push((await signIn(attacker, 'ana@teste.dev', 'senha-errada-mesmo')).status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
+    expect(statuses.slice(5)).toEqual([429, 429]);
+    expect(await context.prisma.rateLimit.count()).toBeGreaterThan(0);
+  });
+
+  it('refuses writes coming from another origin', async () => {
+    const client = await signUp(context, 'ana@teste.dev');
+    const response = await client
+      .post('/api/v1/organizations')
+      .set('Origin', 'https://site-malicioso.test')
+      .send({ name: 'Loja', baseCurrency: 'BRL' })
+      .expect(403);
+    expect(response.body.code).toBe('INVALID_ORIGIN');
+    expect(await context.prisma.organization.count()).toBe(0);
+  });
+
+  it('keeps Google sign-in off without credentials', async () => {
+    await createClient(context).get('/api/v1/auth-options').expect(200, { google: false });
+    await createClient(context)
+      .post('/api/v1/auth/sign-in/social')
+      .send({ provider: 'google', callbackURL: '/' })
+      .expect(404);
+  });
+});
+
+describe.skipIf(!databaseUrl)('production-like configuration', () => {
+  let context: TestApp;
+
+  beforeAll(async () => {
+    context = await createTestApp({
+      APP_URL: 'https://app.ordely.test',
+      GOOGLE_CLIENT_ID: 'id-de-teste.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET: 'segredo-de-teste',
+    });
+    await resetDatabase(context.prisma);
+  });
+  afterAll(() => context.app.close());
+
+  it('issues a Secure, HttpOnly, SameSite session cookie', async () => {
+    const client = createClient(context).set('Origin', 'https://app.ordely.test');
+    await client
+      .post('/api/v1/auth/sign-up/email')
+      .send({ name: 'Ana', email: 'ana@teste.dev', password: PASSWORD, callbackURL: '/' })
+      .expect(200);
+    const link = context.mailer.linkFor('ana@teste.dev');
+    const response = await client.get(`${link.pathname}${link.search}`).expect(302);
+    const cookie = response.get('Set-Cookie')!.find((value) => value.includes('session_token'));
+    expect(cookie).toMatch(/^__Secure-ordely/);
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('SameSite=Lax');
+  });
+
+  it('sends the user to Google with our callback address', async () => {
+    await createClient(context).get('/api/v1/auth-options').expect(200, { google: true });
+    const response = await createClient(context)
+      .set('Origin', 'https://app.ordely.test')
+      .post('/api/v1/auth/sign-in/social')
+      .send({ provider: 'google', callbackURL: '/' })
+      .expect(200);
+    const url = new URL(response.body.url);
+    expect(url.hostname).toBe('accounts.google.com');
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://app.ordely.test/api/v1/auth/callback/google',
+    );
+  });
+});

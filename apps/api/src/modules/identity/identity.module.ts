@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ENV } from '../../infrastructure/env.js';
+import { Mailer } from '../../infrastructure/mailer.js';
+import { PrismaService } from '../../infrastructure/prisma.service.js';
+import { AccountService } from './account.service.js';
+import { AUTH, createAuth } from './auth.js';
+import {
+  AccountController,
+  AuthOptionsController,
+  InvitationsController,
+  MembersController,
+  OrganizationController,
+} from './controllers.js';
+import { OriginGuard, RolesGuard, SessionGuard, TenantGuard } from './guards.js';
+import { InvitationsService } from './invitations.service.js';
+import { MembersService } from './members.service.js';
+import { OrganizationService } from './organization.service.js';
+
+@Module({
+  controllers: [
+    AuthOptionsController,
+    AccountController,
+    OrganizationController,
+    MembersController,
+    InvitationsController,
+  ],
+  providers: [
+    { provide: AUTH, inject: [ENV, PrismaService, Mailer], useFactory: createAuth },
+    AccountService,
+    OrganizationService,
+    MembersService,
+    InvitationsService,
+    // A ordem importa: origem, sessão, organização e, por fim, papel.
+    { provide: APP_GUARD, useClass: OriginGuard },
+    { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_GUARD, useClass: TenantGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
+  exports: [AUTH],
+})
+export class IdentityModule {}

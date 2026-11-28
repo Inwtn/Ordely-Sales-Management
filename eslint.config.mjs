@@ -33,4 +33,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Fora de identity e platform, só o cliente com escopo de organização (ARCHITECTURE.md §5).
+    files: ['apps/api/src/modules/**/*.ts'],
+    ignores: ['apps/api/src/modules/identity/**', 'apps/api/src/modules/platform/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(prisma\\.service|generated/prisma/client)(\\.js)?$',
+              message: 'Use TENANT_PRISMA: o cliente sem escopo é restrito a identity e platform.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -1,19 +1,16 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { healthResponseSchema, problemDetailsSchema } from '@ordely/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
+import { createTestApp } from './support/app.js';
 
 describe('GET /api/v1/health', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    process.env['DATABASE_URL'] = 'postgresql://ordely:ordely@127.0.0.1:1/ordely';
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api/v1');
-    await app.init();
+    ({ app } = await createTestApp({
+      DATABASE_URL: 'postgresql://ordely:ordely@127.0.0.1:1/ordely',
+    }));
   });
 
   afterAll(async () => {

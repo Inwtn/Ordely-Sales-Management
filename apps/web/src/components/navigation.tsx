@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { messages } from '@/messages/pt-BR';
 import { Brand } from './brand';
 import { Sheet } from './ui/sheet';
@@ -49,12 +49,15 @@ interface NavigationProps {
   newOrderHref?: string;
   /** Destinos secundários: rodapé da barra lateral no desktop, menu "Mais" no celular. */
   footerItems?: NavItem[];
+  /** Conta e organização ativa, exibidas junto aos destinos secundários. */
+  account?: ReactNode;
 }
 
 export function Sidebar({
   items = appItems,
   newOrderHref = '/pedidos/novo',
   footerItems = [settingsItem],
+  account,
 }: NavigationProps) {
   const pathname = usePathname();
   const renderLink = ({ href, label, icon: Icon }: NavItem) => {
@@ -93,6 +96,7 @@ export function Sidebar({
           </div>
         ) : null}
       </nav>
+      {account ? <div className="mt-2 border-t border-border pt-2">{account}</div> : null}
     </aside>
   );
 }
@@ -104,6 +108,7 @@ export function BottomNav({
   items = mobileItems,
   newOrderHref = '/pedidos/novo',
   footerItems = mobileMoreItems,
+  account,
 }: NavigationProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -141,6 +146,9 @@ export function BottomNav({
             </li>
           ))}
         </ul>
+        {account ? (
+          <div className="-mx-4 mt-4 border-t border-border px-4 pt-4">{account}</div>
+        ) : null}
       </Sheet>
       <nav
         aria-label="Principal"

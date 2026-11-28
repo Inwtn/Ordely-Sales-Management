@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E1 — Fundação** (em andamento). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+> Fase atual: **E2 — Contas e organizações** (implementada localmente; API ainda não publicada). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > Protótipo publicado: <https://ordely-sales-management.vercel.app/prototipo>
 
@@ -25,7 +25,7 @@ Requisitos: Node 24 e pnpm (`corepack enable`). Docker é opcional.
 
 ```bash
 pnpm install
-cp .env.example .env
+cp .env.example .env   # preencha AUTH_SECRET: openssl rand -base64 32
 pnpm db:start      # Postgres embutido do Prisma, sem Docker
 pnpm db:migrate
 pnpm dev           # web em :3000, api em :3001
@@ -37,6 +37,8 @@ O protótipo visual fica em `/prototipo` e não precisa de banco nem da API. Par
 pnpm build && pnpm --filter @ordely/web start
 ```
 
-Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. Para incluir os testes com banco, defina `TEST_DATABASE_URL`.
+Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. Para incluir os testes com banco, defina `TEST_DATABASE_URL` (e `TEST_DATABASE_POOL_MAX=1` com o banco embutido).
+
+Para criar a primeira conta localmente, abra `http://localhost:3000/criar-conta` e use o link de confirmação que a API escreve no log.
 
 Publicação e banco local em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

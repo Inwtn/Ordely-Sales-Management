@@ -32,11 +32,33 @@ O endereço é público. O protótipo tem apenas dados fictícios e pede aos bus
 
 Sem `API_URL`, o web publicado não encaminha `/api` para lugar nenhum. `APP_URL` é opcional: na Vercel, o endereço de produção é detectado.
 
-## Antes de publicar a API (E2)
+## Login com Google
+
+Opcional em desenvolvimento: sem as credenciais, o botão não aparece.
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), criar um projeto e configurar a **tela de consentimento OAuth** (tipo externo; escopos de e-mail e perfil).
+2. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, tipo **Aplicativo da Web**.
+3. Em **URIs de redirecionamento autorizados**, cadastrar o endereço do web seguido de `/api/v1/auth/callback/google`:
+   - local: `http://localhost:3000/api/v1/auth/callback/google`
+   - publicado: `https://ordely-sales-management.vercel.app/api/v1/auth/callback/google`
+4. Colocar `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env` local (e, depois, nas variáveis da Vercel). Nunca no repositório.
+
+Enquanto a tela de consentimento estiver em modo de teste, só os e-mails cadastrados como testadores conseguem entrar.
+
+## E-mails em desenvolvimento
+
+Não há provedor: a API escreve no log cada mensagem, com o link de confirmação, de convite ou de nova senha.
+
+## Antes de publicar a API
+
+**A API ainda não está publicada.** No endereço da Vercel, só o protótipo funciona; as telas de conta mostram erro. Faltam:
+
 
 - Criar o banco no Neon **na mesma região das funções**. A Vercel tem São Paulo (`gru1`); confirmar se o Neon oferece `sa-east-1` no plano usado.
 - Usar a conexão com agrupador (pooler) na aplicação e a direta nas migrations.
-- O limite de tentativas não pode ficar em memória: há várias instâncias (ARCHITECTURE §6).
+- Variáveis: `DATABASE_URL`, `APP_URL` (endereço do web), `AUTH_SECRET` (32 caracteres ou mais, exclusivo de produção) e as credenciais do Google. No web, `API_URL`.
+- Escolher o provedor de e-mail (T5). Sem ele, cadastro, convite e recuperação de senha falham em produção de propósito.
+- Confirmar que a API recebe o IP real do cliente em `x-forwarded-for` através do proxy do web, e que um valor enviado pelo navegador é sobrescrito. Sem isso, o limite de tentativas é compartilhado por todos ou pode ser contornado.
 - Executar `prisma migrate deploy` no build de produção.
 
 ## Antes do piloto (E7)
@@ -46,7 +68,7 @@ Plano pago, backup com restauração testada e domínio próprio.
 ## Banco local
 
 ```bash
-pnpm db:start     # Postgres embutido do Prisma, sem Docker
+pnpm db:start     # Postgres embutido do Prisma, sem Docker (usar DATABASE_POOL_MAX=1)
 pnpm db:migrate
 pnpm db:stop
 ```

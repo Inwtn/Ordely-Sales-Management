@@ -82,15 +82,17 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 |---|---|---|
 | name | text | |
 | base_currency | char(3) | ISO 4217. Definida na criação. Só muda enquanto não há pedidos. |
-| next_order_number | integer | Incrementado com `UPDATE … RETURNING` na criação do pedido. |
-| sku_prefix | text | padrão `P`; até 6 caracteres alfanuméricos |
-| next_sku_number | integer | Incrementado com `UPDATE … RETURNING` na criação do produto. |
+| next_order_number | integer | Incrementado com `UPDATE … RETURNING` na criação do pedido. Entra na E4. |
+| sku_prefix | text | padrão `P`; até 6 caracteres alfanuméricos. Entra na E3. |
+| next_sku_number | integer | Incrementado com `UPDATE … RETURNING` na criação do produto. Entra na E3. |
 
-**users** · email (único, case-insensitive), name, email_verified_at. Credenciais e sessões ficam nas tabelas da biblioteca de autenticação (ver ARCHITECTURE §6).
+**users** · email (único, gravado em minúsculas pela biblioteca), name, email_verified, image.
+
+**sessions**, **accounts**, **verifications**, **rate_limits** · tabelas usadas pela Better Auth (ARCHITECTURE §6). `sessions.active_organization_id` guarda a organização ativa. `accounts.password` é um hash.
 
 **memberships** · user_id, role (`owner` \| `member`). `UNIQUE (organization_id, user_id)`.
 
-**invitations** · email, role, token_hash, expires_at, accepted_at, invited_by.
+**invitations** · email (`CHECK` em minúsculas), role, token_hash (único), invited_by_id, expires_at, accepted_at, revoked_at.
 
 ### 4.2 Customers
 
@@ -218,7 +220,7 @@ Com o ciclo aberto, a quantidade necessária **não** é guardada: é `Σ (quant
 
 ### 4.6 Platform
 
-**audit_events** — tabela append-only. A aplicação só insere.
+**audit_events** — tabela append-only: um gatilho no banco rejeita `UPDATE` e `DELETE`. `order_id` entra na E4.
 | Coluna | Tipo | Notas |
 |---|---|---|
 | actor_user_id | uuid null | `NULL` para ações do sistema |

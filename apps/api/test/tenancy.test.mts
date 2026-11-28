@@ -1,0 +1,208 @@
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
+import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { DiscoveryModule } from '@nestjs/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { TenantContext } from '../src/infrastructure/tenant-context.js';
+import { TENANT_PRISMA, type TenantPrisma } from '../src/infrastructure/tenant-prisma.js';
+import { IS_PUBLIC, ROLES } from '../src/modules/identity/access.js';
+import {
+  type Client,
+  type TestApp,
+  addMember,
+  createClient,
+  createOrganization,
+  createTestApp,
+  databaseUrl,
+  invite,
+  membershipIdOf,
+  resetDatabase,
+  setTestEnv,
+  signUp,
+} from './support/app.js';
+
+interface Route {
+  method: 'get' | 'post' | 'patch' | 'put' | 'delete';
+  path: string;
+  isPublic: boolean;
+  ownerOnly: boolean;
+}
+
+/** Todas as rotas registradas, lidas dos metadados: uma rota nova entra sozinha na suíte. */
+async function discoverRoutes(): Promise<Route[]> {
+  setTestEnv();
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule, DiscoveryModule],
+  }).compile();
+  const discovery = moduleRef.get(DiscoveryService);
+  const scanner = new MetadataScanner();
+  const reflector = new Reflector();
+  const routes = discovery.getControllers().flatMap(({ instance, metatype }) => {
+    if (!instance || !metatype) return [];
+    const prototype = Object.getPrototypeOf(instance) as Record<string, () => unknown>;
+    return scanner.getAllMethodNames(prototype).flatMap((name) => {
+      const handler = prototype[name]!;
+      const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
+      if (method === undefined) return [];
+      const parts = [
+        Reflect.getMetadata(PATH_METADATA, metatype),
+        Reflect.getMetadata(PATH_METADATA, handler),
+      ];
+      const path = parts
+        .join('/')
+        .replace(/\/+/g, '/')
+        .replace(/^\/|\/$/g, '');
+      const targets = [handler, metatype];
+      return [
+        {
+          method: RequestMethod[method].toLowerCase() as Route['method'],
+          path: `/api/v1/${path}`,
+          isPublic: reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets) ?? false,
+          ownerOnly:
+            reflector.getAllAndOverride<string[]>(ROLES, targets)?.includes('owner') ?? false,
+        },
+      ];
+    });
+  });
+  await moduleRef.close();
+  return routes;
+}
+
+const routes = databaseUrl ? await discoverRoutes() : [];
+const label = (route: Route) => `${route.method.toUpperCase()} ${route.path}`;
+const fill = (path: string, ids: Record<string, string>) =>
+  path.replace(/:(\w+)/g, (_, name: string) => {
+    const id = ids[name];
+    // Rota nova com parâmetro: ensine a suíte a criar o recurso da outra organização.
+    if (!id) throw new Error(`Add a foreign resource for the ":${name}" parameter`);
+    return id;
+  });
+
+// Corpo válido para cada escrita com parâmetro, para a recusa vir do isolamento e não da validação.
+const bodies: Record<string, object> = {
+  'PATCH /api/v1/members/:membershipId': { role: 'member' },
+};
+
+describe.skipIf(!databaseUrl)('tenant isolation', () => {
+  let context: TestApp;
+  let ana: Client;
+  let anaMember: Client;
+  let foreignIds: Record<string, string>;
+  let foreignValues: string[];
+  let anaOrganization: string;
+  let betoOrganization: string;
+
+  beforeAll(async () => {
+    context = await createTestApp();
+    await resetDatabase(context.prisma);
+    ana = await signUp(context, 'ana@teste.dev');
+    anaOrganization = await createOrganization(ana, 'Loja da Ana');
+    anaMember = await addMember(context, ana, 'membro-da-ana@teste.dev');
+
+    const beto = await signUp(context, 'beto@teste.dev');
+    betoOrganization = await createOrganization(beto, 'Loja do Beto');
+    await addMember(context, beto, 'membro-do-beto@teste.dev');
+    const pending = await invite(context, beto, 'convidado-do-beto@teste.dev');
+    foreignIds = {
+      membershipId: await membershipIdOf(beto, 'membro-do-beto@teste.dev'),
+      invitationId: pending.id,
+    };
+    foreignValues = [
+      betoOrganization,
+      'Loja do Beto',
+      'beto@teste.dev',
+      'membro-do-beto@teste.dev',
+      'convidado-do-beto@teste.dev',
+      ...Object.values(foreignIds),
+    ];
+  });
+  afterAll(() => context.app.close());
+
+  it('discovers the application routes', () => {
+    expect(routes.length).toBeGreaterThanOrEqual(14);
+  });
+
+  it.each(routes.filter((route) => !route.isPublic))(
+    'rejects anonymous requests: $method $path',
+    async (route) => {
+      const response = await createClient(context)[route.method](fill(route.path, foreignIds));
+      expect(response.status).toBe(401);
+    },
+  );
+
+  it.each(routes.filter((route) => route.ownerOnly))(
+    'rejects members: $method $path',
+    async (route) => {
+      const response = await anaMember[route.method](fill(route.path, foreignIds)).send({});
+      expect(response.status).toBe(403);
+    },
+  );
+
+  it.each(routes.filter((route) => route.path.includes(':')))(
+    'hides another organization’s resource: $method $path',
+    async (route) => {
+      const response = await ana[route.method](fill(route.path, foreignIds)).send(
+        bodies[label(route)] ?? {},
+      );
+      expect(response.status).toBe(404);
+    },
+  );
+
+  it.each(routes.filter((route) => !route.path.includes(':') && route.method === 'get'))(
+    'never returns another organization’s data: $method $path',
+    async (route) => {
+      const response = await ana.get(route.path).query({ organizationId: betoOrganization });
+      const body = JSON.stringify(response.body);
+      for (const value of foreignValues) expect(body).not.toContain(value);
+    },
+  );
+
+  it('cannot switch into an organization without membership', async () => {
+    await ana
+      .post('/api/v1/session/organization')
+      .send({ organizationId: betoOrganization })
+      .expect(404);
+    expect((await ana.get('/api/v1/organizations/current')).body.id).toBe(anaOrganization);
+  });
+
+  it('ignores an organization sent by the client', async () => {
+    await ana
+      .patch('/api/v1/organizations/current')
+      .query({ organizationId: betoOrganization })
+      .set('X-Organization-Id', betoOrganization)
+      .send({
+        id: betoOrganization,
+        organizationId: betoOrganization,
+        name: 'Nova',
+        baseCurrency: 'BRL',
+      })
+      .expect(200);
+    const names = await context.prisma.organization.findMany({ select: { name: true } });
+    expect(names.map((o) => o.name).sort()).toEqual(['Loja do Beto', 'Nova']);
+  });
+
+  it('scopes the tenant database client in every operation', async () => {
+    const tenant = context.app.get(TenantContext);
+    const prisma = context.app.get<TenantPrisma>(TENANT_PRISMA);
+    const foreign = { id: foreignIds['membershipId']! };
+    await tenant.run(async () => {
+      tenant.set({ organizationId: anaOrganization, userId: anaOrganization, role: 'owner' });
+      expect(await prisma.membership.findUnique({ where: foreign })).toBeNull();
+      expect(await prisma.membership.count({ where: { organizationId: betoOrganization } })).toBe(
+        2,
+      );
+      expect(await prisma.organization.findMany()).toHaveLength(1);
+      await expect(
+        prisma.membership.update({ where: foreign, data: { role: 'owner' } }),
+      ).rejects.toThrow();
+      expect((await prisma.membership.deleteMany({ where: foreign })).count).toBe(0);
+    });
+  });
+
+  it('refuses tenant queries outside a request', async () => {
+    const prisma = context.app.get<TenantPrisma>(TENANT_PRISMA);
+    await expect(async () => prisma.membership.findMany()).rejects.toThrow('No tenant in context');
+  });
+});

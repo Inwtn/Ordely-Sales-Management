@@ -37,12 +37,12 @@
 | Dados no cliente | TanStack Query | mantido | Cache, invalidação e atualizações otimistas em telas muito interativas. |
 | Formulários | React Hook Form + Zod | mantido | Os schemas vêm do pacote de contratos. |
 | Backend | NestJS | mantido | O domínio tem regras transacionais relevantes (alocação, pagamentos). Módulos, injeção de dependência e guards dão estrutura sem inventar framework. |
-| Validação na API | Zod via `nestjs-zod` | **ajustado** | Os DTOs continuam existindo, mas derivados dos schemas Zod compartilhados, em vez de `class-validator`. Uma fonte de verdade para frontend, backend e OpenAPI. |
-| OpenAPI | Gerado a partir dos schemas | mantido | Documentação e testes de contrato. |
+| Validação na API | Zod, com um pipe próprio | **ajustado** | A entrada é validada com os schemas de `contracts`, os mesmos do web. O `nestjs-zod` foi retirado na E2: não declara suporte ao Nest 12. |
+| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor. |
 | ORM | Prisma | mantido | Migrations versionadas, tipos e produtividade. Locks de linha via `$queryRaw` (ver ADR-004). |
 | Banco | PostgreSQL 17 | mantido | `pg_trgm` para busca. |
 | Testes | Vitest + Supertest + Playwright | **ajustado** | Um único runner em todo o monorepo. Nest roda em Vitest com SWC. |
-| Autenticação | Better Auth, montado na API | **[ABERTO · recomendação]** | Ver §6 e T1. |
+| Autenticação | Better Auth, montada na API | **decidido** | Ver §6. |
 | Erros | Sentry (web e api) | mantido | |
 | Logs | pino, JSON estruturado | adicionado | Logs com `requestId`, `organizationId` e `userId`. |
 | E-mail | Provedor transacional (Resend ou similar) | adicionado | Convites e recuperação de senha. |
@@ -130,12 +130,12 @@ Cada módulo expõe **controllers** (HTTP), **services** (casos de uso e regras)
 
 Banco compartilhado, isolamento lógico por `organization_id`, com **quatro camadas**:
 
-1. **Contexto resolvido no servidor.** A organização ativa fica guardada na sessão do usuário (servidor). Trocar de organização chama `POST /api/v1/session/organization`, que valida a membership. Nenhuma rota de negócio recebe `organization_id` do cliente.
-2. **Client Prisma com tenant.** Uma extensão do Prisma lê o `TenantContext` (via `nestjs-cls`) e injeta `organization_id` em todo `where` e `data` dos modelos comerciais. O client sem tenant só pode ser importado em `infrastructure/` e em `identity` (regra de lint `no-restricted-imports`).
-3. **Integridade no banco.** As chaves estrangeiras compostas `(organization_id, id)` impedem, no nível do banco, relações entre organizações.
-4. **Testes de isolamento.** Uma suíte cria duas organizações e, para **toda rota** registrada no Nest (listada por reflexão, para que rotas novas não escapem), verifica que os recursos da organização B retornam `404` para um usuário da A.
+1. **Contexto resolvido no servidor.** A organização ativa fica na sessão (no banco). Trocar de organização chama `POST /api/v1/session/organization`, que valida a participação. Nenhuma rota recebe `organization_id` do cliente. O `TenantGuard` preenche o `TenantContext` (`AsyncLocalStorage`) a cada requisição.
+2. **Client Prisma com tenant** (`TENANT_PRISMA`). Uma extensão acrescenta a organização em todo `where` e `data` dos modelos isolados, remove a coluna das atualizações e **recusa operações que não conhece**. Todo modelo comercial novo precisa entrar em `TENANT_FIELDS`. Uma regra de lint impede os módulos, exceto `identity` e `platform`, de importar o client sem escopo. Escritas aninhadas não passam pela extensão: aí valem as chaves compostas.
+3. **Integridade no banco.** Chaves estrangeiras compostas `(organization_id, id)` entre tabelas comerciais, a partir da E3.
+4. **Testes de isolamento** (`test/tenancy.test.mts`). A suíte lê as rotas registradas no Nest e, para cada uma, verifica: anônimo recebe `401`; membro recebe `403` nas rotas de proprietário; recurso de outra organização responde `404`; listagens não trazem dados alheios. Uma rota nova com parâmetro desconhecido **quebra o teste** até que ele aprenda a criar o recurso.
 
-SQL cru (locks, relatórios) passa por helpers que exigem `organizationId` como parâmetro obrigatório. Nunca há concatenação: só template tags parametrizadas do Prisma.
+SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a organização explicitamente.
 
 **Row Level Security** no Postgres foi avaliado e adiado (ADR-005): exige `SET LOCAL` por transação com Prisma, o que complica pool de conexões e testes. As camadas 2 a 4 cobrem o risco no tamanho atual. Revisar antes de abrir a API para terceiros.
 
@@ -145,26 +145,24 @@ SQL cru (locks, relatórios) passa por helpers que exigem `organizationId` como 
 
 ## 6. Autenticação e autorização
 
-**[ABERTO · recomendação T1] Biblioteca de autenticação.**
-**Recomendação: Better Auth**, montado como handler dentro da API Nest, com adaptador Prisma, para cuidar só da **identidade**: usuários, credenciais, sessões, verificação de e-mail e recuperação de senha. Organizações, memberships e convites ficam em tabelas próprias (DOMAIN_MODEL §4.1), porque carregam regras de negócio (moeda base, papéis).
+**[DECIDIDO] Better Auth** (T1), montada em `/api/v1/auth/*` antes do parser de JSON, só para a **identidade**: usuários, credenciais, sessões, verificação de e-mail, recuperação de senha e Google (T2). Organizações, participações e convites são tabelas próprias (DOMAIN_MODEL §4.1), porque carregam regras de negócio. Telemetria da biblioteca desligada.
 
-| Opção | Prós | Contras |
-|---|---|---|
-| **Better Auth** (recomendada) | Open source, sessões no próprio banco, sem custo por usuário, suporte a e-mail/senha e OAuth | Biblioteca mais jovem; integração com Nest via handler Express |
-| Passport + implementação própria | Controle total | Escrever e manter fluxos sensíveis (reset de senha, verificação) |
-| Clerk / WorkOS | Rápido, UI pronta | Custo por usuário ativo, dados de identidade fora, dependência de fornecedor |
+**Sessão:** cookie `httpOnly`, `SameSite=Lax` e `Secure` em HTTPS, com a sessão no banco (revogável), válida por 30 dias e renovada com o uso. Sem JWT no navegador.
 
-**Sessão:** cookie `httpOnly`, `Secure`, `SameSite=Lax`, sessão guardada no banco (revogável). Sem JWT no navegador.
+**Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`).
 
-**Login social:** **[ABERTO · recomendação T2]** Google no MVP? **Recomendação:** sim. O público usa celular e não gosta de criar senha. Custa pouco com a biblioteca.
+**Autorização**, em guards globais nesta ordem:
+- `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF);
+- `SessionGuard`: exige sessão, salvo `@Public()`;
+- `TenantGuard`: exige organização ativa e participação válida, salvo `@NoTenant()`; sem ela, `409 NO_ACTIVE_ORGANIZATION`;
+- `RolesGuard`: `@Roles('owner')`.
 
-**Autorização:**
-- `SessionGuard` global, com rotas públicas marcadas com `@Public()`.
-- `TenantGuard` garante uma organização ativa e uma membership válida.
-- `@Roles('owner')` nas rotas de membros e configurações.
-- Regras de propriedade (o pedido pertence à organização) são garantidas pelo client com tenant: um recurso de outra organização simplesmente não é encontrado (`404`, nunca `403`, para não revelar existência).
+Um recurso de outra organização responde `404`, nunca `403`.
 
-**Rate limiting:** limites mais estritos em login, cadastro, recuperação de senha e convites. Na Vercel há várias instâncias, então o contador precisa ser **compartilhado**: começar pelo próprio Postgres (a biblioteca de autenticação e um store do `@nestjs/throttler`), sem Redis. Avaliar um serviço dedicado só se a carga no banco justificar.
+**Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor.
+
+**Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos). Convites: 20 por hora por organização. Sem Redis.
+O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalho, todos dividem o mesmo contador, e se um intermediário não o sobrescrever, ele pode ser falsificado. **Conferir no ambiente publicado antes de abrir a API** (DEPLOYMENT).
 
 ---
 
@@ -273,11 +271,11 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 
 | # | Decisão | Recomendação | Prazo |
 |---|---|---|---|
-| T1 | Biblioteca de autenticação | Better Auth, só para identidade | Início da E2 |
-| T2 | Login com Google | Sim, no MVP | E2 |
+| T1 | Biblioteca de autenticação | **Decidido:** Better Auth, só para identidade | — |
+| T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
-| T5 | Provedor de e-mail | Resend ou equivalente com domínio próprio | E2 |
+| T5 | Provedor de e-mail | Resend ou equivalente com domínio próprio. **Sem ele, a produção não envia e-mails** | Antes de publicar a API |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
 
 ---

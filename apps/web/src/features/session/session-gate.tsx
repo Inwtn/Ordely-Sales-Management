@@ -1,0 +1,61 @@
+'use client';
+
+import type { MeDto } from '@ordely/contracts';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, createContext, useContext, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api';
+import { useMe } from './use-me';
+
+type Organization = MeDto['organizations'][number];
+interface Session {
+  me: MeDto;
+  organization: Organization;
+}
+
+const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession must be used inside SessionGate');
+  return session;
+}
+
+/**
+ * Libera a área autenticada só com sessão e organização ativa. É conveniência de interface:
+ * quem protege os dados é a API.
+ */
+export function SessionGate({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: me, error, refetch, isFetching } = useMe();
+  const organization = me?.organizations.find((o) => o.id === me.activeOrganizationId);
+  const signedOut = error instanceof ApiError && error.status === 401;
+  const needsOrganization = Boolean(me) && !organization;
+
+  useEffect(() => {
+    if (signedOut) router.replace(`/entrar?voltar=${encodeURIComponent(pathname)}`);
+    else if (needsOrganization) router.replace('/criar-organizacao');
+  }, [signedOut, needsOrganization, pathname, router]);
+
+  if (me && organization) {
+    return (
+      <SessionContext.Provider value={{ me, organization }}>{children}</SessionContext.Provider>
+    );
+  }
+  if (error && !signedOut) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
+        <p role="alert">Não foi possível carregar sua conta.</p>
+        <Button onClick={() => refetch()} disabled={isFetching}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <p role="status" className="flex min-h-dvh items-center justify-center text-text-muted">
+      Carregando…
+    </p>
+  );
+}

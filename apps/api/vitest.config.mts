@@ -12,5 +12,12 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts', 'test/**/*.test.ts'], env: { NODE_ENV: 'test' } },
+  test: {
+    include: ['src/**/*.test.ts', 'test/**/*.test.{ts,mts}'],
+    env: { NODE_ENV: 'test' },
+    // As suítes dividem o mesmo banco de teste.
+    fileParallelism: false,
+    testTimeout: 20_000,
+    hookTimeout: 40_000,
+  },
 });
