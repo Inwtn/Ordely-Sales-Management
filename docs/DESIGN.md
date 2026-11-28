@@ -13,7 +13,9 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 - **Logotipo:** símbolo + "Ordely" em Inter 750, espaçamento −0,044 em.
 - **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, gerados do ícone de 512 px. Imagem de compartilhamento 1200 × 630.
 
-**[ABERTO] Versão para fundo claro.** Nos arquivos recebidos, a metade superior do símbolo é branca também no logotipo de texto escuro, e some sobre branco; sobre laranja, some a metade laranja. **Recomendação:** criar uma versão em que a forma branca vira carvão `#11151B` para fundos claros. Até lá, o app só usa o símbolo sobre fundo escuro.
+**[DECIDIDO] Versão para fundo claro** (aprovada em 28/11/2026). Sobre fundo claro, usar [`ordely-symbol-on-light.svg`](brand/ordely-symbol-on-light.svg) ou [`ordely-logo-on-light.svg`](brand/ordely-logo-on-light.svg), em que a metade superior é carvão `#11151B`; a geometria é a mesma. Sobre fundo escuro, usar a versão original. O app hoje só mostra o símbolo sobre fundo escuro.
+
+**[ABERTO] Versão para fundo laranja.** Sobre laranja, a metade laranja do símbolo some. Até haver versão própria, não aplicar a marca sobre fundo laranja.
 
 **[ABERTO] Logotipo em curvas.** Os SVGs usam texto vivo e dependem de a fonte Inter estar instalada. **Recomendação:** exportar o logotipo com o texto convertido em curvas.
 
