@@ -176,7 +176,7 @@ E11 Monetização ─▶ E12 Lançamento
 **Estado (28/11/2026): publicada**
 - Feito: todo o escopo acima, com listas, registro de compra (com prévia de quem recebe e desfazer), correção e exclusão, remanejamento, indisponível, sobras (usar, alocar, baixar, compra avulsa), entrega total, parcial e desfazer no pedido, impressão e CSV.
 - Critérios cobertos por testes de integração (exemplo 6/5, compras paralelas, invariantes e barreiras do banco, demanda em uma lista, cancelamento, entrega) e de navegador em 360 px e 1280 px (registro em dois toques depois de abrir o produto; primeiro produto antes da metade da tela).
-- Desempenho: o teste com 200 produtos e 500 pedidos mede p95 e exige menos de 300 ms na CI; no banco embutido local, mais lento, só informa o valor.
+- Desempenho: o teste com 200 produtos e 500 pedidos exige p95 abaixo de 300 ms na CI e passou em 28/11/2026; no banco embutido local, mais lento, só informa o valor.
 - Diferença do desenho: sem edição inline na tabela do desktop (DESIGN §9).
 
 **Critérios de aceite**
@@ -233,6 +233,7 @@ E11 Monetização ─▶ E12 Lançamento
 **Dependências:** E6 · D1 · T6.
 
 **Estado (28/11/2026): parte técnica publicada**
+- Conferido no ar: rotas novas exigem sessão, cabeçalhos de segurança presentes e telas públicas sem bloqueio da política de conteúdo. As telas com login foram testadas na CI, não no endereço publicado.
 - Feito: painel com lista de atenção e os seis indicadores do PRODUCT §8, cada um conferido contra uma consulta de referência; manifest e ícones (instalação); cabeçalhos de segurança no web e na API; `pnpm audit` na CI e Dependabot; script de exportação e exclusão (LGPD); jornada de navegador cobrindo UC1 a UC10 em desktop e celular, com acessibilidade; medição de desempenho com 10 mil pedidos; [OPERATIONS.md](OPERATIONS.md) com o checklist; rascunhos de [privacidade](legal/PRIVACIDADE.md) e [termos](legal/TERMOS.md).
 - **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); Sentry e alertas; ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
 
