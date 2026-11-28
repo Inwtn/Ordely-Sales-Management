@@ -76,9 +76,10 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 
 **Dependências:** E1 · T1 · T5.
 
-**Estado (28/11/2026): implementada e publicada; e-mail restrito à conta do Resend e sem Google**
+**Estado (28/11/2026): publicada e em uso pelo dono do projeto; e-mail restrito à conta do Resend e sem Google**
 - Feito: todo o escopo abaixo, com telas de entrada, cadastro, recuperação de senha, convite, criação e troca de organização e configurações. Os critérios de aceite têm testes de integração, e os fluxos foram percorridos no navegador em ambiente local.
 - Publicada em <https://ordely-app.vercel.app> com Neon em São Paulo; o limite de tentativas ignora IP informado pelo cliente.
+- Percorrido no endereço publicado: cadastro, confirmação por e-mail, criação da organização e acesso ao painel. Convite e recuperação de senha ainda não foram concluídos ali.
 - Pendente: credenciais do Google (o fluxo real não foi testado); domínio remetente para o e-mail (T5); teste do limite de tentativas a partir de uma segunda rede; testes E2E automatizados (entram com a E7).
 
 **Critérios de aceite**

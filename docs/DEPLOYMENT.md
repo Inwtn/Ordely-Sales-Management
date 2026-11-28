@@ -81,7 +81,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 - `/api/v1/health` responde `{"status":"ok","database":"up"}`. ✔ 28/11/2026
 - **Limite de tentativas:** seis entradas seguidas, cada uma com um `X-Forwarded-For` inventado diferente, devem ser barradas na sexta (prova que o valor do cliente é ignorado), e outro aparelho, em outra rede, continua conseguindo entrar (prova que o contador não é um só). Primeira parte ✔ 28/11/2026; falta testar de outra rede.
 - O log da API não mostra o aviso "could not determine a client IP". ✔ 28/11/2026
-- Cadastro, convite e Google funcionando; cookie com `Secure`.
+- Cadastro, convite e Google funcionando; cookie com `Secure`. Cadastro ✔ 28/11/2026; faltam convite, Google e a inspeção do cookie.
 
 ### E-mails em produção
 
