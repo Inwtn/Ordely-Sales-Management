@@ -250,11 +250,9 @@ export function OrderForm({ order }: { order?: OrderDto }) {
         <ProductPicker currency={currency} onPick={addProduct} />
       </section>
 
-      <details className="border-t border-border" open={Boolean(order)}>
-        <summary className="flex min-h-11 cursor-pointer items-center text-accent-text">
-          Mais detalhes
-        </summary>
-        <div className="flex flex-col gap-3 pb-4">
+      <section className="mb-6">
+        <h2 className="mb-2 text-xs font-bold text-text-muted">Detalhes</h2>
+        <div className="flex flex-col gap-3">
           <div className="grid grid-cols-[110px_1fr] gap-3">
             <Field label="Desconto em">
               <select
@@ -300,7 +298,7 @@ export function OrderForm({ order }: { order?: OrderDto }) {
             />
           </Field>
         </div>
-      </details>
+      </section>
 
       {order ? null : (
         <details className="border-y border-border">

@@ -232,7 +232,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 
 ### Novo pedido
 - Uma tela só, sem passos. A escolha do cliente já vem aberta, o cursor vai para o preço do produto sem preço recém-adicionado e, no celular, a barra de navegação dá lugar ao rodapé com o total.
-- Cliente (combobox com criação) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → desconto, previsão e observação recolhidos em "Mais detalhes" → adiantamento opcional.
+- Cliente (combobox com criação) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → "Detalhes" sempre visíveis: desconto, previsão e observação (decidido em 28/11/2026, no lugar de recolhidos) → adiantamento opcional.
 - Total fixo no rodapé, com o botão "Confirmar pedido". "Salvar rascunho" fica como ação secundária.
 - Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".
 
