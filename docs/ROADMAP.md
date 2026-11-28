@@ -173,6 +173,12 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E4 · D8.
 
+**Estado (28/11/2026): implementada, ainda não publicada**
+- Feito: todo o escopo acima, com listas, registro de compra (com prévia de quem recebe e desfazer), correção e exclusão, remanejamento, indisponível, sobras (usar, alocar, baixar, compra avulsa), entrega total, parcial e desfazer no pedido, impressão e CSV.
+- Critérios cobertos por testes de integração (exemplo 6/5, compras paralelas, invariantes e barreiras do banco, demanda em uma lista, cancelamento, entrega) e de navegador em 360 px e 1280 px (registro em dois toques depois de abrir o produto; primeiro produto antes da metade da tela).
+- Desempenho: o teste com 200 produtos e 500 pedidos mede p95 e exige menos de 300 ms na CI; no banco embutido local, mais lento, só informa o valor.
+- Diferença do desenho: sem edição inline na tabela do desktop (DESIGN §9).
+
 **Critérios de aceite**
 - O exemplo do PRODUCT §6.6 (necessidade 6, compra 5) aloca exatamente João 2, Maria 1, Pedro 2, com Pedro 1 pendente.
 - **Concorrência:** duas compras simultâneas do mesmo produto nunca alocam mais que a demanda (teste com requisições paralelas).

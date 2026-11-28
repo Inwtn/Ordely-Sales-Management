@@ -1,11 +1,14 @@
 import { Module } from '@nestjs/common';
+import { FulfillmentModule } from '../fulfillment/fulfillment.module.js';
+import { DeliveriesService } from './deliveries.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
 import { OrdersReader } from './reader.js';
 
 @Module({
+  imports: [FulfillmentModule],
   controllers: [OrdersController],
-  providers: [OrdersService, PaymentsService, OrdersReader],
+  providers: [OrdersService, PaymentsService, DeliveriesService, OrdersReader],
 })
 export class OrdersModule {}

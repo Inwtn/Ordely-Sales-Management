@@ -1,6 +1,6 @@
 'use client';
 
-import type { OrderDto, PaymentDto } from '@ordely/contracts';
+import type { OrderDto, OrderItemDto, PaymentDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -15,13 +15,21 @@ import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { formatDate, formatShortDate } from '@/lib/format';
 import { ORDERS_KEY, orderKey, ordersApi } from './api';
+import { Deliveries, DeliverySheet, ReleaseSheet, waitingDelivery } from './delivery';
 import { describeEvent } from './history';
-import { amountIn, balanceOf, paymentMethodLabels } from './labels';
+import { amountIn, balanceOf, isAdvance, paymentMethodLabels } from './labels';
 import { CancelSheet, PaymentSheet, RefundSheet } from './payment-sheets';
 import { orderSummaryText } from './share';
 import { ShareSheet } from './share-sheet';
 
-type Panel = 'payment' | 'share' | 'cancel' | { refund: PaymentDto } | null;
+type Panel =
+  | 'payment'
+  | 'share'
+  | 'cancel'
+  | 'delivery'
+  | { refund: PaymentDto }
+  | { release: OrderItemDto }
+  | null;
 
 const linkButton =
   'inline-flex h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 text-[15px] text-text hover:bg-surface-subtle md:h-8 md:text-[13px]';
@@ -47,6 +55,8 @@ function OrderView({ order }: { order: OrderDto }) {
   const apply = (saved: OrderDto, message: string) => {
     queryClient.setQueryData(orderKey(saved.id), saved);
     void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+    // Entregas, liberações e cancelamentos mudam a lista de compras e as sobras.
+    void queryClient.invalidateQueries({ queryKey: ['purchasing'] });
     notify(message);
     close();
   };
@@ -61,10 +71,24 @@ function OrderView({ order }: { order: OrderDto }) {
     onError: (error) => notify(error.message),
   });
 
+  const useLeftovers = useMutation({
+    mutationFn: () => ordersApi.useLeftovers(order.id),
+    onSuccess: (saved) => apply(saved, 'Sobra usada neste pedido.'),
+    onError: (error) => notify(error.message),
+  });
+  const revert = useMutation({
+    mutationFn: (deliveryId: string) => ordersApi.revertDelivery(order.id, deliveryId),
+    onSuccess: (saved) => apply(saved, 'Entrega desfeita.'),
+    onError: (error) => notify(error.message),
+  });
+
   const draft = order.lifecycle === 'draft';
   const cancelled = order.lifecycle === 'cancelled';
   const balance = balanceOf(order);
-  const advanceCutoff = order.items.some((item) => item.deliveredQuantity > 0);
+  const anyDelivered = order.items.some((item) => item.deliveredQuantity > 0);
+  const deliverable =
+    order.lifecycle === 'confirmed' && order.items.some((item) => waitingDelivery(item) > 0);
+  const leftovers = order.items.reduce((sum, item) => sum + item.leftoverAvailable, 0);
 
   return (
     <>
@@ -93,7 +117,7 @@ function OrderView({ order }: { order: OrderDto }) {
             <FulfillmentIndicator status={order.fulfillmentStatus} />
             <FinancialIndicator status={order.financialStatus} />
           </p>
-          {/* Uma única ação primária: confirmar o rascunho, senão receber. */}
+          {/* Uma única ação primária: confirmar o rascunho, entregar ou receber. */}
           <div className="flex flex-wrap gap-2">
             {draft ? (
               <Button
@@ -104,8 +128,16 @@ function OrderView({ order }: { order: OrderDto }) {
                 Confirmar pedido
               </Button>
             ) : null}
+            {deliverable ? (
+              <Button variant="primary" onClick={() => setPanel('delivery')}>
+                Confirmar entrega
+              </Button>
+            ) : null}
             {balance > 0n ? (
-              <Button variant="primary" onClick={() => setPanel('payment')}>
+              <Button
+                variant={deliverable ? 'secondary' : 'primary'}
+                onClick={() => setPanel('payment')}
+              >
                 Registrar pagamento
               </Button>
             ) : null}
@@ -115,7 +147,7 @@ function OrderView({ order }: { order: OrderDto }) {
                 <Link href={`/pedidos/${order.id}/editar`} className={linkButton}>
                   Editar
                 </Link>
-                {advanceCutoff ? null : (
+                {anyDelivered ? null : (
                   <Button variant="ghost" onClick={() => setPanel('cancel')}>
                     Cancelar pedido
                   </Button>
@@ -125,6 +157,19 @@ function OrderView({ order }: { order: OrderDto }) {
           </div>
         </div>
       </Summary>
+
+      {leftovers > 0 ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-3 py-2">
+          <p>
+            {leftovers === 1
+              ? 'Há 1 unidade de sobra que serve a este pedido.'
+              : `Há ${leftovers} unidades de sobra que servem a este pedido.`}
+          </p>
+          <Button disabled={useLeftovers.isPending} onClick={() => useLeftovers.mutate()}>
+            Usar sobra
+          </Button>
+        </div>
+      ) : null}
 
       <div className="grid items-start gap-x-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-3">
@@ -140,6 +185,21 @@ function OrderView({ order }: { order: OrderDto }) {
                     <span className="block font-mono text-xs text-text-muted">
                       {item.quantity} × {amount(item.unitPriceMinor)} · {item.sku}
                     </span>
+                    {item.deliveredQuantity > 0 ? (
+                      <span className="block text-xs text-text-muted">
+                        {item.deliveredQuantity} de {item.quantity}{' '}
+                        {item.deliveredQuantity === 1 ? 'entregue' : 'entregues'}
+                      </span>
+                    ) : null}
+                    {waitingDelivery(item) > 0 ? (
+                      <button
+                        type="button"
+                        className="min-h-8 text-left text-xs text-accent-text underline"
+                        onClick={() => setPanel({ release: item })}
+                      >
+                        Liberar unidades de {item.productName}
+                      </button>
+                    ) : null}
                   </span>
                   {order.lifecycle === 'confirmed' ? (
                     <Units
@@ -155,6 +215,13 @@ function OrderView({ order }: { order: OrderDto }) {
               ))}
             </ul>
           </section>
+          <Deliveries
+            deliveries={order.deliveries}
+            pending={revert.isPending}
+            onRevert={(deliveryId) => {
+              if (window.confirm('Desfazer esta entrega?')) revert.mutate(deliveryId);
+            }}
+          />
           {order.notes ? (
             <section className="md:px-1">
               <h2 className="mb-1 text-xs font-bold text-text-muted">Observações</h2>
@@ -187,6 +254,7 @@ function OrderView({ order }: { order: OrderDto }) {
                   <PaymentRow
                     key={payment.id}
                     payment={payment}
+                    advance={isAdvance(payment, order.deliveries)}
                     amount={amount}
                     onRefund={() => setPanel({ refund: payment })}
                     onDelete={() => {
@@ -216,8 +284,14 @@ function OrderView({ order }: { order: OrderDto }) {
           onClose={close}
         />
       ) : null}
-      {panel && typeof panel === 'object' ? (
+      {panel === 'delivery' ? (
+        <DeliverySheet order={order} onClose={close} onSaved={apply} />
+      ) : null}
+      {panel && typeof panel === 'object' && 'refund' in panel ? (
         <RefundSheet order={order} payment={panel.refund} onClose={close} onSaved={apply} />
+      ) : null}
+      {panel && typeof panel === 'object' && 'release' in panel ? (
+        <ReleaseSheet order={order} item={panel.release} onClose={close} onSaved={apply} />
       ) : null}
     </>
   );
@@ -225,11 +299,13 @@ function OrderView({ order }: { order: OrderDto }) {
 
 function PaymentRow({
   payment,
+  advance,
   amount,
   onRefund,
   onDelete,
 }: {
   payment: PaymentDto;
+  advance: boolean;
   amount: (minor: string) => string;
   onRefund: () => void;
   onDelete: () => void;
@@ -243,7 +319,7 @@ function PaymentRow({
     <li className="py-2">
       <div className="flex justify-between gap-3">
         <span>
-          {refund ? 'Estorno' : 'Pagamento'}
+          {refund ? 'Estorno' : advance ? 'Adiantamento' : 'Pagamento'}
           <span className="block text-xs text-text-muted">
             {paymentMethodLabels[payment.method]} ·{' '}
             {formatDate(new Date(payment.paidAt), new Date())}

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -14,6 +13,8 @@ import {
 } from '@nestjs/common';
 import {
   type CancelOrderInput,
+  type DeliveryInput,
+  type ReleaseInput,
   type OrderData,
   type OrderQuery,
   type OrderTotalsQuery,
@@ -21,6 +22,8 @@ import {
   type PaymentInput,
   type RefundInput,
   cancelOrderSchema,
+  deliveryInputSchema,
+  releaseSchema,
   orderInputSchema,
   orderQuerySchema,
   orderTotalsQuerySchema,
@@ -28,36 +31,19 @@ import {
   paymentInputSchema,
   refundInputSchema,
 } from '@ordely/contracts';
+import { readKey, requireKey } from '../../infrastructure/idempotency.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
+import { DeliveriesService } from './deliveries.service.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
-
-const KEY_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
-
-/** `Idempotency-Key`: repetir a requisição com a mesma chave não duplica o registro. */
-function readKey(value: string | undefined): string | undefined {
-  if (value === undefined || KEY_PATTERN.test(value)) return value;
-  throw new BadRequestException({
-    code: 'IDEMPOTENCY_KEY_INVALID',
-    message: 'Chave de repetição inválida.',
-  });
-}
-
-function requireKey(value: string | undefined): string {
-  const key = readKey(value);
-  if (key) return key;
-  throw new BadRequestException({
-    code: 'IDEMPOTENCY_KEY_REQUIRED',
-    message: 'Envie o cabeçalho Idempotency-Key.',
-  });
-}
 
 @Controller('orders')
 export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
     private readonly payments: PaymentsService,
+    private readonly deliveries: DeliveriesService,
   ) {}
 
   @Get()
@@ -130,6 +116,40 @@ export class OrdersController {
     @Headers('idempotency-key') key?: string,
   ) {
     return this.payments.refund(id, paymentId, input, requireKey(key));
+  }
+
+  @Post(':orderId/deliveries')
+  deliver(
+    @Param('orderId', resourceId) id: string,
+    @Body(new ZodPipe(deliveryInputSchema)) input: DeliveryInput,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.deliveries.confirm(id, input, requireKey(key));
+  }
+
+  @Post(':orderId/deliveries/:deliveryId/revert')
+  @HttpCode(HttpStatus.OK)
+  revert(
+    @Param('orderId', resourceId) id: string,
+    @Param('deliveryId', resourceId) deliveryId: string,
+  ) {
+    return this.deliveries.revert(id, deliveryId);
+  }
+
+  @Post(':orderId/items/:itemId/release')
+  @HttpCode(HttpStatus.OK)
+  release(
+    @Param('orderId', resourceId) id: string,
+    @Param('itemId', resourceId) itemId: string,
+    @Body(new ZodPipe(releaseSchema)) input: ReleaseInput,
+  ) {
+    return this.deliveries.release(id, itemId, input);
+  }
+
+  @Post(':orderId/use-leftovers')
+  @HttpCode(HttpStatus.OK)
+  useLeftovers(@Param('orderId', resourceId) id: string) {
+    return this.deliveries.useLeftovers(id);
   }
 
   @Delete(':orderId/payments/:paymentId')

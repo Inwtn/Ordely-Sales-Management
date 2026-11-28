@@ -1,0 +1,70 @@
+import type { CycleDto, CycleRowDto, DemandDto } from '@ordely/contracts';
+import { describe, expect, it } from 'vitest';
+import { cycleCsv } from './csv';
+import { LIST_FILTERS, matchesSearch, parseRateInput, previewPurchase } from './list-logic';
+
+const demand = (customerName: string, orderNumber: number, pending: number): DemandDto => ({
+  itemId: customerName,
+  orderId: customerName,
+  orderNumber,
+  customerName,
+  confirmedAt: `2026-11-2${orderNumber}T12:00:00.000Z`,
+  quantity: pending,
+  pending,
+  allocated: 0,
+  delivered: 0,
+  inCycle: true,
+});
+
+const row: CycleRowDto = {
+  productId: 'p',
+  name: '=Fone "bom"',
+  sku: 'P01',
+  categoryName: 'Áudio',
+  needed: 6,
+  missing: 6,
+  bought: 0,
+  state: 'not_bought',
+  unavailable: false,
+  notes: null,
+  estimatedUnitCost: { amountMinor: '1005', currency: 'USD' },
+  estimateFromList: false,
+  remainingEstimateMinor: null,
+  spentMinor: '0',
+  demands: [demand('João Silva', 1, 2), demand('Maria', 2, 1), demand('Pedro', 3, 3)],
+  purchases: [],
+};
+
+describe('purchase list', () => {
+  it('previews who receives the units', () => {
+    const preview = previewPurchase(row.demands, 5);
+    expect(preview.lines.map((line) => [line.receives, line.stillPending])).toEqual([
+      [2, 0],
+      [1, 0],
+      [2, 1],
+    ]);
+    expect(preview.surplus).toBe(0);
+    expect(previewPurchase(row.demands, 9).surplus).toBe(3);
+  });
+
+  it('searches by product, SKU or customer, without accents', () => {
+    expect(matchesSearch(row, 'joao')).toBe(true);
+    expect(matchesSearch(row, 'p01')).toBe(true);
+    expect(matchesSearch(row, 'relogio')).toBe(false);
+    expect(LIST_FILTERS.missing.match({ ...row, unavailable: true })).toBe(false);
+  });
+
+  it('reads an exchange rate typed with a comma', () => {
+    expect(parseRateInput(' 5,4321 ')).toBe('5.4321');
+    expect(parseRateInput('0')).toBeNull();
+    expect(parseRateInput('1.000,50')).toBeNull();
+  });
+
+  it('exports a spreadsheet that never runs a typed formula', () => {
+    const csv = cycleCsv({ rows: [row] } as CycleDto, 'BRL');
+    const [, line] = csv.split('\r\n');
+    expect(line).toBe(
+      `Áudio;"'=Fone ""bom""";P01;6;0;6;Não comprado;10,05;USD;;0,00;João 2, Maria 1, Pedro 3`,
+    );
+  });
+});

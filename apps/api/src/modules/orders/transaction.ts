@@ -28,6 +28,8 @@ export type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
  * e dos pagamentos, na transação da operação que os mudou (DOMAIN_MODEL §5).
  */
 export async function recalculateOrder(tx: Transaction, orderId: string): Promise<void> {
+  // Trava antes de ler: um pagamento simultâneo não pode ficar de fora da conta.
+  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
     include: { items: true, payments: true },

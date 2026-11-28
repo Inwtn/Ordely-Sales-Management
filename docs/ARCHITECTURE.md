@@ -111,12 +111,15 @@ Cada módulo expõe **controllers** (HTTP), **services** (casos de uso e regras)
 | identity | `TenantContext` (organização e usuário atuais), guards | — |
 | customers | `CustomerLookup` (existência e resumo) | — |
 | catalog | `ProductLookup` | — |
-| orders | `OrderFulfillmentPort` (aplicar e reverter alocação nos itens, consultar demanda pendente) | customers, catalog |
-| purchasing | — | catalog, orders (`OrderFulfillmentPort`) |
+| fulfillment | `AllocationLedger` (alocar, liberar, mover, sobras e demanda pendente) | — |
+| orders | recálculo de status (`recalculateOrder`) | customers, catalog, fulfillment |
+| purchasing | — | catalog, orders, fulfillment |
 | reporting | — | leitura via SQL de orders e purchasing (ver abaixo) |
 | platform | `AuditLog.record()` | — |
 
-**Transações entre módulos.** Registrar uma compra altera `purchase_lines` (purchasing) e `order_items` (orders) atomicamente. A transação é aberta pelo caso de uso em purchasing e propagada às portas de orders por um contexto transacional (`@nestjs-cls/transactional` com o adaptador Prisma). Não há eventos assíncronos nem consistência eventual no fluxo comercial: o volume do público não justifica a complexidade.
+**Transações entre módulos.** Registrar uma compra altera `purchase_lines` e `order_items` atomicamente. A transação é aberta pelo caso de uso e passada como argumento ao `AllocationLedger`, o **único** código que grava `allocations`, os contadores da compra e do item e o status do pedido. Cancelar e entregar (em orders) e comprar (em purchasing) usam o mesmo caminho, sem biblioteca de contexto transacional. Não há eventos assíncronos nem consistência eventual no fluxo comercial: o volume do público não justifica a complexidade.
+
+**Concorrência de alocação.** Tudo o que mexe em alocação ou entrega começa por uma trava consultiva por organização (`pg_advisory_xact_lock`), solta no fim da transação. Essas operações passam uma de cada vez em cada loja: não há duas compras distribuindo a mesma demanda nem impasse entre travas. Pagamentos travam só a linha do pedido, e o recálculo de status trava essa linha antes de ler.
 
 **Reporting.** É somente leitura, com consultas SQL agregadas que podem cruzar tabelas de vários módulos. Essa é a exceção deliberada à regra de fronteiras: relatórios são projeções e não alteram estado. Se o desempenho exigir, tabelas de projeção entram depois.
 
@@ -292,7 +295,7 @@ Formato curto. Uma decisão nova ou uma revisão entra aqui. Quando a discussão
 | 001 | **Monólito modular** | Equipe pequena e domínio coeso. Um deploy e um banco. Fronteiras por módulo Nest e por regra de lint. Microsserviços estão descartados. |
 | 002 | **Monorepo pnpm + Turborepo** | Contratos e regras compartilhados sem publicar pacotes. Custo: configuração inicial de workspace. |
 | 003 | **Contratos em Zod compartilhados, validados por um `ZodPipe` próprio** (o `nestjs-zod` não suporta o Nest 12) | Elimina a divergência entre frontend, backend e OpenAPI. Abre mão do padrão `class-validator`, mais comum em Nest. |
-| 004 | **Prisma, com SQL cru para locks e relatórios** | O Prisma não expõe `FOR UPDATE`. Esses pontos ficam em helpers tipados, com tenant obrigatório e testes. |
+| 004 | **Prisma, com SQL cru para locks, busca e sobras** | O Prisma não expõe `FOR UPDATE`. Esses pontos ficam em helpers tipados, com tenant obrigatório e testes. |
 | 005 | **Tenant por coluna + FK composta + extensão Prisma + testes; RLS adiada** | Proteção em profundidade sem o custo de RLS com pool de conexões. Revisar antes de uma API pública. |
 | 006 | **Dinheiro em `bigint` na menor unidade + moeda ISO; taxa congelada por transação** | Sem erro de ponto flutuante. Sem reavaliação cambial. Moedas com expoentes diferentes tratadas por uma tabela estática. |
 | 007 | **Status e contadores derivados, gravados na mesma transação e protegidos por `CHECK`** | Desempenho de filtro sem abrir mão da consistência. Exige um único caminho de escrita e um teste de reconciliação. |

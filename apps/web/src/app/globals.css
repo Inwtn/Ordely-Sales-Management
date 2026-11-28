@@ -235,3 +235,86 @@ a {
     transform: translateY(8px);
   }
 }
+
+.cycle-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+
+.cycle-progress::-webkit-progress-bar {
+  background: var(--border-strong);
+}
+
+.cycle-progress::-webkit-progress-value {
+  background: var(--success);
+}
+
+.cycle-progress::-moz-progress-bar {
+  background: var(--success);
+}
+
+/* Papel: só o conteúdo, em preto sobre branco. */
+@media print {
+  aside,
+  nav,
+  .skip-link {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .print-list h1 {
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .print-list table {
+    width: 100%;
+    margin-bottom: 12px;
+    border-collapse: collapse;
+    break-inside: auto;
+  }
+
+  .print-list caption {
+    padding: 4px 0;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  .print-list tr {
+    break-inside: avoid;
+    border-bottom: 1px solid #000;
+  }
+
+  .print-list td {
+    padding: 6px 4px;
+    vertical-align: top;
+  }
+
+  .print-box::before {
+    content: '';
+    display: block;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid #000;
+  }
+
+  .print-box {
+    width: 28px;
+  }
+
+  .print-quantity {
+    width: 40px;
+    font-weight: 700;
+  }
+}

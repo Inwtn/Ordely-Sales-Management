@@ -15,6 +15,11 @@ const MESSAGES = {
   PAYMENT_DELETE_EXPIRED: 'O prazo para excluir passou. Registre um estorno.',
   PAYMENT_HAS_REFUNDS: 'Este pagamento tem estorno e não pode ser excluído.',
   CANCEL_NEEDS_DECISION: 'Há valor pago: escolha estornar ou manter com um motivo.',
+  ORDER_NOT_DELIVERABLE: 'Só pedidos confirmados recebem entrega.',
+  NOTHING_TO_DELIVER: 'Não há unidades compradas esperando entrega.',
+  DELIVERY_ABOVE_ALLOCATED: 'Só dá para entregar o que já foi comprado para o pedido.',
+  DELIVERY_ALREADY_REVERTED: 'Esta entrega já foi desfeita.',
+  RELEASE_ABOVE_ALLOCATED: 'Só dá para liberar unidades compradas e ainda não entregues.',
   IDEMPOTENCY_CONFLICT: 'Esta chave de repetição já foi usada em outra operação.',
 } as const;
 

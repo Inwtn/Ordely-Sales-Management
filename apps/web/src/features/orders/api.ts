@@ -48,6 +48,13 @@ export const ordersApi = {
     asOrder(api.post(`/orders/${id}/payments`, input, once(key))),
   refund: (id: string, paymentId: string, input: RefundInput, key: string) =>
     asOrder(api.post(`/orders/${id}/payments/${paymentId}/refund`, input, once(key))),
+  deliver: (id: string, items: { itemId: string; quantity: number }[], key: string) =>
+    asOrder(api.post(`/orders/${id}/deliveries`, { items }, once(key))),
+  revertDelivery: (id: string, deliveryId: string) =>
+    asOrder(api.post(`/orders/${id}/deliveries/${deliveryId}/revert`)),
+  release: (id: string, itemId: string, quantity: number) =>
+    asOrder(api.post(`/orders/${id}/items/${itemId}/release`, { quantity })),
+  useLeftovers: (id: string) => asOrder(api.post(`/orders/${id}/use-leftovers`)),
   removePayment: (id: string, paymentId: string) =>
     asOrder(api.delete(`/orders/${id}/payments/${paymentId}`)),
 };

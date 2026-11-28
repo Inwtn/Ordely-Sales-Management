@@ -9,6 +9,7 @@ export const detailInclude = {
   customer: { select: customerSelect },
   items: { orderBy: { position: ascending }, include: { product: { select: { sku: true } } } },
   payments: { orderBy: [{ paidAt: ascending }, { createdAt: ascending }] },
+  deliveries: { include: { items: true }, orderBy: { deliveredAt: ascending } },
 };
 
 interface OrderRow {
@@ -52,6 +53,20 @@ interface OrderDetailRow extends OrderRow {
     unitPriceMinor: bigint;
   }[];
   payments: PaymentRow[];
+  deliveries: {
+    id: string;
+    deliveredAt: Date;
+    deliveredById: string;
+    revertedAt: Date | null;
+    items: { orderItemId: string; quantity: number }[];
+  }[];
+}
+
+/** O que não está no pedido, mas aparece junto dele. */
+export interface OrderContext {
+  /** Sobra disponível por produto. */
+  leftovers: ReadonlyMap<string, number>;
+  userNames: ReadonlyMap<string, string>;
 }
 
 const baseOf = (row: OrderRow) => ({
@@ -81,7 +96,10 @@ export function refundableOf(payment: PaymentRow, payments: readonly PaymentRow[
     .reduce((rest, refund) => rest + refund.amountMinor, payment.amountMinor);
 }
 
-export function toDetail(row: OrderDetailRow, now = new Date()): OrderDto {
+export function toDetail(row: OrderDetailRow, context: OrderContext, now = new Date()): OrderDto {
+  const names = new Map(row.items.map((item) => [item.id, item.productName]));
+  const wanted = (item: OrderDetailRow['items'][number]) =>
+    row.lifecycle === 'confirmed' ? item.quantity - item.allocatedQuantity : 0;
   const refunded = new Set(row.payments.map((payment) => payment.refundOfPaymentId));
   return {
     ...baseOf(row),
@@ -100,6 +118,18 @@ export function toDetail(row: OrderDetailRow, now = new Date()): OrderDto {
       deliveredQuantity: item.deliveredQuantity,
       unitPriceMinor: String(item.unitPriceMinor),
       subtotalMinor: String(itemSubtotal(item)),
+      leftoverAvailable: Math.min(wanted(item), context.leftovers.get(item.productId) ?? 0),
+    })),
+    deliveries: row.deliveries.map((delivery) => ({
+      id: delivery.id,
+      deliveredAt: delivery.deliveredAt.toISOString(),
+      deliveredByName: context.userNames.get(delivery.deliveredById) ?? null,
+      revertedAt: delivery.revertedAt?.toISOString() ?? null,
+      items: delivery.items.map((item) => ({
+        itemId: item.orderItemId,
+        productName: names.get(item.orderItemId) ?? '',
+        quantity: item.quantity,
+      })),
     })),
     payments: row.payments.map((payment) => ({
       id: payment.id,

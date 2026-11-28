@@ -67,6 +67,22 @@ export async function expectAccessible(page: Page, screen: string): Promise<void
   expect.soft(overflows, `rolagem horizontal em ${screen}`).toBe(false);
 }
 
+/** Chama a API de dentro da página, com a sessão aberta. */
+export function post(page: Page, path: string, body: object): Promise<{ id: string }> {
+  return page.evaluate(
+    async ([url, json]) => {
+      const response = await fetch(url!, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        body: json!,
+      });
+      if (!response.ok) throw new Error(`${url} respondeu ${response.status}`);
+      return (await response.json()) as { id: string };
+    },
+    [`/api/v1${path}`, JSON.stringify(body)],
+  );
+}
+
 export async function signUp(page: Page, name: string, email: string): Promise<void> {
   await page.goto('/criar-conta');
   await page.getByLabel('Seu nome').fill(name);

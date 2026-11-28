@@ -1,26 +1,17 @@
 import { type Page, expect } from '@playwright/test';
-import { createOrganization, expectAccessible, signUp, test, uniqueEmail } from '../support/app.js';
+import {
+  createOrganization,
+  expectAccessible,
+  post,
+  signUp,
+  test,
+  uniqueEmail,
+} from '../support/app.js';
 
 test.beforeEach(async ({ page }) => {
   await signUp(page, 'Ana', uniqueEmail('pedidos'));
   await createOrganization(page, 'Loja da Ana');
 });
-
-/** Chama a API de dentro da página, com a sessão aberta. */
-function post(page: Page, path: string, body: object): Promise<{ id: string }> {
-  return page.evaluate(
-    async ([url, json]) => {
-      const response = await fetch(url!, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: json!,
-      });
-      if (!response.ok) throw new Error(`${url} respondeu ${response.status}`);
-      return (await response.json()) as { id: string };
-    },
-    [`/api/v1${path}`, JSON.stringify(body)],
-  );
-}
 
 /** Os valores usam um espaço inquebrável depois do símbolo. */
 const money = (value: string) => new RegExp(`R\\$\\s${value.replaceAll('.', '\\.')}`);

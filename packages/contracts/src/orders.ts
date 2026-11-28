@@ -111,7 +111,30 @@ export const orderItemSchema = z.object({
   deliveredQuantity: z.number().int(),
   unitPriceMinor: z.string(),
   subtotalMinor: sumAmount,
+  /** Sobra do produto que pode ser usada neste pedido. */
+  leftoverAvailable: z.number().int(),
 });
+
+export const deliveryInputSchema = z.object({
+  /** Sem itens, entrega tudo o que já foi comprado e ainda não saiu. */
+  items: z
+    .array(z.object({ itemId: z.uuid(), quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY) }))
+    .min(1, 'Escolha o que será entregue.')
+    .max(MAX_ORDER_ITEMS)
+    .optional(),
+});
+export type DeliveryInput = z.infer<typeof deliveryInputSchema>;
+
+export const deliverySchema = z.object({
+  id: z.uuid(),
+  deliveredAt: z.iso.datetime(),
+  deliveredByName: z.string().nullable(),
+  revertedAt: z.iso.datetime().nullable(),
+  items: z.array(
+    z.object({ itemId: z.uuid(), productName: z.string(), quantity: z.number().int() }),
+  ),
+});
+export type DeliveryDto = z.infer<typeof deliverySchema>;
 export type OrderItemDto = z.infer<typeof orderItemSchema>;
 
 export const paymentSchema = z.object({
@@ -160,6 +183,7 @@ export const orderSchema = z.object({
   version: z.string(),
   items: z.array(orderItemSchema),
   payments: z.array(paymentSchema),
+  deliveries: z.array(deliverySchema),
 });
 export type OrderDto = z.infer<typeof orderSchema>;
 

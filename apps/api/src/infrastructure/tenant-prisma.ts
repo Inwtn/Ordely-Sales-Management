@@ -13,6 +13,13 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Order: 'organizationId',
   OrderItem: 'organizationId',
   Payment: 'organizationId',
+  PurchaseCycle: 'organizationId',
+  CycleProduct: 'organizationId',
+  PurchaseLine: 'organizationId',
+  Allocation: 'organizationId',
+  WriteOff: 'organizationId',
+  Delivery: 'organizationId',
+  DeliveryItem: 'organizationId',
 };
 
 const FILTERED_OPERATIONS = new Set([

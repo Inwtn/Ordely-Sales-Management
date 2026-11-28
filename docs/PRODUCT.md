@@ -285,7 +285,8 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - Ao confirmar um pedido de um produto que tem sobra, o sistema **oferece** usar a sobra (não aloca sozinho). Se o usuário aceitar, aloca da compra mais antiga primeiro.
 - A tela de sobras destaca os produtos que têm sobra **e** demanda pendente, com a ação "Alocar", que segue a mesma ordem de prioridade da alocação automática.
 - Sobras não têm localização, contagem física nem ajuste de inventário. Se uma unidade se perder, o usuário registra a **baixa** com motivo, o que reduz a sobra.
-- **[ABERTO · recomendação]** Registrar unidades que o usuário já tinha antes de usar a Ordely. **Recomendação:** permitir uma "compra avulsa" (sem ciclo) com custo informado. É o mesmo mecanismo, sem tela nova.
+- **[DECIDIDO]** (28/11/2026) Unidades que o usuário já tinha antes de usar a Ordely entram como **compra avulsa** (sem ciclo), com custo informado. Ficam como sobra até alguém alocar.
+- **[DECIDIDO]** (E5) Incluir um pedido numa lista não consome sobra: a oferta aparece no pedido e na tela de sobras. Excluir ou reduzir uma compra redistribui as outras compras da mesma lista.
 
 ### 6.7 Entrega
 
@@ -416,7 +417,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | D5 | Venda em várias moedas | Não no MVP | — |
 | D6 | Devolução após entrega | Fora do MVP | — |
 | D7 | Permissões de Membro para estorno e cancelamento | Permitido, com auditoria | E2 |
-| D8 | Estoque inicial | Compra avulsa sem ciclo | E5 |
+| D8 | Estoque inicial | **Decidido:** compra avulsa sem ciclo | — |
 | D9 | Detecção de produtos duplicados | **Decidido:** sugestão ao digitar | — |
 | D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |
 

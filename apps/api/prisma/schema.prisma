@@ -98,15 +98,22 @@ model Organization {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  memberships Membership[]
-  invitations Invitation[]
-  auditEvents AuditEvent[]
-  customers   Customer[]
-  categories  ProductCategory[]
-  products    Product[]
-  orders      Order[]
-  orderItems  OrderItem[]
-  payments    Payment[]
+  memberships   Membership[]
+  invitations   Invitation[]
+  auditEvents   AuditEvent[]
+  customers     Customer[]
+  categories    ProductCategory[]
+  products      Product[]
+  orders        Order[]
+  orderItems    OrderItem[]
+  payments      Payment[]
+  cycles        PurchaseCycle[]
+  cycleProducts CycleProduct[]
+  purchases     PurchaseLine[]
+  allocations   Allocation[]
+  writeOffs     WriteOff[]
+  deliveries    Delivery[]
+  deliveryItems DeliveryItem[]
 
   @@map("organizations")
 }
@@ -214,6 +221,8 @@ model Product {
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   category     ProductCategory? @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   orderItems   OrderItem[]
+  cycles       CycleProduct[]
+  purchases    PurchaseLine[]
 
   @@unique([organizationId, id])
   @@index([organizationId, searchName])
@@ -290,6 +299,7 @@ model Order {
   customer     Customer     @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   items        OrderItem[]
   payments     Payment[]
+  deliveries   Delivery[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, number])
@@ -313,16 +323,22 @@ model OrderItem {
   deliveredQuantity Int      @default(0) @map("delivered_quantity")
   /// Ordem em que os itens foram informados.
   position          Int
+  /// Último ciclo em que o item foi planejado: a demanda só está presa se ele estiver aberto.
+  purchaseCycleId   String?  @map("purchase_cycle_id") @db.Uuid
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  order        Order        @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  product      Product      @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order          @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  product      Product        @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  cycle        PurchaseCycle? @relation(fields: [organizationId, purchaseCycleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  allocations  Allocation[]
+  deliveries   DeliveryItem[]
 
   @@unique([organizationId, id])
   @@index([organizationId, orderId])
   @@index([organizationId, productId])
+  @@index([organizationId, purchaseCycleId])
   @@map("order_items")
 }
 
@@ -350,6 +366,164 @@ model Payment {
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, orderId])
   @@map("payments")
+}
+
+// Compras, alocação e entrega (DOMAIN_MODEL.md §4.4 e §4.5)
+
+enum CycleStatus {
+  open
+  closed
+
+  @@map("cycle_status")
+}
+
+model PurchaseCycle {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  name           String
+  startsOn       DateTime    @map("starts_on") @db.Date
+  status         CycleStatus @default(open)
+  closedAt       DateTime?   @map("closed_at") @db.Timestamptz
+  closedById     String?     @map("closed_by_id") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products     CycleProduct[]
+  purchases    PurchaseLine[]
+  items        OrderItem[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status])
+  @@map("purchase_cycles")
+}
+
+model CycleProduct {
+  id                     String   @id @default(uuid(7)) @db.Uuid
+  organizationId         String   @map("organization_id") @db.Uuid
+  purchaseCycleId        String   @map("purchase_cycle_id") @db.Uuid
+  productId              String   @map("product_id") @db.Uuid
+  estimatedUnitCostMinor BigInt?  @map("estimated_unit_cost_minor")
+  estimatedCurrency      String?  @map("estimated_currency") @db.Char(3)
+  unavailable            Boolean  @default(false)
+  notes                  String?
+  /// Fotografia gravada ao fechar: itens replanejados depois não mudam o histórico.
+  neededQuantityAtClose  Int?     @map("needed_quantity_at_close")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  cycle        PurchaseCycle @relation(fields: [organizationId, purchaseCycleId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  product      Product       @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, purchaseCycleId, productId])
+  @@map("cycle_products")
+}
+
+model PurchaseLine {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  productId          String   @map("product_id") @db.Uuid
+  /// Sem ciclo é uma compra avulsa: unidades que a pessoa já tinha.
+  purchaseCycleId    String?  @map("purchase_cycle_id") @db.Uuid
+  quantity           Int
+  allocatedQuantity  Int      @default(0) @map("allocated_quantity")
+  writtenOffQuantity Int      @default(0) @map("written_off_quantity")
+  unitCostMinor      BigInt   @map("unit_cost_minor")
+  currency           String   @db.Char(3)
+  /// Unidades da moeda base por 1 unidade da moeda da compra, congelada no registro.
+  exchangeRate       Decimal  @map("exchange_rate") @db.Decimal(20, 10)
+  purchasedAt        DateTime @map("purchased_at") @db.Timestamptz
+  recordedById       String   @map("recorded_by_id") @db.Uuid
+  idempotencyKey     String   @map("idempotency_key")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product      Product        @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  cycle        PurchaseCycle? @relation(fields: [organizationId, purchaseCycleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  allocations  Allocation[]
+  writeOffs    WriteOff[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, productId])
+  @@index([organizationId, purchaseCycleId])
+  @@map("purchase_lines")
+}
+
+model Allocation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  purchaseLineId String   @map("purchase_line_id") @db.Uuid
+  orderItemId    String   @map("order_item_id") @db.Uuid
+  quantity       Int
+  allocatedById  String   @map("allocated_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  line         PurchaseLine @relation(fields: [organizationId, purchaseLineId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  item         OrderItem    @relation(fields: [organizationId, orderItemId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, purchaseLineId, orderItemId])
+  @@index([organizationId, orderItemId])
+  @@map("allocations")
+}
+
+model WriteOff {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  purchaseLineId String   @map("purchase_line_id") @db.Uuid
+  quantity       Int
+  reason         String
+  recordedById   String   @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  line         PurchaseLine @relation(fields: [organizationId, purchaseLineId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, purchaseLineId])
+  @@map("write_offs")
+}
+
+model Delivery {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  orderId        String    @map("order_id") @db.Uuid
+  deliveredAt    DateTime  @default(now()) @map("delivered_at") @db.Timestamptz
+  deliveredById  String    @map("delivered_by_id") @db.Uuid
+  revertedAt     DateTime? @map("reverted_at") @db.Timestamptz
+  revertedById   String?   @map("reverted_by_id") @db.Uuid
+  idempotencyKey String    @map("idempotency_key")
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order          @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  items        DeliveryItem[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, orderId])
+  @@map("deliveries")
+}
+
+model DeliveryItem {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  deliveryId     String @map("delivery_id") @db.Uuid
+  orderItemId    String @map("order_item_id") @db.Uuid
+  quantity       Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  delivery     Delivery     @relation(fields: [organizationId, deliveryId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  item         OrderItem    @relation(fields: [organizationId, orderItemId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, deliveryId])
+  @@map("delivery_items")
 }
 
 // Auditoria: somente inserção (um gatilho no banco rejeita alterações).

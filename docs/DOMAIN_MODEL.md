@@ -29,7 +29,7 @@
 
 **Por que pagamentos ficam em Orders e não num módulo Finance:** no MVP, todo pagamento pertence a um pedido e altera o status financeiro dele. Um módulo separado criaria uma dependência circular (Finance precisaria de Orders e vice-versa) sem ganho. Lucro e resultado são **consultas** que leem Orders e Purchasing (ver [ARCHITECTURE.md §4](ARCHITECTURE.md#4-módulos-do-backend)).
 
-**Por que a alocação fica em Purchasing:** a alocação nasce de uma compra e altera contadores do item do pedido. Purchasing chama uma porta pública de Orders (`OrderFulfillmentPort`) para isso, nunca as tabelas de Orders diretamente.
+**Por que a alocação é um caminho próprio:** a alocação nasce de uma compra, mas também muda quando um pedido é cancelado ou liberado. Orders e Purchasing usam o mesmo `AllocationLedger` ([ARCHITECTURE.md §4](ARCHITECTURE.md#4-módulos-do-backend)), em vez de um módulo depender do outro nos dois sentidos.
 
 ---
 
@@ -167,7 +167,7 @@ Uma única coluna `purchase_cycle_id` garante que a demanda pendente está em no
 
 Índice: `(organization_id, product_id) WHERE allocated_quantity < quantity` (demanda pendente por produto).
 
-**deliveries** · order_id, delivered_at, delivered_by, reverted_at null, reverted_by null.
+**deliveries** · order_id, delivered_at, delivered_by_id, reverted_at null, reverted_by_id null, idempotency_key.
 
 **delivery_items** · delivery_id, order_item_id, quantity `> 0`.
 
@@ -210,7 +210,8 @@ Com o ciclo aberto, a quantidade necessária **não** é guardada: é `Σ (quant
 | unit_cost_minor / currency | bigint / char(3) | na moeda da compra |
 | exchange_rate | numeric(20,10) | unidades de moeda base por 1 unidade da moeda da compra. `1` se for a mesma |
 | purchased_at | timestamptz | |
-| recorded_by | uuid | |
+| recorded_by_id | uuid | |
+| idempotency_key | text | `UNIQUE (organization_id, idempotency_key)` |
 
 `CHECK (allocated_quantity + written_off_quantity <= quantity)` garante o invariante 1.
 **Sobra da linha** = `quantity − allocated_quantity − written_off_quantity`.
@@ -271,7 +272,7 @@ Um pedido confirmado com total zero (brinde) é `paid` desde a criação.
 
 ## 6. Operações críticas e concorrência
 
-Todas rodam numa única transação `READ COMMITTED`, com locks explícitos de linha (`SELECT … FOR UPDATE`, em SQL cru via Prisma), sempre na mesma ordem para evitar deadlock: **purchase_lines → order_items → orders**, cada grupo ordenado por `id`.
+Todas rodam numa única transação `READ COMMITTED`. As que mexem em alocação ou entrega começam pela trava consultiva da organização (`pg_advisory_xact_lock`); as de pedido e pagamento travam a linha do pedido (`SELECT … FOR UPDATE`). Os `CHECK` do banco são a última barreira.
 
 | Operação | Passos |
 |---|---|

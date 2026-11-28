@@ -16,6 +16,7 @@ import { type Discount, orderTotals, searchKey } from '@ordely/domain';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
+import { AllocationLedger } from '../fulfillment/ledger.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { conflict } from './errors.js';
 import { customerSelect, refundableOf, toSummary } from './mappers.js';
@@ -58,6 +59,7 @@ export class OrdersService {
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
     private readonly reader: OrdersReader,
+    private readonly ledger: AllocationLedger,
   ) {}
 
   async list(query: OrderQuery): Promise<{ items: OrderSummaryDto[]; nextCursor: number | null }> {
@@ -220,6 +222,7 @@ export class OrdersService {
     }
     const { organizationId } = this.tenant.require();
     await this.prisma.$transaction(async (tx) => {
+      await this.ledger.lock(tx);
       const order = await lockOrder(tx, organizationId, id);
       if (version.replaceAll('"', '') !== order.updatedAt.toISOString()) {
         throw new HttpException(
@@ -298,6 +301,7 @@ export class OrdersService {
   async cancel(id: string, input: CancelOrderInput): Promise<OrderDto> {
     const { organizationId, userId } = this.tenant.require();
     await this.prisma.$transaction(async (tx) => {
+      await this.ledger.lock(tx);
       const order = await lockOrder(tx, organizationId, id);
       if (order.lifecycle === 'cancelled') throw conflict('ORDER_CANCELLED');
       if (order.items.some((item) => item.deliveredQuantity > 0)) {
@@ -327,6 +331,13 @@ export class OrdersService {
           });
         }
       }
+      // As unidades compradas para o pedido viram sobra, com o custo de origem.
+      for (const item of order.items) {
+        if (item.allocatedQuantity > 0) {
+          await this.ledger.releaseFromItem(tx, item.id, item.allocatedQuantity);
+        }
+      }
+      await tx.orderItem.updateMany({ where: { orderId: id }, data: { purchaseCycleId: null } });
       await tx.order.update({
         where: { id },
         data: {
@@ -385,7 +396,10 @@ export class OrdersService {
       }
     }
     if (removed.length > 0) {
-      await tx.orderItem.deleteMany({ where: { id: { in: removed.map((item) => item.id) } } });
+      const ids = removed.map((item) => item.id);
+      // Restam só linhas de entregas desfeitas, que o histórico já registrou.
+      await tx.deliveryItem.deleteMany({ where: { orderItemId: { in: ids } } });
+      await tx.orderItem.deleteMany({ where: { id: { in: ids } } });
     }
     if (added.length > 0) {
       await tx.orderItem.createMany({

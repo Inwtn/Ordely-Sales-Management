@@ -15,6 +15,7 @@ interface Data {
   refundedMinor?: string;
   reason?: string | null;
   fields?: string[];
+  items?: { name: string; quantity: number }[];
   added?: { name: string; quantity: number }[];
   removed?: { name: string; quantity: number }[];
   changed?: { name: string; quantity: Change; unitPriceMinor: Change }[];
@@ -47,6 +48,9 @@ function updates(data: Data, amount: (minor: string | number) => string): string
   ];
 }
 
+const quantities = (data: Data) =>
+  (data.items ?? []).map((item) => `${item.quantity}x ${item.name}`).join(', ');
+
 /** Uma linha do histórico, a partir do registro de auditoria. */
 export function describeEvent(event: OrderEventDto, currency: string): string {
   const data = (event.data ?? {}) as Data;
@@ -77,6 +81,16 @@ export function describeEvent(event: OrderEventDto, currency: string): string {
       return `Estorno de ${amount(data.amountMinor)}`;
     case 'payment.deleted':
       return `Pagamento de ${amount(data.amountMinor)} excluído`;
+    case 'allocation.created':
+      return `Compradas para o pedido: ${quantities(data)}`;
+    case 'allocation.released':
+      return `Liberadas para a sobra: ${quantities(data)}`;
+    case 'allocation.moved':
+      return `Unidades remanejadas entre pedidos: ${quantities(data)}`;
+    case 'delivery.confirmed':
+      return `Entregue: ${quantities(data)}`;
+    case 'delivery.reverted':
+      return `Entrega desfeita: ${quantities(data)}`;
     default:
       return event.action;
   }

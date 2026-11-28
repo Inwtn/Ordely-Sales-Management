@@ -90,6 +90,18 @@ const bodies: Record<string, object> = {
   'PATCH /api/v1/orders/:orderId': { notes: 'Invadido' },
   'POST /api/v1/orders/:orderId/payments': { amountMinor: '100', method: 'pix' },
   'POST /api/v1/orders/:orderId/payments/:paymentId/refund': { amountMinor: '100' },
+  'POST /api/v1/orders/:orderId/items/:itemId/release': { quantity: 1 },
+  'POST /api/v1/purchase-cycles/:cycleId/orders': {
+    orderIds: ['019a0000-0000-7000-8000-000000000000'],
+  },
+  'PATCH /api/v1/purchase-cycles/:cycleId/products/:productId': { unavailable: true },
+  'POST /api/v1/purchase-cycles/:cycleId/purchases': {
+    productId: '019a0000-0000-7000-8000-000000000000',
+    quantity: 1,
+    unitCost: { amountMinor: '1', currency: 'BRL' },
+  },
+  'PATCH /api/v1/purchases/:purchaseId': { quantity: 1 },
+  'POST /api/v1/leftovers/:productId/write-off': { quantity: 1, reason: 'Invasão' },
 };
 
 // Listas com busca percorrem um caminho próprio (SQL cru): precisam de um termo do outro lado.
@@ -146,7 +158,27 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       productId,
       orderId: order.body.id as string,
       paymentId: order.body.payments[0].id as string,
+      itemId: order.body.items[0].id as string,
     };
+    // Lista, compra (com sobra) e entrega do outro lado.
+    const send = (path: string, body: object) =>
+      beto
+        .post(`/api/v1/${path}`)
+        .set('Idempotency-Key', `beto-${path.replaceAll('/', '-')}`.slice(0, 80))
+        .send(body)
+        .expect(201);
+    const cycle = await send('purchase-cycles', { name: 'Lista do Beto', startsOn: '2026-12-12' });
+    const bought = await send(`purchase-cycles/${cycle.body.id}/purchases`, {
+      productId,
+      quantity: 3,
+      unitCost: { amountMinor: '4321', currency: 'BRL' },
+    });
+    const delivered = await send(`orders/${foreignIds['orderId']}/deliveries`, {});
+    Object.assign(foreignIds, {
+      cycleId: cycle.body.id as string,
+      purchaseId: bought.body.id as string,
+      deliveryId: delivered.body.deliveries[0].id as string,
+    });
     foreignValues = [
       betoOrganization,
       'Loja do Beto',
@@ -157,6 +189,8 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       'Produto do Beto',
       'Categoria do Beto',
       'Anotação do Beto',
+      'Lista do Beto',
+      '4321',
       '+5545999887766',
       ...Object.values(foreignIds),
     ];
@@ -249,6 +283,26 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     }
     const overview = await ana.get('/api/v1/orders/overview').expect(200);
     expect(overview.body).toMatchObject({ counts: { all: 0 }, purchasedMinor: '0' });
+  });
+
+  it('cannot move units out of or into another organization’s order', async () => {
+    const own = await createResource(ana, 'customers', { name: 'Compradora' });
+    const productId = await createResource(ana, 'products', { name: 'Item próprio' });
+    const order = await ana
+      .post('/api/v1/orders')
+      .send({ customerId: own, items: [{ productId, quantity: 1, unitPriceMinor: '1' }] })
+      .expect(201);
+    const mine = order.body.items[0].id as string;
+    const theirs = foreignIds['itemId']!;
+    for (const [fromItemId, toItemId] of [
+      [theirs, mine],
+      [mine, theirs],
+    ]) {
+      await ana
+        .post('/api/v1/allocations/move')
+        .send({ fromItemId, toItemId, quantity: 1 })
+        .expect(404);
+    }
   });
 
   it('cannot switch into an organization without membership', async () => {

@@ -227,7 +227,8 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Agrupamento** por categoria, com título e contagem.
 - **Linha do produto:** quadro com a quantidade que falta · nome · quem espera e quantas unidades · barras de unidades · valor a gastar · valor gasto.
 - **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
-- **Desktop:** edição inline de estimativa e registro de compra, com navegação por teclado.
+- **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
+- No celular, as ações da lista (comprar outro produto, CSV, imprimir, fechar) ficam depois dos produtos.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
 ### Novo pedido
