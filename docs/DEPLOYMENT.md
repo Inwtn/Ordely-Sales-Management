@@ -6,8 +6,8 @@ Arquitetura e operação em [ARCHITECTURE.md §10](ARCHITECTURE.md#10-infraestru
 
 | Etapa | Web | API | Banco | Custo |
 |---|---|---|---|---|
-| **Agora: protótipo** | Vercel Hobby | não publicada | não publicado | zero |
-| Com a E2 | Vercel | Vercel | Neon (plano gratuito) | zero enquanto o uso não for comercial |
+| Protótipo (publicado) | Vercel Hobby | não usa | não usa | zero |
+| **Agora: E2 (publicada)** | Vercel Hobby | Vercel Hobby | Neon (plano gratuito) | zero enquanto o uso não for comercial |
 | A partir do piloto | Vercel Pro | Vercel Pro | Neon | a partir de US$ 20 por membro ao mês, mais o banco se exceder o gratuito |
 
 **Atenção: o plano Hobby da Vercel é só para uso não comercial.** A Ordely é um produto comercial. Antes de qualquer cliente ou usuário real, passar para o Pro ou trocar de provedor. Não há confirmação oficial de que testar um protótipo próprio se enquadre como não comercial: conferir os [termos](https://vercel.com/legal/terms).
@@ -40,7 +40,7 @@ Opcional em desenvolvimento: sem as credenciais, o botão não aparece.
 2. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, tipo **Aplicativo da Web**.
 3. Em **URIs de redirecionamento autorizados**, cadastrar o endereço do web seguido de `/api/v1/auth/callback/google`:
    - local: `http://localhost:3000/api/v1/auth/callback/google`
-   - publicado: `https://ordely-sales-management.vercel.app/api/v1/auth/callback/google`
+   - publicado: `https://ordely-app.vercel.app/api/v1/auth/callback/google`
 4. Colocar `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env` local (e, depois, nas variáveis da Vercel). Nunca no repositório.
 
 Enquanto a tela de consentimento estiver em modo de teste, só os e-mails cadastrados como testadores conseguem entrar.
@@ -51,7 +51,9 @@ Não há provedor: a API escreve no log cada mensagem, com o link de confirmaç�
 
 ## Publicar web e API juntos
 
-**Estado: preparado em [`vercel.json`](../vercel.json), ainda não publicado.** Até lá, o endereço atual mostra só o protótipo, e as telas de conta apresentam erro.
+**Estado: publicado em 28/11/2026** em <https://ordely-app.vercel.app>, projeto `ordely-app`, com a configuração de [`vercel.json`](../vercel.json) e o banco Neon `ordely-db` em São Paulo. Cada push na `main` publica uma nova versão. O projeto antigo, só com o protótipo, continua no ar e nele as telas de conta apresentam erro.
+
+Ainda sem provedor de e-mail nem credenciais do Google: **não é possível concluir um cadastro no endereço publicado**.
 
 Web e API vão no **mesmo projeto**, com o recurso [Services](https://vercel.com/docs/services) da Vercel (em **beta**). Motivo: a API recebe o pedido direto da borda, com o IP real do visitante, de que depende o limite de tentativas. Em dois projetos, a Vercel sobrescreveria `x-forwarded-for` com o IP do intermediário. Há um domínio só, sem `API_URL` nem CORS.
 
@@ -76,9 +78,9 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 
 ### Conferências depois do primeiro deploy
 
-- `/api/v1/health` responde `{"status":"ok","database":"up"}`.
-- **Limite de tentativas:** seis entradas seguidas, cada uma com um `X-Forwarded-For` inventado diferente, devem ser barradas na sexta (prova que o valor do cliente é ignorado), e outro aparelho, em outra rede, continua conseguindo entrar (prova que o contador não é um só).
-- O log da API não mostra o aviso "could not determine a client IP".
+- `/api/v1/health` responde `{"status":"ok","database":"up"}`. ✔ 28/11/2026
+- **Limite de tentativas:** seis entradas seguidas, cada uma com um `X-Forwarded-For` inventado diferente, devem ser barradas na sexta (prova que o valor do cliente é ignorado), e outro aparelho, em outra rede, continua conseguindo entrar (prova que o contador não é um só). Primeira parte ✔ 28/11/2026; falta testar de outra rede.
+- O log da API não mostra o aviso "could not determine a client IP". ✔ 28/11/2026
 - Cadastro, convite e Google funcionando; cookie com `Secure`.
 
 ### E-mails em produção
