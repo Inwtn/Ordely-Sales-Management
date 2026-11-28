@@ -83,6 +83,8 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | name | text | |
 | base_currency | char(3) | ISO 4217. Definida na criação. Só muda enquanto não há pedidos. |
 | next_order_number | integer | Incrementado com `UPDATE … RETURNING` na criação do pedido. |
+| sku_prefix | text | padrão `P`; até 6 caracteres alfanuméricos |
+| next_sku_number | integer | Incrementado com `UPDATE … RETURNING` na criação do produto. |
 
 **users** · email (único, case-insensitive), name, email_verified_at. Credenciais e sessões ficam nas tabelas da biblioteca de autenticação (ver ARCHITECTURE §6).
 
@@ -111,13 +113,16 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | Coluna | Tipo | Notas |
 |---|---|---|
 | name | text | obrigatório |
-| sku, brand, description | text null | |
+| sku | text | obrigatório; gerado na criação como `sku_prefix` + `next_sku_number` com 5 dígitos; editável |
+| brand, description | text null | |
 | category_id | uuid null | FK composta |
 | estimated_cost_minor / estimated_cost_currency | bigint null / char(3) null | ambos ou nenhum (`CHECK`) |
 | suggested_price_minor | bigint null | na moeda base |
 | active | boolean | |
 
-Índices: trigram em `name`; `(organization_id, sku)` único parcial onde `sku IS NOT NULL`.
+Índices: trigram em `name`; `UNIQUE (organization_id, lower(sku))`.
+
+Se o usuário editou um SKU para um valor que coincide com um número futuro da sequência (ex.: digitou `P00050` manualmente), a geração pula para o próximo número livre. A criação tenta de novo ao encontrar conflito no índice único, em vez de consultar antes.
 
 ### 4.4 Orders
 

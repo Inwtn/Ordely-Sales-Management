@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+/* Tokens definidos em docs/DESIGN.md. Proposta sujeita ao protótipo de validação (E1). */
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-subtle: #f3f2ef;
+  --border: #e5e3de;
+  --border-strong: #cfccc5;
+  --text: #1b1a17;
+  --text-muted: #66635c;
+  --text-faint: #97938b;
+  --accent: #0f5a66;
+  --accent-hover: #0b4952;
+  --accent-subtle: #e4eff0;
+  --success: #2e7d3a;
+  --warning: #a86200;
+  --danger: #b3261e;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121211;
+    --surface: #1a1a18;
+    --surface-subtle: #232320;
+    --border: #2e2d2a;
+    --border-strong: #403e3a;
+    --text: #eceae5;
+    --text-muted: #a6a29a;
+    --text-faint: #75716a;
+    --accent: #5fb4c2;
+    --accent-hover: #86c6d1;
+    --accent-subtle: #1c2e31;
+    --success: #6fbf7a;
+    --warning: #e0a245;
+    --danger: #f07167;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

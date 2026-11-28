@@ -42,6 +42,10 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 
 **Pré-requisitos:** Docker instalado; pnpm via corepack; decisão T3 (hospedagem).
 
+**Estado (28/11/2026)**
+- Feito: monorepo, TypeScript strict, ESLint com fronteiras, Vitest, `Money` com testes (19), contratos Zod, API Nest (health, erros RFC 9457, logs), shell do web com tokens e navegação desktop e mobile, manifest PWA, Compose, CI.
+- Pendente: migration inicial do Prisma e health check com banco real (falta Docker); deploy em staging (T3); protótipo de validação visual; aprovar a paleta e a tipografia; item "Mais" na navegação mobile (hoje Produtos só é alcançável no desktop).
+
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.
 - A CI passa num PR de exemplo e falha com um erro de tipo ou de lint introduzido de propósito.
@@ -90,6 +94,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 **Critérios de aceite**
 - Criar um cliente e um produto a partir do combobox, sem sair da tela, nos dois tamanhos.
 - A busca encontra "joao" para "João" e tolera um erro de digitação.
+- Todo produto criado (cadastro, criação rápida ou duplicação) recebe um SKU sequencial único. Criações simultâneas nunca geram SKU repetido. Um SKU editado para um valor já existente é rejeitado.
 - Um cliente ou produto com pedidos não pode ser excluído, só arquivado ou inativado.
 - Telas aprovadas em 360 px e 1280 px, com navegação por teclado e contraste AA.
 

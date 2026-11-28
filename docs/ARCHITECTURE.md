@@ -30,6 +30,7 @@
 | Camada | Escolha | Situação | Justificativa |
 |---|---|---|---|
 | Runtime | Node.js 24 LTS | mantido | Já instalado; LTS. |
+| Linguagem | TypeScript 6.0 (fixado) | **ajustado** | O TypeScript 7 ainda não é suportado pelo `typescript-eslint`, que quebra o lint. Reavaliar quando houver suporte. |
 | Monorepo | pnpm workspaces + Turborepo | **adicionado** | Compartilhar contratos e regras entre web e api sem publicar pacotes. Cache de build e teste. |
 | Frontend | Next.js (App Router), React, TypeScript strict | mantido | |
 | UI | Tailwind CSS + shadcn/ui personalizado | mantido | Os componentes ficam no repositório e são adaptados ao design system (DESIGN.md). |
