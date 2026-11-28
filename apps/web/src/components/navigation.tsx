@@ -13,13 +13,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { messages } from '@/messages/pt-BR';
 
-interface NavItem {
+export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
 }
 
-const items: NavItem[] = [
+export const appItems: NavItem[] = [
   { href: '/', label: messages.nav.dashboard, icon: Home },
   { href: '/pedidos', label: messages.nav.orders, icon: ClipboardList },
   { href: '/compras', label: messages.nav.purchasing, icon: ShoppingBasket },
@@ -27,18 +27,25 @@ const items: NavItem[] = [
   { href: '/produtos', label: messages.nav.products, icon: Package },
 ];
 
+const ROOTS = new Set(['/', '/prototipo']);
+
 function isActive(pathname: string, href: string): boolean {
-  return href === '/' ? pathname === '/' : pathname.startsWith(href);
+  return ROOTS.has(href) ? pathname === href : pathname.startsWith(href);
 }
 
-export function Sidebar() {
+interface NavigationProps {
+  items?: NavItem[];
+  newOrderHref?: string;
+}
+
+export function Sidebar({ items = appItems, newOrderHref = '/pedidos/novo' }: NavigationProps) {
   const pathname = usePathname();
   return (
     <aside className="hidden w-[232px] shrink-0 flex-col border-r border-border bg-bg p-3 md:flex">
       <div className="px-2 py-3 text-lg font-semibold">{messages.brand}</div>
       <Link
-        href="/pedidos/novo"
-        className="mb-3 flex h-8 items-center gap-2 rounded-sm bg-accent px-3 text-sm font-medium text-white hover:bg-accent-hover dark:text-bg"
+        href={newOrderHref}
+        className="mb-3 flex h-8 items-center gap-2 rounded-sm bg-accent px-3 text-sm font-medium text-on-accent hover:bg-accent-hover"
       >
         <Plus size={16} aria-hidden /> {messages.nav.newOrder}
       </Link>
@@ -65,32 +72,33 @@ export function Sidebar() {
   );
 }
 
-export function BottomNav() {
+const mobileItems = appItems.slice(0, 4);
+
+export function BottomNav({
+  items = mobileItems,
+  newOrderHref = '/pedidos/novo',
+}: NavigationProps) {
   const pathname = usePathname();
-  const [dashboard, orders, purchasing, customers] = items;
-  const visible = [dashboard, orders, purchasing, customers].filter(
-    (item): item is NavItem => item !== undefined,
+  const middle = Math.ceil(items.length / 2);
+  const renderLink = (item: NavItem) => (
+    <BottomLink key={item.href} item={item} active={isActive(pathname, item.href)} />
   );
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {visible.slice(0, 2).map((item) => (
-        <BottomLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-      ))}
+      {items.slice(0, middle).map(renderLink)}
       <Link
-        href="/pedidos/novo"
+        href={newOrderHref}
         aria-label={messages.nav.newOrder}
         className="flex h-14 items-center justify-center"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-white dark:text-bg">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-on-accent">
           <Plus size={20} aria-hidden />
         </span>
       </Link>
-      {visible.slice(2).map((item) => (
-        <BottomLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-      ))}
+      {items.slice(middle).map(renderLink)}
     </nav>
   );
 }

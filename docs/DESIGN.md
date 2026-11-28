@@ -51,12 +51,13 @@ Neutros levemente quentes (papel, não tela fria) e **um acento: petróleo**, um
 | `--border-strong` | `#CFCCC5` | Input em hover, separadores de seção |
 | `--text` | `#1B1A17` | Texto principal |
 | `--text-muted` | `#66635C` | Rótulos, metadados |
-| `--text-faint` | `#97938B` | Placeholder, valores estimados secundários |
+| `--text-faint` | `#97938B` | **Só elementos não textuais** (ícones decorativos, ponto de status neutro) |
 | `--accent` | `#0F5A66` | Ação primária, link, foco, item de navegação ativo |
 | `--accent-hover` | `#0B4952` | |
 | `--accent-subtle` | `#E4EFF0` | Fundo de seleção, destaque suave |
+| `--on-accent` | `#FFFFFF` (escuro: `#121211`) | Texto sobre `--accent` e `--danger` |
 | `--success` | `#2E7D3A` | Pago, entregue, comprado |
-| `--warning` | `#A86200` | Aguardando, parcial, previsão vencida |
+| `--warning` | `#945600` | Aguardando, parcial, previsão vencida |
 | `--danger` | `#B3261E` | Erro, ação destrutiva, indisponível |
 | `--focus-ring` | `#0F5A66` a 40% | Anel de foco, 2 px |
 
@@ -77,7 +78,10 @@ Neutros levemente quentes (papel, não tela fria) e **um acento: petróleo**, um
 | `--warning` | `#E0A245` |
 | `--danger` | `#F07167` |
 
-Contraste: todas as combinações de texto sobre `--bg` e `--surface` precisam atingir WCAG AA (4,5:1 para texto normal). Verificar no protótipo, com ajuste de no máximo um tom.
+Contraste (medido no protótipo): texto precisa atingir WCAG AA (4,5:1).
+- `--text`, `--text-muted`, `--accent` e `--danger` passam em todos os fundos, nos dois temas.
+- `--success` e `--warning` passam sobre `--bg`, `--surface` e `--surface-subtle`. Não usar como cor de texto sobre `--accent-subtle`.
+- `--text-faint` fica entre 2,6:1 e 3,9:1 e **não pode ser usado em texto**, nem em placeholder.
 
 O tema escuro entra junto com o claro, porque os tokens nascem duplos, mas segue a preferência do sistema por padrão.
 
@@ -269,6 +273,20 @@ Antes da E3, construir um **protótipo navegável** com dados fictícios realist
 3. testar a leitura da lista de compras com 40 ou mais produtos.
 
 O resultado ajusta os tokens deste documento, e a partir daí eles viram contrato.
+
+### Estado do protótipo (28/11/2026): aguardando aprovação
+
+Disponível em `/prototipo` no app web, com dados fictícios em memória e as regras de alocação e status de `packages/domain`.
+
+**O que avaliar**
+- paleta, tipografia e densidade, nos temas claro e escuro;
+- tempo para criar um pedido no celular (o protótipo mostra os segundos ao salvar);
+- leitura da lista de compras com 44 produtos.
+
+**Diferenças em relação à §9, a decidir após a avaliação**
+- no desktop, o registro de compra abre o painel lateral; a edição inline na tabela não foi feita;
+- impressão e CSV da lista não estão no protótipo;
+- `Sheet` e `Combobox` foram escritos à mão (com `<dialog>` nativo), não sobre shadcn/ui. Antes da E3, decidir se migram para shadcn/Radix.
 
 ---
 

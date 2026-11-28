@@ -28,4 +28,10 @@ pnpm --filter @ordely/api exec prisma generate
 pnpm dev                    # web em :3000, api em :3001
 ```
 
+O protótipo visual fica em `/prototipo` (não precisa de banco nem da API). Para abrir também no celular, na mesma rede:
+
+```bash
+pnpm build && pnpm --filter @ordely/web start
+```
+
 Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
