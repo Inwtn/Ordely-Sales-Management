@@ -1,0 +1,222 @@
+# Ordely — Roadmap
+
+> Entregas pequenas e verificáveis. Regras em [PRODUCT.md](PRODUCT.md), decisões técnicas em [ARCHITECTURE.md](ARCHITECTURE.md).
+> Uma entrega só termina quando seus critérios de aceite passam **com testes automatizados** e a documentação afetada está atualizada.
+
+## Visão geral
+
+```
+E1 Fundação ─▶ E2 Contas e organizações ─▶ E3 Clientes e produtos ─▶ E4 Pedidos e pagamentos
+                                                                              │
+          ┌───────────────────────────────────────────────────────────────────┘
+          ▼
+E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7 Painel e preparo do piloto
+                                                                              │
+                                                                              ▼
+                                                   PILOTO (usuários reais) ─▶ E8 Ajustes ─▶ E9 Monetização ─▶ E10 Lançamento
+```
+
+**O que mudou em relação ao plano original:**
+- **Mobile não é mais uma etapa final.** Toda tela nasce mobile a partir da E3 e é aceita nos dois tamanhos.
+- **Pagamentos e adiantamentos vêm junto com os pedidos (E4)**, não no financeiro: fazem parte do registro do pedido.
+- **A entrega fica na E5**, porque depende de unidades alocadas.
+- **A monetização vem depois do piloto.** Os primeiros usuários podem ser cobrados manualmente, se for o caso.
+- **Entra um piloto explícito** antes de investir em planos, relatórios e lançamento.
+
+---
+
+## E1 — Fundação
+
+**Objetivo:** repositório pronto para construir com qualidade desde o primeiro módulo, e direção visual validada.
+
+**Escopo**
+- Monorepo pnpm + Turborepo com `apps/web`, `apps/api`, `packages/domain`, `packages/contracts`, `packages/config`.
+- TypeScript strict, ESLint (incluindo as regras de fronteira de importação), Prettier, Vitest.
+- `docker-compose.yml` com Postgres. Prisma configurado com a primeira migration (extensão `pg_trgm`). IDs UUID v7 gerados na aplicação.
+- `packages/domain`: tipo `Money` (bigint), tabela de expoentes de moeda, conversão e arredondamento, com testes.
+- API: health check, logger, tratamento de erros RFC 9457, OpenAPI.
+- Web: shell com navegação desktop e mobile, tokens do DESIGN.md, fonte, temas claro e escuro.
+- CI no GitHub Actions: lint, typecheck, test, build.
+- Deploy em staging (depende de T3).
+- **Protótipo de validação visual** (DESIGN §10).
+
+**Pré-requisitos:** Docker instalado; pnpm via corepack; decisão T3 (hospedagem).
+
+**Critérios de aceite**
+- `pnpm i && pnpm dev` sobe web, api e banco localmente.
+- A CI passa num PR de exemplo e falha com um erro de tipo ou de lint introduzido de propósito.
+- Staging responde `/api/health` com o banco conectado.
+- Testes de `Money`: soma, conversão BRL↔USD↔PYG, arredondamento meio para cima, nunca `number` para valores.
+- Protótipo aprovado; tokens do DESIGN.md ajustados e marcados como definitivos.
+
+---
+
+## E2 — Contas e organizações
+
+**Objetivo:** uma pessoa cria a conta, cria a organização e convida alguém, com isolamento garantido.
+
+**Escopo**
+- Autenticação (T1, e T2 se aprovado): cadastro, login, logout, verificação de e-mail, recuperação de senha.
+- Criação de organização com moeda base; várias organizações por usuário; troca da organização ativa.
+- Papéis Proprietário e Membro; convite por e-mail; remoção de membro; garantia de pelo menos um Proprietário.
+- `TenantContext`, client Prisma com tenant, guards, `@Roles`.
+- `audit_events` e o serviço `AuditLog`.
+- **Suíte de multi-tenancy** que percorre todas as rotas (ARCHITECTURE §5).
+- Rate limiting em autenticação.
+
+**Dependências:** E1 · T1 · T5.
+
+**Critérios de aceite**
+- Um usuário da organização A recebe `404` em qualquer recurso da organização B, verificado automaticamente para toda rota existente.
+- Um Membro não acessa rotas de membros e configurações (`403`).
+- Não é possível remover o último Proprietário.
+- O convite expira e só pode ser aceito pelo e-mail convidado.
+- A sessão é revogada no logout e o cookie é `httpOnly`, `Secure` e `SameSite`.
+
+---
+
+## E3 — Clientes e produtos
+
+**Objetivo:** cadastros enxutos que a criação de pedidos usa sem atrito.
+
+**Escopo**
+- Clientes: criar (só o nome é obrigatório), editar, arquivar, busca por trigram, aviso de telefone duplicado.
+- Produtos: criar (só o nome é obrigatório), editar, inativar, categorias, busca, sugestão de nomes parecidos (D9), duplicar produto (D4).
+- Endpoints de criação rápida usados pelos comboboxes.
+- Componentes: Combobox com criação, DataTable e lista mobile, filtros rápidos, estados vazios.
+
+**Dependências:** E2 · decisões D4 e D9.
+
+**Critérios de aceite**
+- Criar um cliente e um produto a partir do combobox, sem sair da tela, nos dois tamanhos.
+- A busca encontra "joao" para "João" e tolera um erro de digitação.
+- Um cliente ou produto com pedidos não pode ser excluído, só arquivado ou inativado.
+- Telas aprovadas em 360 px e 1280 px, com navegação por teclado e contraste AA.
+
+---
+
+## E4 — Pedidos e pagamentos
+
+**Objetivo:** registrar pedidos rapidamente e controlar quanto cada cliente deve.
+
+**Escopo**
+- Pedido: rascunho e confirmado, número sequencial, itens com snapshot, preço negociado, desconto em valor ou percentual, previsão, observações.
+- Status operacional e financeiro derivados (`packages/domain`), gravados por um único caminho.
+- Regras de edição e cancelamento (PRODUCT §6.4), com concorrência otimista (`If-Match`).
+- Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos.
+- Histórico do pedido (auditoria).
+- Lista de pedidos com filtros rápidos; detalhe do pedido; saldo por cliente.
+- "Enviar resumo" e "Enviar saldo" (WhatsApp ou cópia).
+
+**Dependências:** E3.
+
+**Critérios de aceite**
+- Um pedido com cliente novo e dois produtos novos é criado em menos de 30 segundos num celular (medido no E2E com roteiro fixo).
+- Totais: o desconto percentual arredonda corretamente; o total nunca é negativo; o total nunca fica abaixo do valor pago.
+- O pagamento duplicado com a mesma `Idempotency-Key` cria um único registro.
+- Não é possível pagar mais que o saldo; o estorno não passa do valor do pagamento original.
+- Cancelar um pedido com saldo pago exige a escolha entre estornar e manter com motivo.
+- O teste de reconciliação de `paid_minor` e dos status passa.
+
+---
+
+## E5 — Lista de compras, alocação e entrega
+
+**Objetivo:** o diferencial da Ordely. Do conjunto de pedidos à lista de compras, da compra de volta aos pedidos, até a entrega.
+
+**Escopo**
+- Ciclos: criar com demanda proposta, incluir e remover pedidos, fechar com liberação da demanda pendente.
+- Lista consolidada: necessário, comprado, falta, estimado, efetivo, clientes e pedidos vinculados, estado de aquisição, indisponível, agrupamento por categoria, busca e filtros.
+- Registro de compras (várias por produto, moedas e taxa sugerida), edição e exclusão com reprocessamento de alocações.
+- Alocação automática pela ordem de confirmação; mover alocação manualmente.
+- Sobras: saldo por produto, oferta de uso ao confirmar um pedido, baixa com motivo, compra avulsa (D8).
+- Entrega dentro do pedido: total ou parcial, desfazer.
+- Impressão e CSV da lista.
+
+**Dependências:** E4 · D8.
+
+**Critérios de aceite**
+- O exemplo do PRODUCT §6.6 (necessidade 6, compra 5) aloca exatamente João 2, Maria 1, Pedro 2, com Pedro 1 pendente.
+- **Concorrência:** duas compras simultâneas do mesmo produto nunca alocam mais que a demanda (teste com requisições paralelas).
+- Os invariantes 1 a 4 nunca são violados em nenhum teste; o `CHECK` do banco rejeita a violação mesmo contornando o serviço.
+- Uma demanda pendente não aparece em dois ciclos abertos.
+- Cancelar um pedido alocado transforma as unidades em sobra com o custo de origem preservado.
+- Entrega parcial atualiza o progresso; a entrega total leva o pedido a "Entregue"; desfazer volta ao status anterior.
+- A lista de compras com 200 produtos e 500 pedidos vinculados carrega com p95 < 300 ms no servidor.
+- Registrar uma compra pelo celular, a partir da lista, leva no máximo 3 toques depois de abrir o produto.
+
+---
+
+## E6 — Custos e resultado
+
+**Objetivo:** saber quanto se ganhou, por pedido e por ciclo, separando estimado de realizado.
+
+**Escopo**
+- Despesas de ciclo e gerais, em qualquer moeda com taxa.
+- Taxas de câmbio sugeridas por organização.
+- Custo estimado e realizado por item e por pedido; rateio de despesas (D3).
+- Lucro por pedido (estimado e realizado); resumo do ciclo (gasto, receita alocada, despesas, margem).
+
+**Dependências:** E5 · D3.
+
+**Critérios de aceite**
+- Custo realizado = Σ alocações × custo da compra de origem convertido, com arredondamento por alocação (DOMAIN_MODEL §7), validado com compras em PYG e USD vendidas em BRL.
+- Um item sem estimativa aparece como "custo incompleto", nunca como zero.
+- O rateio soma exatamente as despesas do ciclo, com diferença máxima de 1 unidade mínima por pedido devida ao arredondamento.
+- Alterar uma compra recalcula o lucro dos pedidos afetados sem nenhuma escrita extra.
+
+---
+
+## E7 — Painel e preparo do piloto
+
+**Objetivo:** o produto pronto para ser usado de verdade por poucas pessoas.
+
+**Escopo**
+- Painel: lista de atenção e indicadores definidos no PRODUCT §8 (nenhum outro).
+- PWA básico: manifest, ícones, instalação.
+- Sentry, alertas, backups com restauração testada.
+- Checklist de segurança (ARCHITECTURE §10).
+- Revisão de acessibilidade e de desempenho das telas principais.
+- E2E completos de UC1 a UC10 em mobile e desktop.
+- Política de privacidade e termos de uso (texto revisado por quem for responsável legal).
+
+**Dependências:** E6 · D1 · T6.
+
+**Critérios de aceite**
+- Cada indicador bate com uma consulta de referência escrita no teste.
+- Restauração de backup executada e documentada.
+- Todos os E2E passando na CI contra staging.
+- Nenhuma pendência de severidade alta no checklist de segurança.
+
+---
+
+## Piloto
+
+**Objetivo:** validar com usuários reais que a Ordely substitui a planilha.
+
+- 3 a 5 vendedores do público inicial, durante 3 a 4 semanas, com pelo menos um ciclo de compra completo cada.
+- Medir: tempo para criar um pedido; pedidos registrados por semana; ciclos fechados; retorno na semana seguinte; pontos de abandono.
+- Coletar: o que ainda é feito fora da Ordely e por quê.
+- **Saída:** uma lista priorizada para a E8 e as respostas às decisões abertas que o uso real responder (D4, D6, D7, multimoeda na venda).
+
+---
+
+## E8 — Ajustes do piloto
+
+Escopo definido pela saída do piloto. Candidatos já conhecidos, a confirmar: variações de produto, devolução após entrega, espanhol, cache offline para leitura, imagens de produto.
+
+## E9 — Monetização
+
+Planos, limites por plano, assinatura e cobrança (T4), administração da plataforma. Só depois de saber pelo que o usuário aceita pagar.
+
+## E10 — Lançamento público
+
+Domínio e marca definitivos, página pública, onboarding guiado, revisão final de segurança, teste de carga, documentação de suporte.
+
+---
+
+## Backlog depois do MVP (sem compromisso)
+
+Fornecedores como entidade e agrupamento por fornecedor · histórico de preços · relatórios por período, cliente e produto · venda em várias moedas · permissões granulares · portal ou link público do pedido para o cliente · importação de clientes e produtos por planilha · integração com a API do WhatsApp.
+
+Cada item só sobe para uma entrega com um problema observado que o justifique (PRODUCT §3).

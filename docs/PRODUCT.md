@@ -1,0 +1,415 @@
+# Ordely — Produto
+
+> Fonte de verdade para visão, escopo, requisitos e regras de negócio.
+> Modelo de dados em [DOMAIN_MODEL.md](DOMAIN_MODEL.md), decisões técnicas em [ARCHITECTURE.md](ARCHITECTURE.md), entregas em [ROADMAP.md](ROADMAP.md).
+>
+> Marcadores usados neste documento:
+> - **[DECIDIDO]**: regra fechada; implementar assim.
+> - **[ABERTO · recomendação]**: decisão pendente, com a abordagem recomendada. Implementar a recomendação só depois de confirmada.
+
+---
+
+## 1. Visão
+
+A Ordely é uma plataforma de gestão comercial **orientada à demanda**: o usuário **vende primeiro e compra depois**.
+
+Ele registra os pedidos dos clientes à medida que chegam. A Ordely junta o que precisa ser comprado, devolve o que foi comprado a cada pedido, acompanha a entrega e controla quanto cada cliente ainda deve.
+
+O objetivo é substituir WhatsApp, planilhas e anotações por um fluxo único e rastreável:
+
+```
+Pedido → Lista de compras → Compra → Alocação → Entrega → Recebimento
+```
+
+### O que a Ordely não é
+
+- **Não é um ERP**, nem um ERP reduzido.
+- Não é sistema de estoque, logística, fiscal ou contábil.
+- Não é marketplace nem loja virtual.
+
+O diferencial está na lista de compras, que consolida a demanda e a devolve aos pedidos. Clientes, produtos, financeiro e dashboard existem para apoiar esse fluxo, não como módulos com valor próprio.
+
+### Nome
+
+**[ABERTO · recomendação]** "Ordely" é nome de trabalho. Antes de investir em marca:
+- verificar registro (INPI e, se houver expansão, USPTO e DINAPI no Paraguai) e domínio;
+- considerar o risco de grafia: muita gente vai escrever "Orderly", nome já usado por outras empresas.
+
+**Recomendação:** manter o nome internamente e fazer a verificação antes do piloto (fim da E5). Nenhuma decisão técnica depende do nome. Ele aparece só em textos e na configuração da marca.
+
+---
+
+## 2. Público
+
+### Público inicial (MVP) — [DECIDIDO]
+
+**Revendedores que trabalham sob encomenda**: pessoas ou pequenos negócios que recebem pedidos, compram para atendê-los, entregam e recebem, muitas vezes de forma parcelada ou com adiantamento.
+
+Exemplos: quem traz produtos do Paraguai ou de outra cidade, revendedores de eletrônicos, roupas, cosméticos e acessórios, compras sob demanda em geral.
+
+Características que orientam o produto:
+- Trabalha pelo celular, quase sempre no meio de conversas de WhatsApp.
+- Tem dezenas a poucas centenas de pedidos por ciclo, não milhares.
+- Compra em lotes ("ciclos": uma viagem, um pedido ao fornecedor).
+- Muitas vezes compra numa moeda e vende em outra.
+- O concorrente real é a planilha, que é gratuita. A Ordely precisa ser **mais rápida** que ela, não só mais organizada.
+
+### Fora do público inicial
+
+- **Operações baseadas em estoque próprio** (compram antes de vender). A Ordely registra sobras (seção 6.6), mas não gerencia estoque. Esse público pode ser atendido depois, se a demanda se confirmar.
+- Negócios que precisam de emissão fiscal, múltiplos depósitos ou logística.
+
+### Mercado e idioma
+
+**[ABERTO · recomendação]** O Paraguai é o primeiro caso de uso, mas o público pode ser brasileiro (quem compra no Paraguai e vende no Brasil) ou paraguaio.
+
+**Recomendação:** lançar só em **pt-BR**, com os textos da interface centralizados em arquivos de mensagens desde o início, o que custa pouco. Assim, adicionar espanhol depois é traduzir, não reescrever. Nenhuma regra de negócio é específica de país.
+
+---
+
+## 3. Princípios de produto
+
+Em ordem de prioridade quando entram em conflito:
+
+1. **Velocidade de registro.** Criar um pedido pelo celular em menos de 30 segundos, com cliente e produtos novos inclusos.
+2. **Clareza sobre o que fazer agora.** Toda tela responde "o que precisa da minha atenção?".
+3. **Consistência dos números.** Quantidades e valores nunca divergem entre telas. Na dúvida, o sistema calcula em vez de guardar.
+4. **Mobile como uso principal**, não como adaptação.
+5. **Rastreabilidade.** De qualquer valor ou unidade chega-se ao pedido, ao cliente e à compra de origem.
+6. **Simplicidade antes de flexibilidade.** Uma boa regra padrão vale mais que uma configuração.
+7. **Isolamento total entre organizações.**
+
+Uma funcionalidade só entra se resolver um problema observado no público inicial. "Outros sistemas têm" não é justificativa.
+
+---
+
+## 4. Glossário
+
+| Termo | Definição |
+|---|---|
+| **Organização** | Conta do negócio. Todo dado comercial pertence a uma organização. |
+| **Pedido** | Solicitação de um cliente com um ou mais itens. |
+| **Item do pedido** | Produto, quantidade e preço negociado dentro de um pedido. |
+| **Demanda pendente** | Quantidade de um item ainda sem unidades alocadas. |
+| **Ciclo de compra** | Agrupamento de compras feitas num mesmo momento (uma viagem, um pedido ao fornecedor). |
+| **Lista de compras** | A visão do ciclo: o que comprar, quanto, para quem, por quanto. |
+| **Compra (linha de compra)** | Registro de que N unidades de um produto foram adquiridas a um custo unitário. |
+| **Alocação** | Vínculo entre unidades compradas e um item de pedido. É ela que "atende" o pedido. |
+| **Sobra** | Unidade comprada e ainda não alocada a nenhum pedido. |
+| **Entrega** | Confirmação, dentro do pedido, de que unidades alocadas foram entregues ao cliente. |
+| **Pagamento** | Valor recebido do cliente para um pedido. Um adiantamento é um pagamento feito antes da entrega. |
+| **Estorno** | Devolução de valor ao cliente, registrada como pagamento negativo vinculado ao original. |
+| **Moeda base** | Moeda em que a organização vende e apura resultado. |
+
+---
+
+## 5. Escopo
+
+### MVP
+
+| Área | Inclui |
+|---|---|
+| **Conta e equipe** | Cadastro, login, organização, convite de membros, dois papéis (Proprietário, Membro). |
+| **Clientes** | Cadastro enxuto, busca, histórico de pedidos, total comprado, saldo devedor. |
+| **Produtos** | Catálogo enxuto, criação rápida durante o pedido, ativo/inativo. |
+| **Pedidos** | Criação, itens, preço negociado, desconto, observações, previsão de atendimento, status derivado, edição com regras, cancelamento, histórico. |
+| **Pagamentos** | Pagamentos parciais, adiantamentos e estornos dentro do pedido. Saldo por pedido e por cliente. |
+| **Lista de compras** | Ciclos, consolidação por produto, vínculo com pedidos e clientes, registro de compras parciais, custo estimado e realizado, indisponibilidade, alocação automática com ajuste manual, impressão e CSV. |
+| **Sobras** | Saldo de unidades não alocadas por produto, reaproveitado por novos pedidos. |
+| **Entrega** | Confirmação dentro do pedido, total ou parcial, com data e responsável. |
+| **Resultado** | Custo e lucro por pedido (estimado e realizado), despesas do ciclo. |
+| **Compartilhar** | Resumo do pedido e do saldo em texto pronto para enviar pelo WhatsApp (sem integração por API). |
+| **Painel** | Lista de atenção e poucos indicadores com definição clara (seção 8). |
+
+### Depois do piloto (não entra no MVP)
+
+Assinaturas e cobrança automática, limites por plano, painel de administração da plataforma, permissões granulares, imagens de produto, histórico de preços, fornecedores como entidade, relatórios avançados, idioma espanhol, PWA instalável com cache offline.
+
+### Fora do escopo — [DECIDIDO]
+
+Estoque com contagem, depósitos e inventário · recebimento ou conferência de mercadoria · módulo de entregas ou transportadoras · contabilidade · emissão fiscal · gestão de fornecedores · cadeia de suprimentos · integração com marketplaces · IA no produto · edição offline de dados financeiros.
+
+---
+
+## 6. Regras de negócio
+
+### 6.1 Organização e equipe
+
+- **[DECIDIDO]** Um usuário pode pertencer a várias organizações e escolhe a ativa. Todo dado comercial pertence a exatamente uma organização.
+- **[DECIDIDO]** Papéis no MVP:
+  - **Proprietário**: tudo, incluindo membros, configurações e exclusão da organização.
+  - **Membro**: opera clientes, produtos, pedidos, compras e pagamentos.
+- **[DECIDIDO]** Toda organização tem pelo menos um Proprietário.
+- **[ABERTO · recomendação]** Membros podem estornar pagamentos e cancelar pedidos com pagamentos? **Recomendação:** sim no MVP, sempre com registro na auditoria. Restringir só se o piloto mostrar necessidade.
+
+### 6.2 Clientes
+
+- **[DECIDIDO]** Só o nome é obrigatório. Telefone, WhatsApp, e-mail, endereço e observações são opcionais.
+- **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome.
+- **[DECIDIDO]** Telefone duplicado gera aviso, não bloqueio (familiares podem compartilhar número).
+- **[DECIDIDO]** Clientes com pedidos são arquivados, nunca excluídos.
+- Valores consolidados (sempre calculados, nunca digitados):
+  - **Total comprado**: soma dos totais dos pedidos não cancelados e fora de rascunho.
+  - **Saldo devedor**: soma dos saldos desses pedidos.
+
+### 6.3 Produtos
+
+- **[DECIDIDO]** Todo item de pedido referencia um produto do catálogo. É isso que permite consolidar a lista de compras sem depender de texto livre.
+- **[DECIDIDO]** Criar um produto durante o pedido exige só o nome. Preço sugerido, custo estimado, categoria, marca e código (SKU) são opcionais.
+- **[DECIDIDO]** O item do pedido guarda um **snapshot** do nome e do preço no momento da venda. Mudar o catálogo não altera pedidos existentes.
+- **[DECIDIDO]** Produtos com pedidos são inativados, nunca excluídos. Produtos inativos não aparecem na busca de novos pedidos.
+- **[ABERTO · recomendação]** Variações (tamanho, cor) para roupas e acessórios. **Recomendação:** no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade depois do piloto, porque elas mexem em catálogo, consolidação e busca.
+- **[ABERTO · recomendação]** Detectar produtos duplicados ("iPhone 15" e "iphone15"). **Recomendação:** sugerir produtos parecidos ao digitar o nome. Mesclar duplicados fica para depois.
+
+### 6.4 Pedidos
+
+**Estrutura**
+
+- **[DECIDIDO]** Um pedido tem cliente, itens, desconto opcional, observações e previsão de atendimento opcional.
+- **[DECIDIDO]** Número sequencial por organização (#1, #2…), único e nunca reutilizado.
+- **[DECIDIDO]** Valores:
+  - `subtotal do item = quantidade × preço unitário negociado`
+  - `subtotal do pedido = Σ subtotais dos itens`
+  - `total = subtotal − desconto do pedido`
+  - O desconto pode ser em valor ou em percentual. Percentual é convertido em valor com arredondamento meio para cima, na menor unidade da moeda, e o valor é o que fica guardado.
+  - O total nunca é negativo.
+- **[ABERTO · recomendação]** Desconto por item além do desconto do pedido. **Recomendação:** não. O preço negociado do item já resolve o desconto por item.
+- **[DECIDIDO]** Quantidades são inteiras e positivas no MVP. Venda fracionada (kg, metro) fica fora do público inicial.
+
+**Ciclo de vida**
+
+O status operacional é **derivado** das quantidades. Só `Rascunho` e `Cancelado` são definidos explicitamente.
+
+| Status | Condição |
+|---|---|
+| **Rascunho** | Definido pelo usuário. Não gera demanda nem conta em indicadores. |
+| **Aguardando compra** | Confirmado, sem nenhuma unidade alocada. |
+| **Parcialmente atendido** | Algumas unidades alocadas, não todas. |
+| **Pronto para entrega** | Todas as unidades alocadas e alguma ainda não entregue. |
+| **Entregue** | Todas as unidades entregues. |
+| **Cancelado** | Definido pelo usuário. |
+
+- **[DECIDIDO]** Pedidos são criados como confirmados por padrão, para que o fluxo rápido não exija um passo extra. "Salvar como rascunho" é uma opção explícita.
+- **[DECIDIDO]** Entrega parcial é exibida como progresso ("3 de 5 entregues") e não cria um status próprio.
+
+**Edição**
+
+- **[DECIDIDO]** Pedidos em rascunho podem ser editados livremente.
+- **[DECIDIDO]** Em pedidos confirmados:
+  - aumentar a quantidade cria demanda pendente;
+  - diminuir só é permitido até a quantidade já alocada. Para ir abaixo disso, desfaz-se a alocação e as unidades viram sobras;
+  - não se pode reduzir abaixo da quantidade já entregue;
+  - um item com alocação não pode ser removido sem antes desfazê-la;
+  - mudar o preço é permitido enquanto o item não foi entregue. Se alterar o total, o saldo é recalculado e a alteração vai para o histórico;
+  - nenhuma alteração pode deixar o total abaixo do valor já pago. Nesse caso, registra-se antes um estorno.
+- **[DECIDIDO]** Toda alteração em pedido confirmado é registrada no histórico (quem, quando, o quê).
+
+**Cancelamento**
+
+- **[DECIDIDO]** Só é possível cancelar um pedido sem unidades entregues.
+- **[DECIDIDO]** Ao cancelar, as alocações são desfeitas e as unidades viram sobras.
+- **[DECIDIDO]** Se o pedido cancelado tem saldo pago, o sistema exige uma decisão: estornar (registrar estorno) ou manter o valor como pago e anotar o motivo. Não existe crédito de cliente no MVP.
+- **[ABERTO · recomendação]** Devolução depois da entrega. **Recomendação:** fora do MVP. Se o piloto mostrar que é comum, criar "devolução" como operação do pedido que desfaz a entrega e a alocação.
+
+### 6.5 Lista de compras (ciclos)
+
+**Ciclo**
+
+- **[DECIDIDO]** Um ciclo tem nome (ex.: "Viagem 12/12"), data e estado: **Aberto** ou **Fechado**.
+- **[DECIDIDO]** Pode haver mais de um ciclo aberto. A demanda pendente de um item pertence a **no máximo um ciclo aberto** de cada vez, o que impede comprar duas vezes para a mesma necessidade.
+- **[DECIDIDO]** Ao criar o ciclo, o sistema propõe toda a demanda pendente que não está em outro ciclo aberto. O usuário pode tirar pedidos ou produtos antes de começar.
+- **[DECIDIDO]** Pedidos confirmados depois da criação podem ser adicionados a um ciclo aberto.
+- **[DECIDIDO]** Ao fechar o ciclo, a demanda que não foi atendida volta a ficar pendente e livre para o próximo. Um ciclo fechado é só leitura.
+
+**Lista**
+
+Para cada produto do ciclo, a lista mostra:
+- quantidade necessária (soma da demanda vinculada);
+- quantidade comprada e quantidade que falta;
+- custo unitário estimado e custo total estimado;
+- custo efetivo (soma das compras);
+- clientes e pedidos vinculados, com quantidade por pedido;
+- estado de aquisição.
+
+| Estado de aquisição | Condição |
+|---|---|
+| **Não comprado** | Nenhuma compra registrada. |
+| **Parcialmente comprado** | Comprado menos que o necessário. |
+| **Comprado** | Comprado o necessário ou mais. |
+| **Indisponível** | Marcado pelo usuário. Pode ser desmarcado. |
+
+- **[DECIDIDO]** O estado é derivado das quantidades, exceto **Indisponível**, que é uma marcação.
+- **[DECIDIDO]** Custo estimado: usa o valor digitado na lista. Se não houver, usa o custo estimado do produto. Se também não houver, fica sem estimativa, e o total estimado mostra quantos produtos estão sem estimativa.
+- **[DECIDIDO]** Agrupamento por categoria. Agrupamento por fornecedor fica para depois do MVP (fornecedor não é entidade).
+- **[DECIDIDO]** Impressão e exportação em CSV da lista.
+
+**Registro de compras**
+
+- **[DECIDIDO]** Uma compra registra produto, quantidade, custo unitário e moeda. Um mesmo produto pode ter várias compras no ciclo, em lojas e preços diferentes.
+- **[DECIDIDO]** Pode-se comprar mais do que o necessário. O excedente vira sobra.
+- **[DECIDIDO]** Pode-se comprar um produto que não estava na lista. Ele entra no ciclo e, sem demanda, vira sobra.
+- **[DECIDIDO]** Para corrigir uma compra errada, ela é editada ou excluída enquanto o ciclo está aberto, desde que as unidades não tenham sido entregues. As alocações afetadas são refeitas.
+
+### 6.6 Alocação e sobras
+
+A alocação é o ponto em que inconsistências quantitativas surgiriam. Por isso as regras são estritas.
+
+**Invariantes** — [DECIDIDO], garantidos no banco e no serviço:
+
+1. As unidades alocadas de uma compra nunca passam da quantidade comprada.
+2. As unidades alocadas a um item nunca passam da quantidade pedida.
+3. As unidades entregues de um item nunca passam das unidades alocadas a ele.
+4. **Sobra de um produto = unidades compradas − unidades alocadas**, sempre calculada e nunca guardada como número solto.
+
+**Regra de alocação automática** — [DECIDIDO]
+
+- Ao registrar uma compra, as unidades são alocadas automaticamente aos itens com demanda pendente daquele produto no ciclo, **por ordem de confirmação do pedido (o mais antigo primeiro)**. Em caso de empate, vale o menor número de pedido.
+- **Exemplo:** necessidade de 6 (João 2, Maria 1, Pedro 3, nessa ordem) e compra de 5. João recebe 2, Maria 1, Pedro 2. Pedro fica com 1 pendente.
+- A regra é fixa e explicada na tela. Não há motor de regras configurável.
+
+**Ajuste manual** — [DECIDIDO]
+
+- O usuário pode mover unidades entre itens do mesmo produto (ex.: priorizar Pedro, que já pagou). O sistema valida os invariantes.
+- Toda alocação, desalocação e ajuste vai para a auditoria com usuário e data.
+
+**Sobras** — [DECIDIDO]
+
+- Unidades sem alocação (excedente de compra, cancelamento, redução de pedido) ficam disponíveis por produto e mantêm o custo da compra de origem.
+- Ao confirmar um pedido de um produto que tem sobra, o sistema **oferece** usar a sobra (não aloca sozinho). Se o usuário aceitar, aloca da compra mais antiga primeiro.
+- A tela de sobras destaca os produtos que têm sobra **e** demanda pendente, com a ação "Alocar", que segue a mesma ordem de prioridade da alocação automática.
+- Sobras não têm localização, contagem física nem ajuste de inventário. Se uma unidade se perder, o usuário registra a **baixa** com motivo, o que reduz a sobra.
+- **[ABERTO · recomendação]** Registrar unidades que o usuário já tinha antes de usar a Ordely. **Recomendação:** permitir uma "compra avulsa" (sem ciclo) com custo informado. É o mesmo mecanismo, sem tela nova.
+
+### 6.7 Entrega
+
+- **[DECIDIDO]** A entrega acontece dentro do pedido. Não existe módulo de entregas.
+- **[DECIDIDO]** A ação "Confirmar entrega" entrega por padrão todas as unidades alocadas e ainda não entregues. O usuário pode reduzir quantidades para uma entrega parcial.
+- **[DECIDIDO]** Cada confirmação registra data, usuário e itens com quantidades.
+- **[DECIDIDO]** Desfazer uma entrega é permitido (corrige cliques errados) e fica na auditoria.
+- **[DECIDIDO]** A entrega independe do pagamento: um pedido pode estar entregue e ainda ter saldo.
+
+### 6.8 Pagamentos
+
+- **[DECIDIDO]** Um pagamento tem valor, data, forma (Pix, dinheiro, cartão, transferência, outro) e observação.
+- **[DECIDIDO]** Um adiantamento não é uma entidade separada. É um pagamento registrado antes da entrega, e a interface o identifica assim.
+- **[DECIDIDO]** `saldo = total − Σ pagamentos` (estornos entram com sinal negativo).
+- **[DECIDIDO]** Status financeiro derivado:
+
+| Status | Condição |
+|---|---|
+| **Pendente** | Nenhum valor pago. |
+| **Parcialmente pago** | 0 < pago < total. |
+| **Pago** | pago = total. |
+| **Estornado** | Pedido cancelado com tudo estornado. |
+
+- **[DECIDIDO]** Não é permitido pagar mais que o saldo no MVP (sem crédito de cliente).
+- **[DECIDIDO]** Um pagamento registrado não é editado. Para corrigir, registra-se um estorno, o que preserva a trilha financeira. Excluir um pagamento só é permitido nos primeiros 10 minutos depois do registro (erro de digitação), e a exclusão vai para a auditoria.
+- **[DECIDIDO]** A criação de pagamento é idempotente: um duplo clique ou uma rede instável não registram dois pagamentos.
+- **[ABERTO · recomendação]** Vencimento ou data prevista de recebimento. **Recomendação:** fora do MVP. O saldo devedor por cliente cobre a necessidade inicial.
+
+### 6.9 Moeda e câmbio
+
+- **[DECIDIDO]** Valores monetários são guardados como inteiros na menor unidade da moeda (centavos de BRL, guaranis sem casas decimais) junto com o código ISO 4217. Nunca como ponto flutuante.
+- **[DECIDIDO]** Cada organização tem uma **moeda base**, em que vende e apura resultado.
+- **[DECIDIDO]** No MVP, **pedidos e pagamentos são sempre na moeda base**.
+- **[DECIDIDO]** Compras e despesas podem ser em qualquer moeda. Cada uma guarda a **taxa de conversão para a moeda base informada no momento do registro**. Essa taxa não muda depois (não há reavaliação cambial).
+- **[DECIDIDO]** A organização pode guardar uma taxa padrão por moeda para agilizar o registro. Ela é só sugestão: cada compra guarda a sua.
+- **[ABERTO · recomendação]** Vender em mais de uma moeda (ex.: receber em dólar). **Recomendação:** não no MVP. A moeda do pedido existe no modelo, então suportar isso depois não exige migração destrutiva.
+
+### 6.10 Custos, despesas e lucro
+
+- **[DECIDIDO]** **Custo realizado de um item** = Σ (unidades alocadas × custo unitário da compra de origem convertido para a moeda base).
+- **[DECIDIDO]** **Custo estimado de um item**: para unidades alocadas, o custo realizado. Para as pendentes, o custo estimado do ciclo ou do produto. Sem estimativa, o item é marcado como "custo incompleto" e não entra como zero.
+- **[DECIDIDO]** Despesas (frete, taxas, passagem, hospedagem) são registradas com valor, moeda, taxa, data e descrição. Podem estar vinculadas a um ciclo ou ser gerais.
+- **[ABERTO · recomendação]** Rateio das despesas do ciclo entre os pedidos. **Recomendação:** ratear **proporcionalmente ao custo de aquisição** das unidades alocadas no ciclo, calculado na consulta e nunca guardado (mudanças no ciclo recalculam sozinhas). Despesas gerais não são rateadas: aparecem no resultado do período.
+  - Alternativa: não ratear e mostrar o lucro do pedido antes das despesas, mais o resultado do ciclo. É mais simples, porém menos preciso por pedido.
+- **[DECIDIDO]** **Lucro do pedido** = total − custo − despesas rateadas.
+  - **Estimado**: usa o custo estimado.
+  - **Realizado**: só para pedidos totalmente alocados, usando o custo realizado.
+- **[DECIDIDO]** A interface mostra sempre se um valor é **estimado** ou **realizado**.
+
+### 6.11 Compartilhar com o cliente
+
+- **[DECIDIDO]** No pedido, "Enviar resumo" gera um texto com os itens, o total, os valores pagos e o saldo, e abre o WhatsApp com o texto pronto (link `wa.me`) ou copia para a área de transferência.
+- **[DECIDIDO]** No cliente, "Enviar saldo" faz o mesmo com os pedidos em aberto.
+- Não há integração com a API do WhatsApp nem envio automático.
+
+---
+
+## 7. Casos de uso principais
+
+| # | Ator | Caso de uso | Resultado esperado |
+|---|---|---|---|
+| UC1 | Vendedor | Registrar pedido pelo celular, com cliente e produto novos | Pedido confirmado em menos de 30 segundos, demanda pendente criada |
+| UC2 | Vendedor | Registrar adiantamento | Saldo do pedido atualizado, status financeiro derivado |
+| UC3 | Vendedor | Abrir ciclo de compra | Lista consolidada por produto, com vínculo a pedidos e clientes |
+| UC4 | Vendedor | Registrar compras durante a viagem, inclusive parciais | Unidades alocadas automaticamente, pendências visíveis |
+| UC5 | Vendedor | Reprioritizar alocação | Unidades movidas entre pedidos, invariantes preservados, auditoria registrada |
+| UC6 | Vendedor | Marcar produto indisponível | Lista e pedidos sinalizam a pendência |
+| UC7 | Vendedor | Fechar ciclo | Pendências liberadas para o próximo ciclo, custos realizados fixados |
+| UC8 | Vendedor | Confirmar entrega, total ou parcial | Unidades entregues, status derivado, histórico com data e usuário |
+| UC9 | Vendedor | Receber pagamento final | Pedido "Pago" |
+| UC10 | Vendedor | Cancelar pedido com adiantamento | Alocações viram sobras, estorno ou valor mantido com motivo |
+| UC11 | Vendedor | Ver o que cada cliente deve e enviar o saldo | Saldo consolidado, texto pronto para o WhatsApp |
+| UC12 | Proprietário | Convidar membro | Membro acessa só a organização convidada |
+
+---
+
+## 8. Painel — indicadores e definições
+
+O painel serve para responder "o que precisa da minha atenção?". Ele não é uma vitrine de gráficos.
+
+**Lista de atenção** (topo, ordenada por urgência):
+- pedidos com previsão de atendimento vencida e ainda não entregues;
+- pedidos prontos para entrega;
+- pedidos entregues com saldo pendente;
+- produtos marcados como indisponíveis em ciclos abertos.
+
+**Indicadores**, com o período selecionável (padrão: mês atual). Valores na moeda base; pedidos em rascunho e cancelados nunca entram.
+
+| Indicador | Definição |
+|---|---|
+| **Vendas** | Σ total dos pedidos confirmados no período (pela data de confirmação). |
+| **Recebido** | Σ pagamentos líquidos de estornos registrados no período (pela data do pagamento). |
+| **A receber** | Σ saldos de todos os pedidos não cancelados, independentemente de período. |
+| **Sem ciclo de compra** | Contagem de pedidos confirmados com demanda pendente que não está em nenhum ciclo aberto. É diferente do status "Aguardando compra", que conta pedidos sem nenhuma unidade alocada. |
+| **Prontos para entrega** | Contagem de pedidos com esse status. |
+| **Lucro realizado** | Σ lucro realizado dos pedidos entregues no período, menos despesas gerais do período. |
+
+**[DECIDIDO]** Nenhum outro indicador entra no MVP sem uma definição nesta tabela.
+
+---
+
+## 9. Requisitos não funcionais
+
+| Área | Requisito |
+|---|---|
+| **Isolamento** | Nenhuma operação acessa dados de outra organização. Coberto por testes automatizados em todas as rotas. |
+| **Consistência** | Operações que mexem em quantidades ou valores rodam em transação. Invariantes protegidos por constraints e locks. |
+| **Desempenho** | Telas principais com p95 < 300 ms no servidor para organizações com até 10 mil pedidos. Lista de compras de 200 produtos renderiza sem paginação perceptível. |
+| **Mobile** | Todas as telas do MVP funcionam em 360 px de largura. Criar pedido e registrar compra são desenhados primeiro para o celular. |
+| **Acessibilidade** | WCAG 2.1 AA: contraste, navegação por teclado, foco visível, rótulos. |
+| **Segurança** | Senhas com hash forte, sessões httpOnly, rate limiting em autenticação, validação de toda entrada no servidor. |
+| **Auditoria** | Pagamentos, estornos, cancelamentos, alocações, entregas e mudanças de membros são registrados de forma imutável. |
+| **Dados** | Backup diário com retenção de 7 dias no mínimo e restauração testada antes do lançamento. |
+| **Privacidade** | Dados de clientes finais tratados conforme a LGPD: exportação e exclusão da organização sob solicitação. |
+| **Idioma** | pt-BR, com textos centralizados. |
+
+---
+
+## 10. Decisões em aberto — resumo
+
+| # | Decisão | Recomendação | Bloqueia |
+|---|---|---|---|
+| D1 | Nome e marca | Verificar INPI e domínio antes do piloto | Identidade visual final |
+| D2 | Mercado e idioma | pt-BR com textos centralizados | — |
+| D3 | Rateio de despesas | Proporcional ao custo de aquisição, calculado na consulta | E6 |
+| D4 | Variações de produto | Cada variação é um produto no MVP | E3 |
+| D5 | Venda em várias moedas | Não no MVP | — |
+| D6 | Devolução após entrega | Fora do MVP | — |
+| D7 | Permissões de Membro para estorno e cancelamento | Permitido, com auditoria | E2 |
+| D8 | Estoque inicial | Compra avulsa sem ciclo | E5 |
+| D9 | Detecção de produtos duplicados | Sugestão ao digitar | E3 |
+| D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |
+
+Decisões técnicas em aberto estão em [ARCHITECTURE.md §11](ARCHITECTURE.md#11-decisões-técnicas-em-aberto).
