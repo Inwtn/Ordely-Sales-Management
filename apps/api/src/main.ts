@@ -12,7 +12,7 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
-  await app.listen(env.API_PORT);
+  await app.listen(env.PORT ?? env.API_PORT);
 }
 
 void bootstrap();

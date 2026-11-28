@@ -21,7 +21,7 @@ describe('GET /api/v1/health', () => {
   });
 
   it('reports degraded when the database is unreachable', async () => {
-    const response = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    const response = await request(app.getHttpServer()).get('/api/v1/health').expect(503);
     const body = healthResponseSchema.parse(response.body);
     expect(body).toEqual({ status: 'degraded', database: 'down' });
   });

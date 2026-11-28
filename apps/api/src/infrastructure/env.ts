@@ -3,6 +3,8 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().positive().default(3001),
+  // Definida por provedores de hospedagem; tem prioridade sobre API_PORT.
+  PORT: z.coerce.number().int().positive().optional(),
   DATABASE_URL: z.string().min(1),
 });
 

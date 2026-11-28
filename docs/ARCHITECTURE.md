@@ -253,7 +253,7 @@ Alternativa: web na Vercel e API mais banco no Railway, Render ou Fly. Funciona 
 
 **Migrations:** `prisma migrate deploy` em etapa de release, antes de a nova versão receber tráfego. Migrations só aditivas entre versões consecutivas (expand/contract) para evitar downtime.
 
-**Observabilidade:** Sentry (erros e performance), logs JSON com contexto, health check `/api/health` (com o banco) e alertas de taxa de erro e latência.
+**Observabilidade:** Sentry (erros e performance), logs JSON com contexto, health check `/api/v1/health` (responde 503 sem banco) e alertas de taxa de erro e latência.
 
 **Segurança (checklist do MVP):**
 - Validação Zod em toda entrada; tamanhos máximos em strings e arrays.
@@ -276,7 +276,7 @@ Alternativa: web na Vercel e API mais banco no Railway, Render ou Fly. Funciona 
 |---|---|---|---|
 | T1 | Biblioteca de autenticação | Better Auth, só para identidade | Início da E2 |
 | T2 | Login com Google | Sim, no MVP | E2 |
-| T3 | Hospedagem | Um PaaS único (Railway ou Render) | Antes do primeiro deploy em staging (E1) |
+| T3 | Hospedagem | Um PaaS único. Staging preparado para o Render (`render.yaml`); a escolha de produção segue aberta | Primeiro deploy em staging (E1) |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
 | T5 | Provedor de e-mail | Resend ou equivalente com domínio próprio | E2 |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |

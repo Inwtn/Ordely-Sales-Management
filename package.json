@@ -11,7 +11,10 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:start": "pnpm --filter @ordely/api db:start",
+    "db:stop": "pnpm --filter @ordely/api db:stop",
+    "db:migrate": "pnpm --filter @ordely/api db:migrate"
   },
   "devDependencies": {
     "eslint": "^10.15.0",

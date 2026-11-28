@@ -3,12 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/main.js",
+    "dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch --env-file-if-exists=../../.env dist/main.js)",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "postinstall": "prisma generate",
+    "db:start": "prisma dev -d -n ordely -p 51213 -P 51214 --shadow-db-port 51215",
+    "db:stop": "prisma dev stop ordely",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
@@ -37,7 +41,6 @@
     "@types/supertest": "^7.2.1",
     "prisma": "7.10.1",
     "supertest": "^7.3.2",
-    "tsx": "^4.23.15",
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"
   }

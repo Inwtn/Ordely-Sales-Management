@@ -31,7 +31,7 @@ export function PrototypeShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <Sidebar items={items} newOrderHref={NEW_ORDER} />
+      <Sidebar items={items} newOrderHref={NEW_ORDER} footerItems={[]} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center justify-between gap-3 bg-surface-subtle px-4 text-xs text-text-muted">
           <span>Protótipo · dados fictícios</span>
@@ -50,7 +50,7 @@ export function PrototypeShell({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-[1280px]">{children}</div>
         </main>
       </div>
-      {focused ? null : <BottomNav items={items} newOrderHref={NEW_ORDER} />}
+      {focused ? null : <BottomNav items={items} newOrderHref={NEW_ORDER} footerItems={[]} />}
     </div>
   );
 }
