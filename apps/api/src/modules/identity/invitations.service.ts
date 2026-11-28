@@ -9,6 +9,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { InvitationDto, InvitationInput, InvitationPreviewDto } from '@ordely/contracts';
+import { actionEmail } from '../../infrastructure/email-template.js';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { Mailer } from '../../infrastructure/mailer.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
@@ -112,11 +113,16 @@ export class InvitationsService {
     const organization = await this.tenantPrisma.organization.findFirstOrThrow();
     // O token vai no fragmento: não chega a logs de servidor nem ao cabeçalho Referer.
     const link = new URL(`/convite#${token}`, this.env.APP_URL).toString();
-    await this.mailer.send({
-      to: email,
-      subject: `Convite para ${organization.name} na Ordely`,
-      text: `Você foi convidado para a organização ${organization.name}. O convite vale por ${INVITATION_TTL_DAYS} dias: ${link}`,
-    });
+    await this.mailer.send(
+      actionEmail(this.env.APP_URL, {
+        to: email,
+        subject: `Convite para ${organization.name} na Ordely`,
+        title: 'Você recebeu um convite',
+        message: `Entre na organização ${organization.name} na Ordely.`,
+        action: { label: 'Aceitar convite', url: link },
+        note: `O convite vale por ${INVITATION_TTL_DAYS} dias e só para este endereço de e-mail.`,
+      }),
+    );
     return toDto(invitation);
   }
 

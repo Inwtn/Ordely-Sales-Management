@@ -275,7 +275,7 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 | T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
-| T5 | Provedor de e-mail | **Resend** (envio implementado). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de publicar a API |
+| T5 | Provedor de e-mail | **Resend** (publicado e com entrega confirmada). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de convidar outras pessoas |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
 
 ---

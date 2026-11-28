@@ -1,6 +1,7 @@
 import { PASSWORD_MIN_LENGTH } from '@ordely/contracts';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { actionEmail } from '../../infrastructure/email-template.js';
 import type { Env } from '../../infrastructure/env.js';
 import type { Mailer } from '../../infrastructure/mailer.js';
 import type { PrismaService } from '../../infrastructure/prisma.service.js';
@@ -30,22 +31,32 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
       minPasswordLength: PASSWORD_MIN_LENGTH,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, url }) =>
-        mailer.send({
-          to: user.email,
-          subject: 'Redefinir sua senha da Ordely',
-          text: `Para escolher uma nova senha, abra: ${url}\nSe você não pediu, ignore esta mensagem.`,
-        }),
+        mailer.send(
+          actionEmail(env.APP_URL, {
+            to: user.email,
+            subject: 'Redefinir sua senha da Ordely',
+            title: 'Escolha uma nova senha',
+            message: 'Recebemos um pedido para trocar a senha da sua conta.',
+            action: { label: 'Criar nova senha', url },
+            note: 'O link vale por 1 hora. Se você não pediu, ignore esta mensagem: sua senha continua a mesma.',
+          }),
+        ),
     },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: ({ user, url }) =>
-        mailer.send({
-          to: user.email,
-          subject: 'Confirme seu e-mail na Ordely',
-          text: `Para ativar sua conta, abra: ${url}`,
-        }),
+        mailer.send(
+          actionEmail(env.APP_URL, {
+            to: user.email,
+            subject: 'Confirme seu e-mail na Ordely',
+            title: 'Confirme seu e-mail',
+            message: 'Falta só este passo para ativar sua conta.',
+            action: { label: 'Confirmar e-mail', url },
+            note: 'O link vale por 1 hora. Se você não criou uma conta na Ordely, ignore esta mensagem.',
+          }),
+        ),
     },
     // O vínculo automático com o Google exige que o e-mail local já esteja verificado (padrão
     // da biblioteca), o que impede alguém de "pré-registrar" o e-mail de outra pessoa.

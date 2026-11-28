@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E2 — Contas e organizações** (publicada; faltam e-mail e login com Google). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+> Fase atual: **E2 — Contas e organizações** (publicada; faltam domínio de e-mail e login com Google). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > Publicado: <https://ordely-app.vercel.app> · protótipo em <https://ordely-app.vercel.app/prototipo>
 

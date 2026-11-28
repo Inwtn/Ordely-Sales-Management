@@ -4,6 +4,7 @@ export interface Email {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
 }
 
 export abstract class Mailer {
@@ -48,11 +49,11 @@ export class ResendMailer extends Mailer {
     super();
   }
 
-  async send({ to, subject, text }: Email): Promise<void> {
+  async send({ to, subject, text, html }: Email): Promise<void> {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: this.from, to, subject, text }),
+      body: JSON.stringify({ from: this.from, to, subject, text, html }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     if (response?.ok) return;

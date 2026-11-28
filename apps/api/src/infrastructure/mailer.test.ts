@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DevelopmentMailer, ResendMailer, UnconfiguredMailer, createMailer } from './mailer.js';
 
-const email = { to: 'ana@teste.dev', subject: 'Assunto', text: 'https://exemplo.test/token' };
+const email = {
+  to: 'ana@teste.dev',
+  subject: 'Assunto',
+  text: 'https://exemplo.test/token',
+  html: '<p>Oi</p>',
+};
 
 describe('createMailer', () => {
   it('uses Resend when it is configured', () => {

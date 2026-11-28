@@ -23,6 +23,8 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 
 **Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login-original.png`](brand/login-original.png)) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
 
+**E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): cabeçalho carvão com o ícone do app e o nome, título, uma frase, um botão laranja com texto carvão, o prazo do link e o endereço por extenso. Sempre acompanha a versão em texto.
+
 ---
 
 ## 1. Direção

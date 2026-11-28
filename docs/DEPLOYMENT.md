@@ -53,7 +53,7 @@ Não há provedor: a API escreve no log cada mensagem, com o link de confirmaç�
 
 **Estado: publicado em 28/11/2026** em <https://ordely-app.vercel.app>, projeto `ordely-app`, com a configuração de [`vercel.json`](../vercel.json) e o banco Neon `ordely-db` em São Paulo. Cada push na `main` publica uma nova versão. O projeto antigo, só com o protótipo, continua no ar e nele as telas de conta apresentam erro.
 
-Ainda sem provedor de e-mail nem credenciais do Google: **não é possível concluir um cadastro no endereço publicado**.
+E-mail pelo Resend, sem domínio verificado (entrega confirmada em 28/11/2026): **só quem tem o e-mail da conta do Resend consegue se cadastrar**. O login com Google ainda não tem credenciais.
 
 Web e API vão no **mesmo projeto**, com o recurso [Services](https://vercel.com/docs/services) da Vercel (em **beta**). Motivo: a API recebe o pedido direto da borda, com o IP real do visitante, de que depende o limite de tentativas. Em dois projetos, a Vercel sobrescreveria `x-forwarded-for` com o IP do intermediário. Há um domínio só, sem `API_URL` nem CORS.
 
@@ -85,7 +85,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 
 ### E-mails em produção
 
-Provedor: [Resend](https://resend.com). **Sem domínio verificado, ele só entrega no e-mail da própria conta** (remetente `onboarding@resend.dev`). Para convidar e cadastrar outras pessoas, verificar um domínio ou subdomínio e usar um remetente dele em `EMAIL_FROM`.
+Provedor: [Resend](https://resend.com). **Sem domínio verificado, ele só entrega no e-mail da própria conta** (remetente `onboarding@resend.dev`). Para convidar e cadastrar outras pessoas, verificar um domínio ou subdomínio e usar um remetente dele em `EMAIL_FROM`. Hoje: `Ordely <onboarding@resend.dev>`.
 
 Sem as duas variáveis, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 
