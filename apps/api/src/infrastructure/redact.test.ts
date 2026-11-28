@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { serializeRequest, serializeResponse } from './redact.js';
+
+describe('log de requisições', () => {
+  it('não grava cabeçalhos, query nem tokens', () => {
+    const logged = serializeRequest({
+      id: 1,
+      method: 'GET',
+      url: '/api/v1/auth/reset-password/segredo-no-caminho?token=segredo-na-query',
+      headers: {
+        'user-agent': 'navegador',
+        'x-vercel-id': 'gru1::abc',
+        cookie: 'segredo-no-cookie',
+        'x-vercel-oidc-token': 'segredo-da-hospedagem',
+        'x-forwarded-for': '203.0.113.9',
+      },
+      query: { token: 'segredo-na-query' },
+      params: { splat: ['auth', 'reset-password', 'segredo-no-caminho'] },
+    } as Parameters<typeof serializeRequest>[0]);
+
+    expect(JSON.stringify(logged)).not.toMatch(/segredo|203\.0\.113\.9/);
+    expect(logged).toMatchObject({ method: 'GET', userAgent: 'navegador', hostingRequestId: 'gru1::abc' });
+  });
+
+  it('da resposta, grava só o status', () => {
+    const response = { statusCode: 302, headers: { location: '/?token=segredo' } };
+    expect(serializeResponse(response)).toEqual({ statusCode: 302 });
+  });
+});
