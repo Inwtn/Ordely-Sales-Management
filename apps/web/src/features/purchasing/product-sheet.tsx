@@ -1,7 +1,7 @@
 'use client';
 
 import type { CycleDto, CycleRowDto, DemandDto, PurchaseDto } from '@ordely/contracts';
-import { type CurrencyCode, isCurrencyCode } from '@ordely/domain';
+import { type CurrencyCode, SUPPORTED_CURRENCIES, isCurrencyCode } from '@ordely/domain';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
@@ -422,7 +422,7 @@ function Options({ cycle, row, base }: { cycle: CycleDto; row: CycleRowDto; base
           value={currency}
           onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
         >
-          {['BRL', 'USD', 'EUR', 'ARS', 'PYG'].map((code) => (
+          {SUPPORTED_CURRENCIES.map((code) => (
             <option key={code}>{code}</option>
           ))}
         </select>

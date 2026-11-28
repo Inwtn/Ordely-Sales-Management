@@ -6,7 +6,13 @@ import { freeDemand, baseCurrencyOf, suggestedRates } from './currency.js';
 
 type Reader = Pick<
   Transaction,
-  'purchaseCycle' | 'cycleProduct' | 'purchaseLine' | 'orderItem' | 'allocation' | 'organization'
+  | 'purchaseCycle'
+  | 'cycleProduct'
+  | 'purchaseLine'
+  | 'orderItem'
+  | 'allocation'
+  | 'organization'
+  | 'currencyRate'
 >;
 
 const itemSelect = {

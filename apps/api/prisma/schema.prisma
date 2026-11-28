@@ -114,6 +114,8 @@ model Organization {
   writeOffs     WriteOff[]
   deliveries    Delivery[]
   deliveryItems DeliveryItem[]
+  expenses      Expense[]
+  currencyRates CurrencyRate[]
 
   @@map("organizations")
 }
@@ -392,6 +394,7 @@ model PurchaseCycle {
   products     CycleProduct[]
   purchases    PurchaseLine[]
   items        OrderItem[]
+  expenses     Expense[]
 
   @@unique([organizationId, id])
   @@index([organizationId, status])
@@ -524,6 +527,48 @@ model DeliveryItem {
   @@unique([organizationId, id])
   @@index([organizationId, deliveryId])
   @@map("delivery_items")
+}
+
+// Custos (DOMAIN_MODEL.md §4.5)
+
+model Expense {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  /// Sem lista, é uma despesa geral.
+  purchaseCycleId String?  @map("purchase_cycle_id") @db.Uuid
+  description     String
+  amountMinor     BigInt   @map("amount_minor")
+  currency        String   @db.Char(3)
+  exchangeRate    Decimal  @map("exchange_rate") @db.Decimal(20, 10)
+  incurredOn      DateTime @map("incurred_on") @db.Date
+  recordedById    String   @map("recorded_by_id") @db.Uuid
+  idempotencyKey  String   @map("idempotency_key")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  cycle        PurchaseCycle? @relation(fields: [organizationId, purchaseCycleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, purchaseCycleId])
+  @@index([organizationId, incurredOn])
+  @@map("expenses")
+}
+
+/// Taxa definida pela organização, só como sugestão nos formulários e nas estimativas.
+model CurrencyRate {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  currency       String   @db.Char(3)
+  rateToBase     Decimal  @map("rate_to_base") @db.Decimal(20, 10)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, currency])
+  @@map("currency_rates")
 }
 
 // Auditoria: somente inserção (um gatilho no banco rejeita alterações).

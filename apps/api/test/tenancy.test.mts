@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
@@ -162,11 +163,7 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     };
     // Lista, compra (com sobra) e entrega do outro lado.
     const send = (path: string, body: object) =>
-      beto
-        .post(`/api/v1/${path}`)
-        .set('Idempotency-Key', `beto-${path.replaceAll('/', '-')}`.slice(0, 80))
-        .send(body)
-        .expect(201);
+      beto.post(`/api/v1/${path}`).set('Idempotency-Key', randomUUID()).send(body).expect(201);
     const cycle = await send('purchase-cycles', { name: 'Lista do Beto', startsOn: '2026-12-12' });
     const bought = await send(`purchase-cycles/${cycle.body.id}/purchases`, {
       productId,
@@ -174,7 +171,20 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       unitCost: { amountMinor: '4321', currency: 'BRL' },
     });
     const delivered = await send(`orders/${foreignIds['orderId']}/deliveries`, {});
+    const spent = await send('expenses', {
+      cycleId: cycle.body.id,
+      description: 'Frete do Beto',
+      amount: { amountMinor: '8765', currency: 'BRL' },
+      incurredOn: '2026-12-12',
+    });
+    await send('expenses', {
+      description: 'Aluguel do Beto',
+      amount: { amountMinor: '6543', currency: 'BRL' },
+      incurredOn: '2026-12-12',
+    });
+    await beto.put('/api/v1/currency-rates').send({ currency: 'USD', rate: '7.7777' }).expect(200);
     Object.assign(foreignIds, {
+      expenseId: spent.body.id as string,
       cycleId: cycle.body.id as string,
       purchaseId: bought.body.id as string,
       deliveryId: delivered.body.deliveries[0].id as string,
@@ -190,6 +200,9 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       'Categoria do Beto',
       'Anotação do Beto',
       'Lista do Beto',
+      'Frete do Beto',
+      'Aluguel do Beto',
+      '7.7777',
       '4321',
       '+5545999887766',
       ...Object.values(foreignIds),

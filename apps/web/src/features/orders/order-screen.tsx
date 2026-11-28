@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { Units } from '@/components/ui/units';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
+import { OrderResultSection } from '@/features/results/order-result';
 import { formatDate, formatShortDate } from '@/lib/format';
 import { ORDERS_KEY, orderKey, ordersApi } from './api';
 import { Deliveries, DeliverySheet, ReleaseSheet, waitingDelivery } from './delivery';
@@ -236,40 +237,40 @@ function OrderView({ order }: { order: OrderDto }) {
           ) : null}
         </div>
 
-        <section
-          aria-label="Pagamentos"
-          className="mt-3 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
-        >
-          <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Pagamentos</h2>
-          <div className="-mx-4 border-y border-border bg-surface px-4 md:mx-0 md:rounded-md md:border md:px-3">
-            {order.discountMinor !== '0' ? (
-              <dl className="space-y-1 border-b border-border py-2 text-[13px]">
-                <Line label="Subtotal" value={amount(order.subtotalMinor)} />
-                <Line label="Desconto" value={`− ${amount(order.discountMinor)}`} />
-              </dl>
-            ) : null}
-            {order.payments.length > 0 ? (
-              <ul className="divide-y divide-border text-[13px]">
-                {order.payments.map((payment) => (
-                  <PaymentRow
-                    key={payment.id}
-                    payment={payment}
-                    advance={isAdvance(payment, order.deliveries)}
-                    amount={amount}
-                    onRefund={() => setPanel({ refund: payment })}
-                    onDelete={() => {
-                      if (window.confirm('Excluir este pagamento digitado por engano?')) {
-                        remove.mutate(payment.id);
-                      }
-                    }}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="py-3 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
-            )}
-          </div>
-        </section>
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <section aria-label="Pagamentos" className="mt-3 min-w-0 lg:mt-0">
+            <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Pagamentos</h2>
+            <div className="-mx-4 border-y border-border bg-surface px-4 md:mx-0 md:rounded-md md:border md:px-3">
+              {order.discountMinor !== '0' ? (
+                <dl className="space-y-1 border-b border-border py-2 text-[13px]">
+                  <Line label="Subtotal" value={amount(order.subtotalMinor)} />
+                  <Line label="Desconto" value={`− ${amount(order.discountMinor)}`} />
+                </dl>
+              ) : null}
+              {order.payments.length > 0 ? (
+                <ul className="divide-y divide-border text-[13px]">
+                  {order.payments.map((payment) => (
+                    <PaymentRow
+                      key={payment.id}
+                      payment={payment}
+                      advance={isAdvance(payment, order.deliveries)}
+                      amount={amount}
+                      onRefund={() => setPanel({ refund: payment })}
+                      onDelete={() => {
+                        if (window.confirm('Excluir este pagamento digitado por engano?')) {
+                          remove.mutate(payment.id);
+                        }
+                      }}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-3 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
+              )}
+            </div>
+          </section>
+          <OrderResultSection order={order} />
+        </div>
 
         <History order={order} />
       </div>

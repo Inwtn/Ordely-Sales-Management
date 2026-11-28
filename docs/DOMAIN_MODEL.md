@@ -221,7 +221,7 @@ Com o ciclo aberto, a quantidade necessária **não** é guardada: é `Σ (quant
 
 **write_offs** · purchase_line_id, quantity `> 0`, reason, recorded_by.
 
-**expenses** · purchase_cycle_id null, description, amount_minor, currency, exchange_rate, incurred_on, recorded_by.
+**expenses** · purchase_cycle_id null, description, amount_minor, currency, exchange_rate, incurred_on, recorded_by_id, idempotency_key.
 
 ### 4.6 Platform
 
@@ -237,7 +237,7 @@ Com o ciclo aberto, a quantidade necessária **não** é guardada: é `Σ (quant
 
 O **histórico do pedido** é `audit_events WHERE order_id = ?`. Não existe tabela de histórico separada.
 
-**currency_rates** · currency, rate_to_base. Só sugestão para o formulário de compra.
+**currency_rates** · currency, rate_to_base, `UNIQUE (organization_id, currency)`. Só sugestão para formulários e estimativas; sem ela, vale a taxa da compra mais recente. Apagadas se a moeda base mudar.
 
 ---
 
@@ -299,17 +299,17 @@ Todas rodam numa única transação `READ COMMITTED`. As que mexem em alocação
 
 ---
 
-## 8. Rateio de despesas (recomendação D3, pendente de confirmação)
+## 8. Rateio de despesas (D3)
 
-Para um ciclo C com despesas totais `E` (na moeda base):
+Para um ciclo C com despesas totais `E` (cada uma convertida para a moeda base e somada):
 
 ```
-custo_alocado(item, C) = Σ custo das alocações do item vindas de purchase_lines de C
-base(C)                = Σ custo_alocado de todos os itens com alocação de C
-rateio(item, C)        = round_half_up(E × custo_alocado(item, C) / base(C))
+custo(pedido, C) = Σ custo das alocações dos itens do pedido vindas de purchase_lines de C
+base(C)          = Σ custo(pedido, C)
+parte(pedido, C) = E × custo(pedido, C) / base(C), pelo método das maiores sobras
 ```
 
-Calculado na consulta, sem tabela. Se `base(C) = 0` (nenhuma alocação), a despesa aparece só no resultado do ciclo.
+As partes somam exatamente `E`, e cada uma difere da proporção exata em menos de 1 unidade mínima (`apportion`, no pacote `domain`). Arredondar cada pedido separadamente não garantiria a soma. Calculado na consulta, sem tabela. Se `base(C) = 0`, a despesa aparece só no resultado do ciclo.
 
 ---
 

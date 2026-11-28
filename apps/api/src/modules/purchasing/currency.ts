@@ -15,16 +15,22 @@ export function resolveRate(currency: string, base: string, rate: string | undef
   throw new ValidationFailed([{ path: 'exchangeRate', message: 'Informe a taxa de câmbio.' }]);
 }
 
-/** A taxa mais recente de cada moeda, como sugestão para a próxima compra. */
+/** A taxa definida pela organização; sem ela, a da compra mais recente na moeda. */
 export async function suggestedRates(
-  tx: Pick<Transaction, 'purchaseLine'>,
+  tx: Pick<Transaction, 'purchaseLine' | 'currencyRate'>,
 ): Promise<Record<string, string>> {
   const latest = await tx.purchaseLine.findMany({
     distinct: ['currency'],
     orderBy: [{ currency: 'asc' }, { purchasedAt: 'desc' }],
     select: { currency: true, exchangeRate: true },
   });
-  return Object.fromEntries(latest.map((line) => [line.currency, line.exchangeRate.toFixed()]));
+  const configured = await tx.currencyRate.findMany({
+    select: { currency: true, rateToBase: true },
+  });
+  return Object.fromEntries([
+    ...latest.map((line) => [line.currency, line.exchangeRate.toFixed()] as const),
+    ...configured.map((rate) => [rate.currency, rate.rateToBase.toFixed()] as const),
+  ]);
 }
 
 /** Itens de pedidos confirmados com demanda fora de qualquer lista aberta. */

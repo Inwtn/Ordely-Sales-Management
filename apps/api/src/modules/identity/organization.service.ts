@@ -22,12 +22,18 @@ export class OrganizationService {
     const { organizationId, userId } = this.tenant.require();
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.organization.findFirstOrThrow({ select });
-      // Os pedidos já registrados estão na moeda antiga.
-      if (input.baseCurrency !== before.baseCurrency && (await tx.order.count()) > 0) {
-        throw new ConflictException({
-          code: 'CURRENCY_LOCKED',
-          message: 'A moeda não muda depois do primeiro pedido.',
-        });
+      if (input.baseCurrency !== before.baseCurrency) {
+        // Pedidos, compras e despesas já registrados estão ligados à moeda antiga.
+        const recorded =
+          (await tx.order.count()) + (await tx.purchaseLine.count()) + (await tx.expense.count());
+        if (recorded > 0) {
+          throw new ConflictException({
+            code: 'CURRENCY_LOCKED',
+            message: 'A moeda não muda depois do primeiro pedido, compra ou despesa.',
+          });
+        }
+        // As taxas definidas eram para a moeda antiga.
+        await tx.currencyRate.deleteMany({});
       }
       const organization = await tx.organization.update({
         where: { id: organizationId },

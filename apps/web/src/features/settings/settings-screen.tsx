@@ -1,6 +1,8 @@
 'use client';
 
 import { Summary } from '@/components/page-header';
+import { asCurrency } from '@/features/orders/labels';
+import { RatesSection } from '@/features/results/rates-section';
 import { useSession } from '@/features/session/session-gate';
 import { messages } from '@/messages/pt-BR';
 import { roleLabels } from './api';
@@ -16,6 +18,10 @@ export function SettingsScreen() {
       <Summary title={messages.nav.settings} aside={roleLabels[organization.role]} />
       <div className="max-w-[760px]">
         <OrganizationSection key={organization.id} canEdit={owner} />
+        <RatesSection
+          key={organization.baseCurrency}
+          base={asCurrency(organization.baseCurrency)}
+        />
         {owner ? (
           <>
             <MembersSection currentUserId={me.user.id} />

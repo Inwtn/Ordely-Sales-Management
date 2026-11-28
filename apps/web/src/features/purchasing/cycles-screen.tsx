@@ -35,6 +35,9 @@ export function CyclesScreen() {
         }
       />
       <div className="mb-3 flex flex-col gap-2 md:flex-row md:justify-end">
+        <Link href="/compras/despesas" className={linkClass}>
+          Despesas gerais
+        </Link>
         <Link href="/compras/sobras" className={linkClass}>
           Sobras
         </Link>

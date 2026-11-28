@@ -10,16 +10,24 @@ import {
   Param,
   Patch,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import {
+  type CurrencyRateInput,
   type CycleData,
+  type ExpenseData,
+  type ExpenseQuery,
   type CycleOrdersInput,
   type CycleProductUpdate,
   type MoveAllocationInput,
   type PurchaseInput,
   type PurchaseUpdate,
   type WriteOffInput,
+  currencyRateInputSchema,
   cycleInputSchema,
+  expenseInputSchema,
+  expenseQuerySchema,
   cycleOrdersSchema,
   cycleProductUpdateSchema,
   moveAllocationSchema,
@@ -31,6 +39,7 @@ import { requireKey } from '../../infrastructure/idempotency.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
 import { CyclesService } from './cycles.service.js';
+import { ExpensesService } from './expenses.service.js';
 import { LeftoversService } from './leftovers.service.js';
 import { PurchasesService } from './purchases.service.js';
 
@@ -163,5 +172,44 @@ export class LeftoversController {
     @Body(new ZodPipe(writeOffSchema)) input: WriteOffInput,
   ) {
     return this.leftovers.writeOff(productId, input);
+  }
+}
+
+@Controller('expenses')
+export class ExpensesController {
+  constructor(private readonly expenses: ExpensesService) {}
+
+  @Get()
+  list(@Query(new ZodPipe(expenseQuerySchema)) query: ExpenseQuery) {
+    return this.expenses.list(query);
+  }
+
+  @Post()
+  create(
+    @Body(new ZodPipe(expenseInputSchema)) input: ExpenseData,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.expenses.create(input, requireKey(key));
+  }
+
+  @Delete(':expenseId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@Param('expenseId', resourceId) id: string) {
+    return this.expenses.remove(id);
+  }
+}
+
+@Controller('currency-rates')
+export class CurrencyRatesController {
+  constructor(private readonly expenses: ExpensesService) {}
+
+  @Get()
+  list() {
+    return this.expenses.rates();
+  }
+
+  @Put()
+  set(@Body(new ZodPipe(currencyRateInputSchema)) input: CurrencyRateInput) {
+    return this.expenses.setRate(input);
   }
 }

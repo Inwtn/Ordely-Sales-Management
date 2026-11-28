@@ -204,6 +204,11 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E5 · D3.
 
+**Estado (28/11/2026): implementada, ainda não publicada**
+- Feito: despesas de lista e gerais, taxas sugeridas por organização, yuan, custo e lucro por pedido e item (estimado e realizado), rateio e resultado da lista.
+- Critérios cobertos por testes de integração (guarani e dólar, custo incompleto, rateio que soma o total, recálculo sem escrita) e de navegador em 360 px e 1280 px.
+- Despesas não são editadas: exclui-se e registra-se de novo. O resultado do período (lucro realizado) entra com o painel, na E7.
+
 **Critérios de aceite**
 - Custo realizado = Σ alocações × custo da compra de origem convertido, com arredondamento por alocação (DOMAIN_MODEL §7), validado com compras em PYG e USD vendidas em BRL.
 - Um item sem estimativa aparece como "custo incompleto", nunca como zero.

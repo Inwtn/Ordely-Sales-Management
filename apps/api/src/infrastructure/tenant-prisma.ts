@@ -20,6 +20,8 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   WriteOff: 'organizationId',
   Delivery: 'organizationId',
   DeliveryItem: 'organizationId',
+  Expense: 'organizationId',
+  CurrencyRate: 'organizationId',
 };
 
 const FILTERED_OPERATIONS = new Set([

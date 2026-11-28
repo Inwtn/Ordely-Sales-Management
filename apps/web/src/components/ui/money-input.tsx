@@ -9,6 +9,7 @@ const SYMBOLS: Record<CurrencyCode, string> = {
   USD: 'US$',
   EUR: '€',
   ARS: 'AR$',
+  CNY: 'CN¥',
   PYG: '₲',
 };
 

@@ -3,6 +3,7 @@ const CURRENCY_EXPONENTS = {
   USD: 2,
   EUR: 2,
   ARS: 2,
+  CNY: 2,
   PYG: 0,
 } as const;
 

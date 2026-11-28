@@ -17,6 +17,7 @@ import { Units } from '@/components/ui/units';
 import { FormError } from '@/features/auth/auth-shell';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
 import { amountIn, asCurrency } from '@/features/orders/labels';
+import { CycleResultSection } from '@/features/results/cycle-result';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { PROPOSAL_KEY, cycleKey, purchasingApi } from './api';
@@ -216,6 +217,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
             </Fragment>
           ))
         )}
+        <CycleResultSection cycleId={cycle.id} base={base} open={open} />
         <div className="mt-3 flex flex-col gap-2 md:hidden">{actions}</div>
       </div>
 

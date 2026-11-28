@@ -53,5 +53,6 @@ export const api = {
   },
   post: (path: string, body: unknown = {}, headers?: Headers) => send('POST', path, body, headers),
   patch: (path: string, body: unknown, headers?: Headers) => send('PATCH', path, body, headers),
+  put: (path: string, body: unknown) => send('PUT', path, body),
   delete: (path: string) => send('DELETE', path),
 };

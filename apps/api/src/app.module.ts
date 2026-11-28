@@ -10,6 +10,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
+import { ResultsModule } from './modules/results/results.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
     CatalogModule,
     OrdersModule,
     PurchasingModule,
+    ResultsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })

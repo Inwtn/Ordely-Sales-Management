@@ -330,8 +330,9 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **[DECIDIDO]** **Custo realizado de um item** = Σ (unidades alocadas × custo unitário da compra de origem convertido para a moeda base).
 - **[DECIDIDO]** **Custo estimado de um item**: para unidades alocadas, o custo realizado. Para as pendentes, o custo estimado do ciclo ou do produto. Sem estimativa, o item é marcado como "custo incompleto" e não entra como zero.
 - **[DECIDIDO]** Despesas (frete, taxas, passagem, hospedagem) são registradas com valor, moeda, taxa, data e descrição. Podem estar vinculadas a um ciclo ou ser gerais.
-- **[ABERTO · recomendação]** Rateio das despesas do ciclo entre os pedidos. **Recomendação:** ratear **proporcionalmente ao custo de aquisição** das unidades alocadas no ciclo, calculado na consulta e nunca guardado (mudanças no ciclo recalculam sozinhas). Despesas gerais não são rateadas: aparecem no resultado do período.
-  - Alternativa: não ratear e mostrar o lucro do pedido antes das despesas, mais o resultado do ciclo. É mais simples, porém menos preciso por pedido.
+- **[DECIDIDO]** (28/11/2026) Rateio das despesas do ciclo entre os pedidos: **proporcionalmente ao custo de aquisição** das unidades alocadas no ciclo, calculado na consulta e nunca guardado (mudanças no ciclo recalculam sozinhas). Despesas gerais não são rateadas: aparecem no resultado do período.
+  - **Resultado da lista:** receita = a parte do total de cada pedido (já com desconto) que corresponde às unidades compradas nela; margem = receita − custo dessas unidades − despesas. Sobras e baixas aparecem à parte.
+  - (E6) Despesa de uma lista fechada não é registrada nem excluída, porque a lista é só leitura.
 - **[DECIDIDO]** **Lucro do pedido** = total − custo − despesas rateadas.
   - **Estimado**: usa o custo estimado.
   - **Realizado**: só para pedidos totalmente alocados, usando o custo realizado.
@@ -412,7 +413,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 |---|---|---|---|
 | D1 | Registro do nome e domínio | Verificar INPI e domínio antes do piloto | Lançamento |
 | D2 | Mercado e idioma | **Decidido:** vendedores no Brasil; pt-BR com textos centralizados | — |
-| D3 | Rateio de despesas | Proporcional ao custo de aquisição, calculado na consulta | E6 |
+| D3 | Rateio de despesas | **Decidido:** proporcional ao custo de aquisição, calculado na consulta | — |
 | D4 | Variações de produto | **Decidido:** cada variação é um produto no MVP | — |
 | D5 | Venda em várias moedas | Não no MVP | — |
 | D6 | Devolução após entrega | Fora do MVP | — |
