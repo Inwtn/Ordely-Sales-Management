@@ -12,6 +12,7 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
+import { CustomerOrders } from '@/features/orders/customer-orders';
 import { formatPhone } from '@/lib/format';
 import { customersApi } from './api';
 
@@ -111,6 +112,7 @@ export function CustomerForm({
         className="flex flex-col gap-3"
         onSubmit={form.handleSubmit((values) => save.mutate(values))}
       >
+        {customer ? <CustomerOrders customer={customer} /> : null}
         <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
           <Input
             autoComplete="off"

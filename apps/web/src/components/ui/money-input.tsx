@@ -32,7 +32,9 @@ export function MoneyInput({
   currency,
   onChange,
   label,
+  autoFocus = false,
 }: {
+  autoFocus?: boolean;
   value: bigint;
   currency: CurrencyCode;
   onChange: (value: bigint) => void;
@@ -45,6 +47,7 @@ export function MoneyInput({
       </span>
       <input
         aria-label={`${label} em ${currency}`}
+        autoFocus={autoFocus}
         inputMode="numeric"
         autoComplete="off"
         name={label}

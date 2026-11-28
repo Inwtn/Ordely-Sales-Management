@@ -144,6 +144,8 @@ Depois de uma troca de prefixo, um código novo pode coincidir com um antigo (`P
 | notes | text null | |
 | confirmed_at, cancelled_at | timestamptz null | `confirmed_at` define a prioridade de alocação |
 | cancellation_reason | text null | |
+| idempotency_key | text null | `UNIQUE (organization_id, idempotency_key)` |
+| updated_at | timestamptz(3) | também é a versão da edição concorrente |
 
 Índices: `(organization_id, fulfillment_status)`, `(organization_id, customer_id)`, `(organization_id, confirmed_at)`.
 
@@ -153,6 +155,7 @@ Depois de uma troca de prefixo, um código novo pode coincidir com um antigo (`P
 | order_id, product_id | uuid | FKs compostas |
 | product_name | text | snapshot |
 | unit_price_minor | bigint | preço negociado, snapshot |
+| position | integer | ordem em que os itens foram informados |
 | quantity | integer | `> 0` |
 | allocated_quantity | integer | contador = Σ allocations |
 | delivered_quantity | integer | contador = Σ delivery_items de entregas não revertidas |
@@ -179,7 +182,7 @@ Uma única coluna `purchase_cycle_id` garante que a demanda pendente está em no
 | refund_of_payment_id | uuid null | obrigatório quando `amount_minor < 0` |
 | idempotency_key | text | `UNIQUE (organization_id, idempotency_key)` |
 | notes | text null | |
-| recorded_by | uuid | |
+| recorded_by_id | uuid | |
 
 ### 4.5 Purchasing
 

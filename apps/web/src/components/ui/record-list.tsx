@@ -53,7 +53,7 @@ export function RecordList<Row extends { id: string }>({
                 key={column.header}
                 scope="col"
                 className={`px-3 py-2 font-medium ${column.numeric ? 'text-right' : ''} ${
-                  index === 0 ? 'w-1/3' : ''
+                  index === 0 ? (columns.length > 5 ? 'w-1/5' : 'w-1/3') : ''
                 }`}
               >
                 {column.header}

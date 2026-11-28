@@ -173,9 +173,10 @@ O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalh
 - **Erros** no formato RFC 9457 (`application/problem+json`), com `type`, `title`, `status`, `detail` e um `code` estável para a UI (ex.: `ORDER_ITEM_BELOW_ALLOCATED`).
 - **Paginação** por cursor (`?cursor=&limit=`) em listas que só crescem (pedidos, auditoria). Clientes e produtos usam `?limit=&offset=`: são cadastros pequenos, e a busca ordena por semelhança.
 - **Busca por nome** em SQL cru (`infrastructure/search.ts`), sobre `search_name`: trecho, texto sem espaços ou semelhança de trigramas a partir de 0,4. Por ser SQL cru, a organização é filtrada ali, e a suíte de multi-tenancy cobre as listas com e sem termo.
-- **Idempotência:** o header `Idempotency-Key` é obrigatório em `POST /orders/{id}/payments` e recomendado em criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso.
+- **Idempotência:** o header `Idempotency-Key` é obrigatório em pagamentos e estornos (`POST /orders/{id}/payments` e `…/refund`) e recomendado na criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso.
 - **Concorrência otimista** na edição de pedidos: `If-Match` com a versão (`updated_at`). Uma versão divergente retorna `412`.
 - Datas em ISO 8601 UTC. O fuso de exibição vem da organização.
+- Os textos de "Enviar resumo" e "Enviar saldo" são montados no web (`features/orders/share.ts`) a partir dos mesmos dados da tela: não há rota própria.
 - Dinheiro trafega como `{ amountMinor: string, currency: "BRL" }`. A string evita perda de precisão de `bigint` em JSON.
 
 Recursos do MVP (esboço; o contrato detalhado nasce em `contracts` em cada entrega):
@@ -195,7 +196,7 @@ POST   /orders/{id}/confirm | /cancel
 POST   /orders/{id}/deliveries          POST /orders/{id}/deliveries/{did}/revert
 POST   /orders/{id}/payments            POST /orders/{id}/payments/{pid}/refund
 GET    /orders/{id}/history
-GET    /orders/{id}/share-text
+GET    /orders/overview                  DELETE /orders/{id}/payments/{pid}
 
 GET    /purchase-cycles   POST   GET /purchase-cycles/{id}   POST /purchase-cycles/{id}/close
 GET    /purchase-cycles/{id}/list       # lista de compras consolidada

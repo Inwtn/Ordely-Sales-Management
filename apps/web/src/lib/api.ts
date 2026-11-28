@@ -13,12 +13,19 @@ export class ApiError extends Error {
 
 const FALLBACK_MESSAGE = 'Não foi possível concluir. Tente novamente.';
 
-async function send(method: string, path: string, body?: unknown): Promise<unknown> {
+type Headers = Record<string, string>;
+
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers: Headers = {},
+): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -44,7 +51,7 @@ export const api = {
   async get<Schema extends z.ZodType>(path: string, schema: Schema): Promise<z.output<Schema>> {
     return schema.parse(await send('GET', path));
   },
-  post: (path: string, body: unknown = {}) => send('POST', path, body),
-  patch: (path: string, body: unknown) => send('PATCH', path, body),
+  post: (path: string, body: unknown = {}, headers?: Headers) => send('POST', path, body, headers),
+  patch: (path: string, body: unknown, headers?: Headers) => send('PATCH', path, body, headers),
   delete: (path: string) => send('DELETE', path),
 };

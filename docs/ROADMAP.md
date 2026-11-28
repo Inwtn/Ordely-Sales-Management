@@ -142,6 +142,11 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E3.
 
+**Estado (28/11/2026): publicada**
+- Feito: todo o escopo acima, com lista, pedido novo, detalhe, edição, pagamentos, estornos, cancelamento, histórico, resumo e saldo para o WhatsApp. Regras cobertas por testes de integração (inclusive as barreiras do banco e a reconciliação) e fluxos por testes de navegador em 360 px e 1280 px.
+- Alocação e entrega entram na E5: os contadores já existem e as regras de edição os respeitam, mas nada os preenche ainda.
+- **Meta de 30 s não atingida pela estimativa:** o fluxo caiu de 39 s para **32 s** (6 toques e 44 letras, a 2,45 s por toque e 0,4 s por letra). O teste de navegador impede que passe de 6 toques; o tempo precisa ser medido com uma pessoa num celular. No iPhone, o teclado pode não abrir sozinho quando o cursor é movido pelo sistema.
+
 **Critérios de aceite**
 - Criar um cliente e um produto a partir do combobox, sem sair da tela de pedido, nos dois tamanhos.
 - Um pedido com cliente novo e dois produtos novos é criado em menos de 30 segundos num celular (medido no E2E com roteiro fixo). Partida: 39 s no protótipo (E1); levar o foco ao preço após adicionar o produto e abrir a escolha do cliente ao entrar na tela.

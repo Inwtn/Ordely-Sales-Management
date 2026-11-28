@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E3 — Clientes e produtos** (publicada). Próxima: E4, pedidos e pagamentos. Pendências de etapas anteriores no [ROADMAP](docs/ROADMAP.md). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+> Fase atual: **E4 — Pedidos e pagamentos** (publicada). Próxima: E5, lista de compras. Pendências no [ROADMAP](docs/ROADMAP.md). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > Publicado: <https://ordely-app.vercel.app> · protótipo em <https://ordely-app.vercel.app/prototipo>
 

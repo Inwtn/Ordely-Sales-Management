@@ -1,0 +1,20 @@
+import type { PaymentMethodDto } from '@ordely/contracts';
+import { type CurrencyCode, isCurrencyCode, money } from '@ordely/domain';
+import { formatMoney } from '@/lib/format';
+
+export const paymentMethodLabels: Record<PaymentMethodDto, string> = {
+  pix: 'Pix',
+  cash: 'Dinheiro',
+  card: 'Cartão',
+  transfer: 'Transferência',
+  other: 'Outro',
+};
+
+export const asCurrency = (code: string): CurrencyCode => (isCurrencyCode(code) ? code : 'BRL');
+
+/** Valor que veio da API, em unidades mínimas, formatado na moeda do pedido. */
+export const amountIn = (currency: string) => (minor: string | bigint) =>
+  formatMoney(money(BigInt(minor), asCurrency(currency)));
+
+export const balanceOf = (order: { lifecycle: string; totalMinor: string; paidMinor: string }) =>
+  order.lifecycle === 'confirmed' ? BigInt(order.totalMinor) - BigInt(order.paidMinor) : 0n;

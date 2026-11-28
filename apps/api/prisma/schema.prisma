@@ -88,14 +88,15 @@ model RateLimit {
 // Organizações (DOMAIN_MODEL.md §4.1)
 
 model Organization {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  name         String
-  baseCurrency String   @map("base_currency") @db.Char(3)
-  skuPrefix    String   @default("P") @map("sku_prefix")
+  id              String   @id @default(uuid(7)) @db.Uuid
+  name            String
+  baseCurrency    String   @map("base_currency") @db.Char(3)
+  skuPrefix       String   @default("P") @map("sku_prefix")
   /// Próximo número da sequência de SKU: só cresce, para nunca reutilizar um código.
-  nextSkuNumber Int     @default(1) @map("next_sku_number")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  nextSkuNumber   Int      @default(1) @map("next_sku_number")
+  nextOrderNumber Int      @default(1) @map("next_order_number")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   memberships Membership[]
   invitations Invitation[]
@@ -103,6 +104,9 @@ model Organization {
   customers   Customer[]
   categories  ProductCategory[]
   products    Product[]
+  orders      Order[]
+  orderItems  OrderItem[]
+  payments    Payment[]
 
   @@map("organizations")
 }
@@ -168,6 +172,7 @@ model Customer {
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  orders       Order[]
 
   @@unique([organizationId, id])
   @@index([organizationId, searchName])
@@ -208,12 +213,143 @@ model Product {
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   category     ProductCategory? @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  orderItems   OrderItem[]
 
   @@unique([organizationId, id])
   @@index([organizationId, searchName])
   @@index([organizationId, categoryId])
   @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_search_name_trgm_idx")
   @@map("products")
+}
+
+// Pedidos e pagamentos (DOMAIN_MODEL.md §4.4)
+
+enum OrderLifecycle {
+  draft
+  confirmed
+  cancelled
+
+  @@map("order_lifecycle")
+}
+
+enum FulfillmentStatus {
+  draft
+  awaiting_purchase
+  partially_fulfilled
+  ready_for_delivery
+  delivered
+  cancelled
+
+  @@map("fulfillment_status")
+}
+
+enum FinancialStatus {
+  pending
+  partially_paid
+  paid
+  refunded
+
+  @@map("financial_status")
+}
+
+enum PaymentMethod {
+  pix
+  cash
+  card
+  transfer
+  other
+
+  @@map("payment_method")
+}
+
+model Order {
+  id                      String            @id @default(uuid(7)) @db.Uuid
+  organizationId          String            @map("organization_id") @db.Uuid
+  number                  Int
+  customerId              String            @map("customer_id") @db.Uuid
+  lifecycle               OrderLifecycle
+  fulfillmentStatus       FulfillmentStatus @map("fulfillment_status")
+  financialStatus         FinancialStatus   @map("financial_status")
+  currency                String            @db.Char(3)
+  subtotalMinor           BigInt            @map("subtotal_minor")
+  discountMinor           BigInt            @map("discount_minor")
+  totalMinor              BigInt            @map("total_minor")
+  paidMinor               BigInt            @default(0) @map("paid_minor")
+  expectedFulfillmentDate DateTime?         @map("expected_fulfillment_date") @db.Date
+  notes                   String?
+  confirmedAt             DateTime?         @map("confirmed_at") @db.Timestamptz
+  cancelledAt             DateTime?         @map("cancelled_at") @db.Timestamptz
+  cancellationReason      String?           @map("cancellation_reason")
+  /// Repetir a criação com a mesma chave devolve o mesmo pedido.
+  idempotencyKey          String?           @map("idempotency_key")
+  createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  /// Também é a versão usada na edição concorrente.
+  updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  items        OrderItem[]
+  payments     Payment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, fulfillmentStatus])
+  @@index([organizationId, customerId])
+  @@index([organizationId, confirmedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  orderId           String   @map("order_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  /// Nome e preço como foram vendidos: mudar o catálogo não altera o pedido.
+  productName       String   @map("product_name")
+  unitPriceMinor    BigInt   @map("unit_price_minor")
+  quantity          Int
+  allocatedQuantity Int      @default(0) @map("allocated_quantity")
+  deliveredQuantity Int      @default(0) @map("delivered_quantity")
+  /// Ordem em que os itens foram informados.
+  position          Int
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order        @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  product      Product      @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, orderId])
+  @@index([organizationId, productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  organizationId    String        @map("organization_id") @db.Uuid
+  orderId           String        @map("order_id") @db.Uuid
+  /// Negativo é estorno.
+  amountMinor       BigInt        @map("amount_minor")
+  currency          String        @db.Char(3)
+  method            PaymentMethod
+  paidAt            DateTime      @map("paid_at") @db.Timestamptz
+  refundOfPaymentId String?       @map("refund_of_payment_id") @db.Uuid
+  idempotencyKey    String        @map("idempotency_key")
+  notes             String?
+  recordedById      String        @map("recorded_by_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order        @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  refundOf     Payment?     @relation("refunds", fields: [organizationId, refundOfPaymentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  refunds      Payment[]    @relation("refunds")
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, orderId])
+  @@map("payments")
 }
 
 // Auditoria: somente inserção (um gatilho no banco rejeita alterações).
@@ -226,11 +362,13 @@ model AuditEvent {
   entityType     String   @map("entity_type")
   entityId       String   @map("entity_id") @db.Uuid
   data           Json?
+  orderId        String?  @map("order_id") @db.Uuid
   occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, id])
   @@index([organizationId, occurredAt])
+  @@index([organizationId, orderId, occurredAt])
   @@map("audit_events")
 }

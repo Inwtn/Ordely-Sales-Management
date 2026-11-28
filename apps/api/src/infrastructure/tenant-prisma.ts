@@ -10,6 +10,9 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Customer: 'organizationId',
   ProductCategory: 'organizationId',
   Product: 'organizationId',
+  Order: 'organizationId',
+  OrderItem: 'organizationId',
+  Payment: 'organizationId',
 };
 
 const FILTERED_OPERATIONS = new Set([

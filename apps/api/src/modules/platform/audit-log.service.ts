@@ -8,6 +8,8 @@ export interface AuditEntry {
   readonly entityType: string;
   readonly entityId: string;
   readonly data?: Prisma.InputJsonValue;
+  /** Pedido a que o fato pertence, para montar o histórico dele. */
+  readonly orderId?: string;
 }
 
 /** Recebe o cliente da transação em curso, para o registro valer junto com a operação. */

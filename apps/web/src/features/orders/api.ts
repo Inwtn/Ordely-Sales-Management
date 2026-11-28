@@ -1,0 +1,53 @@
+import {
+  type CancelOrderInput,
+  type OrderFilter,
+  type OrderInput,
+  type OrderUpdate,
+  type PaymentInput,
+  type RefundInput,
+  orderHistorySchema,
+  orderOverviewSchema,
+  orderPageSchema,
+  orderSchema,
+} from '@ordely/contracts';
+import { api } from '@/lib/api';
+
+export const ORDERS_KEY = ['orders'] as const;
+export const orderKey = (id: string) => ['orders', 'detail', id] as const;
+
+const asOrder = async (request: Promise<unknown>) => orderSchema.parse(await request);
+const once = (key: string) => ({ 'Idempotency-Key': key });
+
+export const ordersApi = {
+  list: (query: {
+    filter?: OrderFilter;
+    search?: string;
+    customerId?: string;
+    cursor?: number;
+    limit?: number;
+  }) => {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(query)) {
+      if (value) params.set(name, String(value));
+    }
+    return api.get(`/orders?${params}`, orderPageSchema);
+  },
+  overview: (customerId?: string) =>
+    api.get(
+      `/orders/overview${customerId ? `?customerId=${customerId}` : ''}`,
+      orderOverviewSchema,
+    ),
+  get: (id: string) => api.get(`/orders/${id}`, orderSchema),
+  history: (id: string) => api.get(`/orders/${id}/history`, orderHistorySchema),
+  create: (input: OrderInput, key: string) => asOrder(api.post('/orders', input, once(key))),
+  update: (id: string, input: OrderUpdate, version: string) =>
+    asOrder(api.patch(`/orders/${id}`, input, { 'If-Match': version })),
+  confirm: (id: string) => asOrder(api.post(`/orders/${id}/confirm`)),
+  cancel: (id: string, input: CancelOrderInput) => asOrder(api.post(`/orders/${id}/cancel`, input)),
+  pay: (id: string, input: PaymentInput, key: string) =>
+    asOrder(api.post(`/orders/${id}/payments`, input, once(key))),
+  refund: (id: string, paymentId: string, input: RefundInput, key: string) =>
+    asOrder(api.post(`/orders/${id}/payments/${paymentId}/refund`, input, once(key))),
+  removePayment: (id: string, paymentId: string) =>
+    asOrder(api.delete(`/orders/${id}/payments/${paymentId}`)),
+};

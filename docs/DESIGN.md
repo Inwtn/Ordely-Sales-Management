@@ -68,6 +68,7 @@ Definidos em `apps/web/src/app/globals.css`.
 | `--success` | `#12713C` | `#4CCF86` | Comprado, entregue, pago |
 | `--warning` | `#8A5300` | `#F2B04A` | Parcial, aguardando |
 | `--danger` | `#B42318` | `#FF7A6E` | Erro, indisponível, ação destrutiva |
+| `--on-danger` | `#FFFFFF` | `#11151B` | Texto sobre o vermelho |
 | `--ink` | `#11151B` | `#06080A` | Navegação e cabeçalhos |
 
 **Dois ajustes à paleta da marca, por contraste:**
@@ -230,7 +231,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
 ### Novo pedido
-- Uma tela só, sem passos.
+- Uma tela só, sem passos. A escolha do cliente já vem aberta, o cursor vai para o preço do produto sem preço recém-adicionado e, no celular, a barra de navegação dá lugar ao rodapé com o total.
 - Cliente (combobox com criação) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → desconto, previsão e observação recolhidos em "Mais detalhes" → adiantamento opcional.
 - Total fixo no rodapé, com o botão "Confirmar pedido". "Salvar rascunho" fica como ação secundária.
 - Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".

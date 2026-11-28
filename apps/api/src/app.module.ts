@@ -7,6 +7,7 @@ import { serializeRequest, serializeResponse } from './infrastructure/redact.js'
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { PlatformModule } from './modules/platform/platform.module.js';
     IdentityModule,
     CustomersModule,
     CatalogModule,
+    OrdersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })

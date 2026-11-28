@@ -1,0 +1,163 @@
+import { type Page, expect } from '@playwright/test';
+import { createOrganization, expectAccessible, signUp, test, uniqueEmail } from '../support/app.js';
+
+test.beforeEach(async ({ page }) => {
+  await signUp(page, 'Ana', uniqueEmail('pedidos'));
+  await createOrganization(page, 'Loja da Ana');
+});
+
+/** Chama a API de dentro da página, com a sessão aberta. */
+function post(page: Page, path: string, body: object): Promise<{ id: string }> {
+  return page.evaluate(
+    async ([url, json]) => {
+      const response = await fetch(url!, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json!,
+      });
+      if (!response.ok) throw new Error(`${url} respondeu ${response.status}`);
+      return (await response.json()) as { id: string };
+    },
+    [`/api/v1${path}`, JSON.stringify(body)],
+  );
+}
+
+/** Os valores usam um espaço inquebrável depois do símbolo. */
+const money = (value: string) => new RegExp(`R\\$\\s${value.replaceAll('.', '\\.')}`);
+
+test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }, info) => {
+  let taps = 0;
+  let keys = 0;
+  const tap = async (locator: ReturnType<Page['getByRole']>) => {
+    await locator.click();
+    taps += 1;
+  };
+  const type = async (text: string) => {
+    await page.keyboard.type(text);
+    keys += text.length;
+  };
+  const createOption = (name: string) => page.getByRole('option', { name: `Criar “${name}”` });
+
+  await page.goto('/pedidos/novo');
+  // A escolha do cliente já vem aberta: é o primeiro dado do pedido.
+  await expect(page.getByRole('combobox', { name: 'Cliente' })).toBeFocused();
+  await expectAccessible(page, 'pedido novo, escolha do cliente');
+  await type('Carla Souza');
+  await tap(createOption('Carla Souza'));
+  await expect(page.getByRole('button', { name: 'Trocar' })).toBeVisible();
+
+  for (const [name, price] of [
+    ['Mouse sem fio', '8990'],
+    ['Teclado USB', '12990'],
+  ] as const) {
+    await tap(page.getByRole('button', { name: /^Adicionar produto/ }));
+    await type(name);
+    await tap(createOption(name));
+    // O cursor vai para o preço do produto que acabou de entrar.
+    await expect(page.getByLabel(`Preço de ${name} em BRL`)).toBeFocused();
+    await type(price);
+  }
+  await expect(page.getByText(money('219,80')).first()).toBeVisible();
+  await expectAccessible(page, 'pedido novo preenchido');
+  await tap(page.getByRole('button', { name: 'Confirmar pedido' }));
+
+  await expect(page.getByRole('heading', { name: 'Carla Souza' })).toBeVisible();
+  await expect(page.getByText('Pedido #1 salvo.')).toBeVisible();
+  await expect(page.getByText('Aguardando compra')).toBeVisible();
+  await expectAccessible(page, 'detalhe do pedido');
+
+  // Estimativa para uma pessoa no celular: 2,45 s por toque e 0,4 s por letra (ROADMAP, E4).
+  const seconds = taps * 2.45 + keys * 0.4;
+  info.annotations.push({
+    type: 'tempo estimado',
+    description: `${seconds.toFixed(1)} s (${taps} toques, ${keys} letras)`,
+  });
+  // Um toque a mais que isto é uma regressão do fluxo rápido.
+  expect(taps).toBeLessThanOrEqual(6);
+});
+
+test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
+  const customer = await post(page, '/customers', { name: 'João Silva', whatsapp: '45999887766' });
+  const product = await post(page, '/products', { name: 'Fone', suggestedPriceMinor: '10000' });
+  const order = await post(page, '/orders', {
+    customerId: customer.id,
+    items: [{ productId: product.id, quantity: 2, unitPriceMinor: '10000' }],
+  });
+  const sheet = page.getByRole('dialog');
+  await page.goto(`/pedidos/${order.id}`);
+
+  await page.getByRole('button', { name: 'Registrar pagamento' }).click();
+  await expect(sheet.getByLabel('Valor em BRL')).toHaveValue('200,00');
+  await expectAccessible(page, 'registrar pagamento');
+  await sheet.getByLabel('Valor em BRL').fill('5000');
+  await sheet.getByRole('button', { name: 'Registrar pagamento' }).click();
+  await expect(page.getByText('Parcialmente pago')).toBeVisible();
+  await expect(page.getByText(money('150,00')).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Enviar resumo' }).click();
+  await expect(sheet.getByLabel('Texto da mensagem')).toHaveValue(/Olá, João\. Pedido #1/);
+  await expect(sheet.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/5545999887766\?text=/,
+  );
+  await expectAccessible(page, 'enviar resumo');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: 'Editar' }).click();
+  await expect(page.getByRole('heading', { name: 'Editar pedido #1' })).toBeVisible();
+  await expectAccessible(page, 'editar pedido');
+  await page.getByLabel('Preço de Fone em BRL').fill('1000');
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByRole('alert').getByText(/abaixo do valor já pago/)).toBeVisible();
+  await page.getByLabel('Preço de Fone em BRL').fill('12000');
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText('Pedido atualizado.')).toBeVisible();
+  await expect(page.getByText(/preço de R\$\s100,00 para R\$\s120,00/)).toBeVisible();
+
+  // Quanto o cliente deve aparece no cadastro dele, com o texto pronto.
+  await page.goto('/clientes');
+  await page.getByRole('button', { name: /João Silva/ }).click();
+  await expect(sheet.getByText(money('190,00'))).toBeVisible();
+  await expectAccessible(page, 'cliente com saldo');
+  await sheet.getByRole('button', { name: 'Enviar saldo' }).click();
+  await expect(page.getByLabel('Texto da mensagem')).toHaveValue(/Saldo total: R\$\s190,00/);
+
+  await page.goto(`/pedidos/${order.id}`);
+  await page.getByRole('button', { name: 'Estornar' }).click();
+  await sheet.getByLabel('Valor devolvido em BRL').fill('1000');
+  await sheet.getByRole('button', { name: 'Registrar estorno' }).click();
+  await expect(page.getByText('Estorno registrado.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await expect(sheet.getByText('Escolha o que fazer com o valor pago.')).toBeVisible();
+  await expectAccessible(page, 'cancelar pedido');
+  await sheet.getByLabel(/^Estornar R\$/).check();
+  await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await expect(page.getByText('Estornado', { exact: true })).toBeVisible();
+
+  await page.goto('/pedidos');
+  await expect(page.getByRole('button', { name: /João Silva/ })).toBeVisible();
+  await expectAccessible(page, 'lista de pedidos');
+  await page.getByRole('button', { name: /^Com saldo/ }).click();
+  await expect(page.getByText('Nenhum pedido com esses filtros.')).toBeVisible();
+  await page.getByRole('button', { name: /^Cancelados/ }).click();
+  await expect(page.getByRole('button', { name: /João Silva/ })).toBeVisible();
+  await page.getByRole('searchbox').fill('maria');
+  await expect(page.getByText('Nenhum pedido com esses filtros.')).toBeVisible();
+});
+
+test('salva um rascunho e confirma depois', async ({ page }) => {
+  const customer = await post(page, '/customers', { name: 'Maria' });
+  await post(page, '/products', { name: 'Relógio', suggestedPriceMinor: '5000' });
+  await page.goto('/pedidos/novo');
+  await page.getByRole('option', { name: /Maria/ }).click();
+  await page.getByRole('button', { name: /^Adicionar produto/ }).click();
+  await page.getByRole('option', { name: /Relógio/ }).click();
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Rascunho #1 salvo.')).toBeVisible();
+  expect(customer.id).toBeTruthy();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.getByText('Pedido confirmado.', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar pagamento' })).toBeVisible();
+});

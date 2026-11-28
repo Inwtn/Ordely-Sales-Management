@@ -1,0 +1,55 @@
+import { NotFoundException } from '@nestjs/common';
+import { financialStatus, fulfillmentStatus, itemSubtotal } from '@ordely/domain';
+import type { TenantPrisma } from '../../infrastructure/tenant-prisma.js';
+import { conflict } from './errors.js';
+
+export type Transaction = Parameters<Parameters<TenantPrisma['$transaction']>[0]>[0];
+
+/**
+ * Trava o pedido até o fim da transação: duas operações sobre o mesmo pedido passam uma de
+ * cada vez. É SQL cru, por isso a organização é filtrada aqui.
+ */
+export async function lockOrder(tx: Transaction, organizationId: string, orderId: string) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM orders
+    WHERE organization_id = ${organizationId}::uuid AND id = ${orderId}::uuid
+    FOR UPDATE`;
+  if (rows.length === 0) throw new NotFoundException();
+  return tx.order.findUniqueOrThrow({
+    where: { id: orderId },
+    include: { items: { orderBy: { position: 'asc' } }, payments: true },
+  });
+}
+
+export type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
+
+/**
+ * Único caminho que grava totais, valor pago e status: tudo é recalculado a partir dos itens
+ * e dos pagamentos, na transação da operação que os mudou (DOMAIN_MODEL §5).
+ */
+export async function recalculateOrder(tx: Transaction, orderId: string): Promise<void> {
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: orderId },
+    include: { items: true, payments: true },
+  });
+  const subtotalMinor = order.items.reduce((sum, item) => sum + itemSubtotal(item), 0n);
+  const totalMinor = subtotalMinor - order.discountMinor;
+  const paidMinor = order.payments.reduce((sum, payment) => sum + payment.amountMinor, 0n);
+  if (paidMinor > totalMinor) throw conflict('TOTAL_BELOW_PAID');
+
+  await tx.order.update({
+    where: { id: orderId },
+    data: {
+      subtotalMinor,
+      totalMinor,
+      paidMinor,
+      fulfillmentStatus: fulfillmentStatus(order.lifecycle, order.items),
+      financialStatus: financialStatus({
+        lifecycle: order.lifecycle,
+        totalMinor,
+        paidMinor,
+        hasRefunds: order.payments.some((payment) => payment.amountMinor < 0n),
+      }),
+    },
+  });
+}

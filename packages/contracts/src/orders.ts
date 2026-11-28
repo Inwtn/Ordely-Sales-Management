@@ -1,0 +1,211 @@
+import { z } from 'zod';
+import { optionalText } from './fields.js';
+
+export const MAX_ORDER_ITEMS = 100;
+export const MAX_ITEM_QUANTITY = 9_999;
+
+/** Até 12 dígitos: o total de um pedido cabe com folga num `bigint` do banco. */
+const amount = z.string().regex(/^\d{1,12}$/, 'Informe um valor válido.');
+const positiveAmount = amount.refine((value) => value !== '0' && !/^0+$/.test(value), {
+  message: 'Informe um valor maior que zero.',
+});
+/** Somas de vários itens ou pedidos. */
+const sumAmount = z.string().regex(/^\d{1,19}$/);
+
+export const orderLifecycleSchema = z.enum(['draft', 'confirmed', 'cancelled']);
+export const fulfillmentStatusSchema = z.enum([
+  'draft',
+  'awaiting_purchase',
+  'partially_fulfilled',
+  'ready_for_delivery',
+  'delivered',
+  'cancelled',
+]);
+export const financialStatusSchema = z.enum(['pending', 'partially_paid', 'paid', 'refunded']);
+export const paymentMethodSchema = z.enum(['pix', 'cash', 'card', 'transfer', 'other']);
+export type PaymentMethodDto = z.infer<typeof paymentMethodSchema>;
+
+export const discountSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('amount'), amountMinor: amount }),
+  /** Em pontos-base: 10,5% é 1050. */
+  z.object({ type: z.literal('percent'), basisPoints: z.number().int().min(0).max(10_000) }),
+]);
+export type DiscountInput = z.infer<typeof discountSchema>;
+
+export const orderItemInputSchema = z.object({
+  /** Presente ao editar um item que já existe. */
+  id: z.uuid().optional(),
+  productId: z.uuid(),
+  quantity: z
+    .number()
+    .int('Use uma quantidade inteira.')
+    .min(1, 'Informe uma quantidade maior que zero.')
+    .max(MAX_ITEM_QUANTITY),
+  unitPriceMinor: amount,
+});
+export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
+
+const items = z
+  .array(orderItemInputSchema)
+  .min(1, 'Adicione pelo menos um produto.')
+  .max(MAX_ORDER_ITEMS);
+const expectedDate = z.iso.date('Informe uma data válida.').nullable();
+
+export const paymentInputSchema = z.object({
+  amountMinor: positiveAmount,
+  method: paymentMethodSchema,
+  /** Sem data, vale o momento do registro. */
+  paidAt: z.iso.datetime().optional(),
+  notes: optionalText(300),
+});
+export type PaymentInput = z.infer<typeof paymentInputSchema>;
+
+export const orderInputSchema = z.object({
+  customerId: z.uuid('Escolha o cliente.'),
+  items,
+  discount: discountSchema.nullable().optional(),
+  expectedDate: expectedDate.optional(),
+  notes: optionalText(1000),
+  draft: z.boolean().default(false),
+  /** Adiantamento recebido junto com o pedido. */
+  advance: paymentInputSchema.optional(),
+});
+export type OrderInput = z.input<typeof orderInputSchema>;
+export type OrderData = z.output<typeof orderInputSchema>;
+
+export const orderUpdateSchema = z.object({
+  customerId: z.uuid().optional(),
+  items: items.optional(),
+  /** Ausente mantém o valor guardado; `null` tira o desconto. */
+  discount: discountSchema.nullable().optional(),
+  expectedDate: expectedDate.optional(),
+  notes: optionalText(1000),
+});
+export type OrderUpdate = z.infer<typeof orderUpdateSchema>;
+
+export const cancelOrderSchema = z
+  .object({
+    /** Obrigatório quando há valor pago. */
+    paid: z.enum(['refund', 'keep']).optional(),
+    reason: optionalText(300),
+  })
+  .refine((input) => input.paid !== 'keep' || Boolean(input.reason), {
+    path: ['reason'],
+    message: 'Diga por que o valor fica retido.',
+  });
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+
+export const refundInputSchema = z.object({
+  amountMinor: positiveAmount,
+  notes: optionalText(300),
+});
+export type RefundInput = z.infer<typeof refundInputSchema>;
+
+export const orderItemSchema = z.object({
+  id: z.uuid(),
+  productId: z.uuid(),
+  productName: z.string(),
+  sku: z.string(),
+  quantity: z.number().int(),
+  allocatedQuantity: z.number().int(),
+  deliveredQuantity: z.number().int(),
+  unitPriceMinor: z.string(),
+  subtotalMinor: sumAmount,
+});
+export type OrderItemDto = z.infer<typeof orderItemSchema>;
+
+export const paymentSchema = z.object({
+  id: z.uuid(),
+  /** Negativo é estorno. */
+  amountMinor: z.string(),
+  method: paymentMethodSchema,
+  paidAt: z.iso.datetime(),
+  notes: z.string().nullable(),
+  refundOfPaymentId: z.uuid().nullable(),
+  /** Quanto ainda pode ser estornado deste pagamento. */
+  refundableMinor: z.string(),
+  deletableUntil: z.iso.datetime().nullable(),
+});
+export type PaymentDto = z.infer<typeof paymentSchema>;
+
+const orderBase = {
+  id: z.uuid(),
+  number: z.number().int(),
+  customer: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    phone: z.string().nullable(),
+    whatsapp: z.string().nullable(),
+  }),
+  lifecycle: orderLifecycleSchema,
+  fulfillmentStatus: fulfillmentStatusSchema,
+  financialStatus: financialStatusSchema,
+  currency: z.string(),
+  totalMinor: sumAmount,
+  paidMinor: sumAmount,
+  expectedDate: z.iso.date().nullable(),
+  createdAt: z.iso.datetime(),
+};
+
+export const orderSummarySchema = z.object({ ...orderBase, itemCount: z.number().int() });
+export type OrderSummaryDto = z.infer<typeof orderSummarySchema>;
+
+export const orderSchema = z.object({
+  ...orderBase,
+  subtotalMinor: sumAmount,
+  discountMinor: sumAmount,
+  notes: z.string().nullable(),
+  cancellationReason: z.string().nullable(),
+  /** Enviada de volta em `If-Match` para editar o pedido. */
+  version: z.string(),
+  items: z.array(orderItemSchema),
+  payments: z.array(paymentSchema),
+});
+export type OrderDto = z.infer<typeof orderSchema>;
+
+export const orderFilterSchema = z.enum([
+  'all',
+  'draft',
+  'awaiting',
+  'ready',
+  'with_balance',
+  'cancelled',
+]);
+export type OrderFilter = z.infer<typeof orderFilterSchema>;
+
+export const orderQuerySchema = z.object({
+  filter: orderFilterSchema.default('all'),
+  /** Nome do cliente ou número do pedido. */
+  search: z.string().trim().max(120).optional(),
+  customerId: z.uuid().optional(),
+  /** Número do último pedido já recebido. */
+  cursor: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+export type OrderQuery = z.infer<typeof orderQuerySchema>;
+
+export const orderPageSchema = z.object({
+  items: z.array(orderSummarySchema),
+  nextCursor: z.number().int().nullable(),
+});
+
+export const orderTotalsQuerySchema = z.object({ customerId: z.uuid().optional() });
+export type OrderTotalsQuery = z.infer<typeof orderTotalsQuerySchema>;
+
+export const orderOverviewSchema = z.object({
+  counts: z.record(orderFilterSchema, z.number().int()),
+  /** Pedidos confirmados: quanto foi comprado e quanto falta receber. */
+  purchasedMinor: sumAmount,
+  receivableMinor: sumAmount,
+});
+export type OrderOverviewDto = z.infer<typeof orderOverviewSchema>;
+
+export const orderEventSchema = z.object({
+  id: z.uuid(),
+  action: z.string(),
+  actorName: z.string().nullable(),
+  occurredAt: z.iso.datetime(),
+  data: z.record(z.string(), z.unknown()).nullable(),
+});
+export const orderHistorySchema = z.array(orderEventSchema);
+export type OrderEventDto = z.infer<typeof orderEventSchema>;

@@ -16,6 +16,7 @@ export const customersApi = {
     if (query.limit) params.set('limit', String(query.limit));
     return api.get(`/customers?${params}`, customerPageSchema);
   },
+  get: (id: string) => api.get(`/customers/${id}`, customerSchema),
   withPhone: (phone: string) =>
     api.get(`/customers?${new URLSearchParams({ phone })}`, customerPageSchema),
   create: async (input: CustomerInput) => customerSchema.parse(await api.post('/customers', input)),

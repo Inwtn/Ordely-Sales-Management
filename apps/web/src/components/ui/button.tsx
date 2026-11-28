@@ -6,7 +6,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover font-medium',
   secondary: 'border border-border-strong bg-surface text-text hover:bg-surface-subtle',
   ghost: 'text-text-muted hover:bg-surface-subtle hover:text-text',
-  destructive: 'bg-danger text-on-accent font-medium',
+  destructive: 'bg-danger text-on-danger font-medium',
 };
 
 export function Button({

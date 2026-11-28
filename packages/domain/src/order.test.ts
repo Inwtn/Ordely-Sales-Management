@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { canStillDeletePayment, orderTotals } from './order.js';
+
+const items = [
+  { quantity: 3, unitPriceMinor: 3_333n },
+  { quantity: 1, unitPriceMinor: 1n },
+];
+
+describe('orderTotals', () => {
+  it('adds the items', () => {
+    expect(orderTotals(items)).toEqual({
+      subtotalMinor: 10_000n,
+      discountMinor: 0n,
+      totalMinor: 10_000n,
+    });
+  });
+
+  it('rounds a percentage discount half up', () => {
+    const one = [{ quantity: 1, unitPriceMinor: 1_005n }];
+    expect(orderTotals(one, { type: 'percent', basisPoints: 1_000 })).toMatchObject({
+      discountMinor: 101n,
+      totalMinor: 904n,
+    });
+    expect(orderTotals(one, { type: 'percent', basisPoints: 10_000 })?.totalMinor).toBe(0n);
+  });
+
+  it('never lets the total go negative', () => {
+    expect(orderTotals(items, { type: 'amount', amountMinor: 10_000n })?.totalMinor).toBe(0n);
+    expect(orderTotals(items, { type: 'amount', amountMinor: 10_001n })).toBeNull();
+    expect(orderTotals(items, { type: 'amount', amountMinor: -1n })).toBeNull();
+    expect(orderTotals(items, { type: 'percent', basisPoints: 10_001 })).toBeNull();
+  });
+});
+
+describe('canStillDeletePayment', () => {
+  it('allows ten minutes', () => {
+    const at = new Date('2026-11-28T12:00:00Z');
+    expect(canStillDeletePayment(at, new Date('2026-11-28T12:10:00Z'))).toBe(true);
+    expect(canStillDeletePayment(at, new Date('2026-11-28T12:10:01Z'))).toBe(false);
+  });
+});

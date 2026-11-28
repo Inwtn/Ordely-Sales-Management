@@ -310,6 +310,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 | **Estornado** | Pedido cancelado com tudo estornado. |
 
 - **[DECIDIDO]** Não é permitido pagar mais que o saldo no MVP (sem crédito de cliente).
+- **[DECIDIDO]** (E4) Só pedidos confirmados recebem pagamento: um rascunho precisa ser confirmado antes. Um pedido cancelado aceita estorno, não pagamento.
 - **[DECIDIDO]** Um pagamento registrado não é editado. Para corrigir, registra-se um estorno, o que preserva a trilha financeira. Excluir um pagamento só é permitido nos primeiros 10 minutos depois do registro (erro de digitação), e a exclusão vai para a auditoria.
 - **[DECIDIDO]** A criação de pagamento é idempotente: um duplo clique ou uma rede instável não registram dois pagamentos.
 - **[ABERTO · recomendação]** Vencimento ou data prevista de recebimento. **Recomendação:** fora do MVP. O saldo devedor por cliente cobre a necessidade inicial.

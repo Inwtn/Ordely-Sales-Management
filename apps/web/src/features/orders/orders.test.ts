@@ -1,0 +1,117 @@
+import type { OrderDto } from '@ordely/contracts';
+import { describe, expect, it } from 'vitest';
+import { NO_DISCOUNT, discountInput, problemWith, totalsOf } from './form-values';
+import { describeEvent } from './history';
+import { balanceText, orderSummaryText, whatsappUrl } from './share';
+
+const item = {
+  key: 'a',
+  productId: 'p',
+  name: 'Fone',
+  sku: 'P01',
+  quantity: 2,
+  unitPriceMinor: 5_000n,
+  minimum: 1,
+};
+
+describe('order form', () => {
+  it('computes the totals with an amount or a percentage', () => {
+    expect(totalsOf([item], { ...NO_DISCOUNT, amountMinor: 1_000n })?.totalMinor).toBe(9_000n);
+    const percent = { ...NO_DISCOUNT, kind: 'percent' as const, percent: '10,5' };
+    expect(totalsOf([item], percent)?.totalMinor).toBe(8_950n);
+    expect(discountInput(percent)).toEqual({ type: 'percent', basisPoints: 1_050 });
+    expect(discountInput(NO_DISCOUNT)).toBeNull();
+  });
+
+  it('says what is missing, in order', () => {
+    const base = {
+      customerId: 'c',
+      items: [item],
+      discount: NO_DISCOUNT,
+      advanceMinor: 0n,
+      draft: false,
+    };
+    expect(problemWith(base)).toBeNull();
+    expect(problemWith({ ...base, customerId: undefined })).toContain('cliente');
+    expect(problemWith({ ...base, items: [] })).toContain('produto');
+    expect(problemWith({ ...base, items: [{ ...item, unitPriceMinor: 0n }] })).toContain('preço');
+    expect(
+      problemWith({ ...base, discount: { ...NO_DISCOUNT, kind: 'percent', percent: '101' } }),
+    ).toContain('percentual');
+    expect(problemWith({ ...base, advanceMinor: 10_001n })).toContain('adiantamento');
+    expect(problemWith({ ...base, advanceMinor: 1n, draft: true })).toContain('rascunho');
+  });
+});
+
+const order = {
+  number: 12,
+  currency: 'BRL',
+  lifecycle: 'confirmed',
+  customer: { id: 'c', name: 'João Silva', phone: null, whatsapp: '+5545999887766' },
+  items: [{ quantity: 2, productName: 'Fone', subtotalMinor: '10000' }],
+  discountMinor: '1000',
+  totalMinor: '9000',
+  paidMinor: '3000',
+} as unknown as OrderDto;
+
+// A moeda é separada do número por um espaço inquebrável.
+const plain = (text: string) => text.replaceAll('\u00a0', ' ');
+
+describe('sharing', () => {
+  it('writes the order summary', () => {
+    expect(plain(orderSummaryText(order, 'Loja da Ana'))).toBe(
+      [
+        'Olá, João. Pedido #12 na Loja da Ana:',
+        '',
+        '2x Fone: R$ 100,00',
+        '',
+        'Desconto: R$ 10,00',
+        'Total: R$ 90,00',
+        'Pago: R$ 30,00',
+        'Saldo: R$ 60,00',
+      ].join('\n'),
+    );
+  });
+
+  it('lists the open orders of a customer', () => {
+    const text = plain(
+      balanceText('João Silva', [{ ...order, itemCount: 1 }], 'Loja da Ana', '6000'),
+    );
+    expect(text).toContain('#12: total R$ 90,00, saldo R$ 60,00');
+    expect(text).toContain('Saldo total: R$ 60,00');
+  });
+
+  it('opens WhatsApp with the number when it is international', () => {
+    expect(whatsappUrl('+5545999887766', 'a b')).toBe('https://wa.me/5545999887766?text=a%20b');
+    expect(whatsappUrl('30251000', 'x')).toBe('https://wa.me/?text=x');
+  });
+});
+
+describe('history', () => {
+  it('describes what changed', () => {
+    const text = plain(
+      describeEvent(
+        {
+          id: 'e',
+          action: 'order.updated',
+          actorName: 'Ana',
+          occurredAt: '2026-11-28T12:00:00.000Z',
+          data: {
+            changed: [
+              {
+                name: 'Fone',
+                quantity: { from: 2, to: 4 },
+                unitPriceMinor: { from: '5000', to: '5000' },
+              },
+            ],
+            totalMinor: { from: '10000', to: '20000' },
+          },
+        },
+        'BRL',
+      ),
+    );
+    expect(text).toBe(
+      'Pedido alterado: Fone: quantidade de 2 para 4; total de R$ 100,00 para R$ 200,00',
+    );
+  });
+});

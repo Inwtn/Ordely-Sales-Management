@@ -87,12 +87,16 @@ const bodies: Record<string, object> = {
   'PATCH /api/v1/customers/:customerId': { name: 'Invadido' },
   'PATCH /api/v1/products/:productId': { name: 'Invadido' },
   'PATCH /api/v1/categories/:categoryId': { name: 'Invadida' },
+  'PATCH /api/v1/orders/:orderId': { notes: 'Invadido' },
+  'POST /api/v1/orders/:orderId/payments': { amountMinor: '100', method: 'pix' },
+  'POST /api/v1/orders/:orderId/payments/:paymentId/refund': { amountMinor: '100' },
 };
 
 // Listas com busca percorrem um caminho próprio (SQL cru): precisam de um termo do outro lado.
 const searches: Record<string, object> = {
   '/api/v1/customers': { search: 'Cliente do Beto' },
   '/api/v1/products': { search: 'Produto do Beto' },
+  '/api/v1/orders': { search: 'Cliente do Beto' },
 };
 
 describe.skipIf(!databaseUrl)('tenant isolation', () => {
@@ -116,15 +120,32 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     await addMember(context, beto, 'membro-do-beto@teste.dev');
     const pending = await invite(context, beto, 'convidado-do-beto@teste.dev');
     const categoryId = await createResource(beto, 'categories', { name: 'Categoria do Beto' });
+    const customerId = await createResource(beto, 'customers', {
+      name: 'Cliente do Beto',
+      phone: '45999887766',
+    });
+    const productId = await createResource(beto, 'products', {
+      name: 'Produto do Beto',
+      categoryId,
+    });
+    const order = await beto
+      .post('/api/v1/orders')
+      .set('Idempotency-Key', 'pedido-do-beto-0001')
+      .send({
+        customerId,
+        items: [{ productId, quantity: 1, unitPriceMinor: '9999' }],
+        notes: 'Anotação do Beto',
+        advance: { amountMinor: '5000', method: 'pix' },
+      })
+      .expect(201);
     foreignIds = {
       membershipId: await membershipIdOf(beto, 'membro-do-beto@teste.dev'),
       invitationId: pending.id,
       categoryId,
-      customerId: await createResource(beto, 'customers', {
-        name: 'Cliente do Beto',
-        phone: '45999887766',
-      }),
-      productId: await createResource(beto, 'products', { name: 'Produto do Beto', categoryId }),
+      customerId,
+      productId,
+      orderId: order.body.id as string,
+      paymentId: order.body.payments[0].id as string,
     };
     foreignValues = [
       betoOrganization,
@@ -135,6 +156,7 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       'Cliente do Beto',
       'Produto do Beto',
       'Categoria do Beto',
+      'Anotação do Beto',
       '+5545999887766',
       ...Object.values(foreignIds),
     ];
@@ -164,9 +186,11 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
   it.each(routes.filter((route) => route.path.includes(':')))(
     'hides another organization’s resource: $method $path',
     async (route) => {
-      const response = await ana[route.method](fill(route.path, foreignIds)).send(
-        bodies[label(route)] ?? {},
-      );
+      const response = await ana[route.method](fill(route.path, foreignIds))
+        // Com os cabeçalhos exigidos, a recusa vem do isolamento e não da validação.
+        .set('Idempotency-Key', 'tentativa-da-ana-0001')
+        .set('If-Match', new Date().toISOString())
+        .send(bodies[label(route)] ?? {});
       expect(response.status).toBe(404);
     },
   );
@@ -174,7 +198,12 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
   it.each(routes.filter((route) => !route.path.includes(':') && route.method === 'get'))(
     'never returns another organization’s data: $method $path',
     async (route) => {
-      const queries = [{}, searches[route.path] ?? {}, { phone: '45999887766' }];
+      const queries = [
+        {},
+        searches[route.path] ?? {},
+        { phone: '45999887766' },
+        { customerId: foreignIds['customerId']! },
+      ];
       for (const query of queries) {
         const response = await ana
           .get(route.path)
@@ -201,6 +230,25 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it('cannot sell to another organization’s customer or sell its product', async () => {
+    const own = {
+      customerId: await createResource(ana, 'customers', { name: 'Cliente da Ana' }),
+      productId: await createResource(ana, 'products', { name: 'Produto da Ana' }),
+    };
+    for (const foreign of ['customerId', 'productId'] as const) {
+      const ids = { ...own, [foreign]: foreignIds[foreign]! };
+      await ana
+        .post('/api/v1/orders')
+        .send({
+          customerId: ids.customerId,
+          items: [{ productId: ids.productId, quantity: 1, unitPriceMinor: '1' }],
+        })
+        .expect(400);
+    }
+    const overview = await ana.get('/api/v1/orders/overview').expect(200);
+    expect(overview.body).toMatchObject({ counts: { all: 0 }, purchasedMinor: '0' });
   });
 
   it('cannot switch into an organization without membership', async () => {

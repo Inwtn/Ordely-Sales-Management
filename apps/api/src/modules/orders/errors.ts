@@ -1,0 +1,22 @@
+import { ConflictException } from '@nestjs/common';
+
+const MESSAGES = {
+  ORDER_NOT_DRAFT: 'Este pedido já foi confirmado.',
+  ORDER_CANCELLED: 'Este pedido está cancelado.',
+  ORDER_NOT_PAYABLE: 'Só pedidos confirmados recebem pagamento.',
+  ORDER_HAS_DELIVERIES: 'Um pedido com itens entregues não pode ser cancelado.',
+  ORDER_ITEM_BELOW_DELIVERED: 'A quantidade não pode ficar abaixo do que já foi entregue.',
+  ORDER_ITEM_BELOW_ALLOCATED: 'Desfaça a alocação antes de diminuir esta quantidade.',
+  ORDER_ITEM_IN_USE: 'Desfaça a alocação antes de remover este item.',
+  ORDER_ITEM_DELIVERED: 'O preço de um item entregue não muda.',
+  TOTAL_BELOW_PAID: 'O total ficaria abaixo do valor já pago. Registre antes um estorno.',
+  PAYMENT_ABOVE_BALANCE: 'O pagamento é maior que o saldo do pedido.',
+  REFUND_ABOVE_PAYMENT: 'O estorno é maior que o que resta deste pagamento.',
+  PAYMENT_DELETE_EXPIRED: 'O prazo para excluir passou. Registre um estorno.',
+  PAYMENT_HAS_REFUNDS: 'Este pagamento tem estorno e não pode ser excluído.',
+  CANCEL_NEEDS_DECISION: 'Há valor pago: escolha estornar ou manter com um motivo.',
+  IDEMPOTENCY_CONFLICT: 'Esta chave de repetição já foi usada em outra operação.',
+} as const;
+
+export const conflict = (code: keyof typeof MESSAGES) =>
+  new ConflictException({ code, message: MESSAGES[code] });
