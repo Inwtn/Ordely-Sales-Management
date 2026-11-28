@@ -21,6 +21,10 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 
 ---
 
+**Arte das telas de conta.** `apps/web/public/login.png` (1536 × 1024) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface.
+
+---
+
 ## 1. Direção
 
 ### Operacional: uma ferramenta para conferir
