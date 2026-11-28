@@ -1,37 +1,48 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { messages } from '@/messages/pt-BR';
 import { Providers } from './providers';
 import './globals.css';
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plex-sans',
-});
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-plex-mono',
-});
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env['APP_URL'] ?? 'http://localhost:3000'),
   title: { default: messages.brand, template: `%s · ${messages.brand}` },
-  description: 'Gestão comercial orientada à demanda.',
+  description: messages.tagline,
+  icons: {
+    icon: [16, 32, 48].map((size) => ({
+      url: `/favicon-${size}.png`,
+      sizes: `${size}x${size}`,
+      type: 'image/png',
+    })),
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  openGraph: {
+    title: messages.brand,
+    description: messages.tagline,
+    images: [{ url: '/ordely-open-graph.png', width: 1200, height: 630 }],
+    locale: 'pt_BR',
+    type: 'website',
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafaf8' },
-    { media: '(prefers-color-scheme: dark)', color: '#121211' },
+    { media: '(prefers-color-scheme: light)', color: '#11151b' },
+    { media: '(prefers-color-scheme: dark)', color: '#06080a' },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${jetbrains.variable}`}>
       <body>
+        <a href="#conteudo" className="skip-link">
+          Ir para o conteúdo
+        </a>
         <Providers>{children}</Providers>
       </body>
     </html>

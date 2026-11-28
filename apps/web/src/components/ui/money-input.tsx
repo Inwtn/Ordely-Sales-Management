@@ -34,6 +34,8 @@ export function MoneyInput({
       <input
         aria-label={`${label} em ${currency}`}
         inputMode="numeric"
+        autoComplete="off"
+        name={label}
         className={`${controlClass} pl-10 text-right`}
         value={formatAmount(money(value, currency))}
         onFocus={(event) => event.target.select()}

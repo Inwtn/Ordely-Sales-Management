@@ -1,62 +1,100 @@
 @import 'tailwindcss';
 
-/* Tokens definidos em docs/DESIGN.md. Proposta sujeita ao protótipo de validação (E1). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      @slot;
+    }
+  }
+  :root[data-theme='dark'] & {
+    @slot;
+  }
+}
+
+/* Marca Ordely (docs/brand) na direção "Operacional". Tokens documentados em docs/DESIGN.md. */
 :root {
-  --bg: #fafaf8;
+  --bg: #f0f1f3;
   --surface: #ffffff;
-  --surface-subtle: #f3f2ef;
-  --border: #e5e3de;
-  --border-strong: #cfccc5;
-  --text: #1b1a17;
-  --text-muted: #66635c;
-  --text-faint: #97938b;
-  --accent: #0f5a66;
-  --accent-hover: #0b4952;
-  --accent-subtle: #e4eff0;
-  --on-accent: #ffffff;
-  --success: #2e7d3a;
-  --warning: #945600;
-  --danger: #b3261e;
+  --surface-subtle: #f7f8f9;
+  --border: #dde1e7;
+  --border-strong: #c2c8d2;
+  --text: #11151b;
+  --text-muted: #5e687c;
+  --text-faint: #8a93a1;
+  --accent: #ff854d;
+  --accent-hover: #f6732f;
+  --accent-subtle: #ffeee5;
+  --on-accent: #11151b;
+  --accent-text: #a94008;
+  --success: #12713c;
+  --warning: #8a5300;
+  --danger: #b42318;
+  --ink: #11151b;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #121211;
-    --surface: #1a1a18;
-    --surface-subtle: #232320;
-    --border: #2e2d2a;
-    --border-strong: #403e3a;
-    --text: #eceae5;
-    --text-muted: #a6a29a;
-    --text-faint: #75716a;
-    --accent: #5fb4c2;
-    --accent-hover: #86c6d1;
-    --accent-subtle: #1c2e31;
-    --on-accent: #121211;
-    --success: #6fbf7a;
-    --warning: #e0a245;
-    --danger: #f07167;
+    --bg: #0f1216;
+    --surface: #171b21;
+    --surface-subtle: #1f242c;
+    --border: #2a313b;
+    --border-strong: #3b4452;
+    --text: #e8ebf0;
+    --text-muted: #a0a9b8;
+    --text-faint: #6b7485;
+    --accent: #ff854d;
+    --accent-hover: #ffa277;
+    --accent-subtle: #35231b;
+    --on-accent: #11151b;
+    --accent-text: #ff854d;
+    --success: #4ccf86;
+    --warning: #f2b04a;
+    --danger: #ff7a6e;
+    --ink: #06080a;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #121211;
-  --surface: #1a1a18;
-  --surface-subtle: #232320;
-  --border: #2e2d2a;
-  --border-strong: #403e3a;
-  --text: #eceae5;
-  --text-muted: #a6a29a;
-  --text-faint: #75716a;
-  --accent: #5fb4c2;
-  --accent-hover: #86c6d1;
-  --accent-subtle: #1c2e31;
-  --on-accent: #121211;
-  --success: #6fbf7a;
-  --warning: #e0a245;
-  --danger: #f07167;
+  --bg: #0f1216;
+  --surface: #171b21;
+  --surface-subtle: #1f242c;
+  --border: #2a313b;
+  --border-strong: #3b4452;
+  --text: #e8ebf0;
+  --text-muted: #a0a9b8;
+  --text-faint: #6b7485;
+  --accent: #ff854d;
+  --accent-hover: #ffa277;
+  --accent-subtle: #35231b;
+  --on-accent: #11151b;
+  --accent-text: #ff854d;
+  --success: #4ccf86;
+  --warning: #f2b04a;
+  --danger: #ff7a6e;
+  --ink: #06080a;
+  color-scheme: dark;
+}
+
+/* Superfície escura nos dois temas: os componentes dentro dela leem os mesmos tokens. */
+.ink-surface {
+  --surface: rgb(255 255 255 / 0.07);
+  --surface-subtle: rgb(255 255 255 / 0.13);
+  --border: rgb(255 255 255 / 0.14);
+  --border-strong: rgb(255 255 255 / 0.28);
+  --text: #ffffff;
+  --text-muted: #aab3c1;
+  --text-faint: #6b7485;
+  --accent: #ff854d;
+  --accent-hover: #ffa277;
+  --on-accent: #11151b;
+  --accent-text: #ff854d;
+  --success: #4ccf86;
+  --warning: #f2b04a;
+  --danger: #ff7a6e;
+  background: var(--ink);
+  color: var(--text);
   color-scheme: dark;
 }
 
@@ -71,18 +109,46 @@
   --color-text-faint: var(--text-faint);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
   --color-accent-subtle: var(--accent-subtle);
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-ink: var(--ink);
 
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+}
+
+html {
+  /* A barra de filtros e a navegação inferior fixas não podem cobrir o elemento focado. */
+  scroll-padding-block: 7rem 5rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+input,
+select,
+summary,
+label {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+button:active,
+a:active {
+  filter: brightness(0.94);
 }
 
 body {
@@ -91,11 +157,24 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
+  caret-color: var(--accent-text);
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.font-mono {
   font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -104,6 +183,28 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 50;
+  transform: translateY(-200%);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.sheet,
+.sheet * {
+  overscroll-behavior: contain;
 }
 
 .sheet::backdrop {

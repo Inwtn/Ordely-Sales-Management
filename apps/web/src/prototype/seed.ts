@@ -116,7 +116,8 @@ function buildOrders(products: Product[], customers: Customer[]): Order[] {
         };
       }),
       discountMinor: index % 9 === 4 ? 2000n : 0n,
-      expectedDate: index % 4 === 0 ? '2026-12-12' : null,
+      // Um pedido com previsão vencida alimenta a lista de atenção do painel.
+      expectedDate: index === 1 ? '2026-11-24' : index % 4 === 0 ? '2026-12-12' : null,
       notes: '',
       payments: [],
       history: [{ at: confirmedAt, text: 'Pedido confirmado' }],

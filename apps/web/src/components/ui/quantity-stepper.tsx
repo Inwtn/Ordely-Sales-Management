@@ -33,6 +33,8 @@ export function QuantityStepper({
       <input
         aria-label={label}
         inputMode="numeric"
+        autoComplete="off"
+        name={label}
         className="h-11 w-14 border-y border-border bg-surface text-center text-[16px] md:h-8 md:w-12 md:text-[14px]"
         value={value}
         onFocus={(event) => event.target.select()}

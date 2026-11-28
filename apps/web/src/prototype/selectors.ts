@@ -181,3 +181,73 @@ export function purchaseRows(state: PrototypeState): PurchaseRow[] {
     ];
   });
 }
+
+export interface Dashboard {
+  overdue: OrderView[];
+  ready: OrderView[];
+  deliveredOwing: OrderView[];
+  unavailable: PurchaseRow[];
+  salesMinor: bigint;
+  receivedMinor: bigint;
+  receivableMinor: bigint;
+  realizedProfitMinor: bigint;
+  awaitingPurchase: number;
+}
+
+/** Custo realizado: unidades alocadas ao custo da compra de origem, arredondado por alocação. */
+export function realizedCostMinor(state: PrototypeState, view: OrderView): bigint {
+  const itemIds = new Set(view.items.map((item) => item.id));
+  return state.allocations
+    .filter((allocation) => itemIds.has(allocation.itemId))
+    .reduce((total, allocation) => {
+      const purchase = state.purchases.find((p) => p.id === allocation.purchaseId);
+      if (!purchase) return total;
+      const cost = convert(
+        money(purchase.unitCostMinor * BigInt(allocation.quantity), purchase.currency),
+        BASE_CURRENCY,
+        parseExchangeRate(purchase.exchangeRate),
+      );
+      return total + cost.amountMinor;
+    }, 0n);
+}
+
+/** Indicadores de PRODUCT.md §8, com o mês de `now` como período. */
+export function dashboard(state: PrototypeState, now: Date): Dashboard {
+  const month = (date: Date) => date.toISOString().slice(0, 7);
+  const today = now.toISOString().slice(0, 10);
+  const views = state.orders
+    .filter((order) => order.lifecycle === 'confirmed')
+    .map((order) => orderView(state, order));
+  const total = (values: bigint[]) => values.reduce((sumMinor, value) => sumMinor + value, 0n);
+  const delivered = views.filter((view) => view.fulfillment === 'delivered');
+
+  return {
+    overdue: views.filter(
+      (view) =>
+        view.fulfillment !== 'delivered' &&
+        view.order.expectedDate !== null &&
+        view.order.expectedDate < today,
+    ),
+    ready: views.filter((view) => view.fulfillment === 'ready_for_delivery'),
+    deliveredOwing: delivered.filter((view) => view.balanceMinor > 0n),
+    unavailable: purchaseRows(state).filter(
+      (row) => row.state === 'unavailable' && row.missing > 0,
+    ),
+    salesMinor: total(
+      views
+        .filter((view) => month(view.order.confirmedAt) === month(now))
+        .map((view) => view.totalMinor),
+    ),
+    receivedMinor: total(
+      state.orders
+        .flatMap((order) => order.payments)
+        .filter((payment) => month(payment.paidAt) === month(now))
+        .map((payment) => payment.amountMinor),
+    ),
+    receivableMinor: total(views.map((view) => view.balanceMinor)),
+    realizedProfitMinor: total(
+      delivered.map((view) => view.totalMinor - realizedCostMinor(state, view)),
+    ),
+    awaitingPurchase: views.filter((view) => view.fulfillment === 'awaiting_purchase').length,
+  };
+}

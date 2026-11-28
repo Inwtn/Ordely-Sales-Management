@@ -55,7 +55,14 @@ function PurchaseForm({ row, onClose }: { row: PurchaseRow; onClose: () => void 
       : null;
   const unavailable = state.unavailableProductIds.includes(row.product.id);
 
+  const problem = !validRate
+    ? 'Informe a taxa de conversão.'
+    : unitCost === 0n
+      ? 'Informe o custo unitário para registrar.'
+      : null;
+
   function submit() {
+    const purchaseId = `purchase-${state.nextId}`;
     dispatch({
       type: 'registerPurchase',
       productId: row.product.id,
@@ -67,6 +74,10 @@ function PurchaseForm({ row, onClose }: { row: PurchaseRow; onClose: () => void 
     });
     notify(
       `Compra registrada: ${quantity} × ${row.product.name}.${excess > 0 ? ` ${excess} em sobra.` : ''}`,
+      {
+        label: 'Desfazer',
+        run: () => dispatch({ type: 'undoPurchase', purchaseId, at: PROTOTYPE_NOW }),
+      },
     );
     onClose();
   }
@@ -77,9 +88,14 @@ function PurchaseForm({ row, onClose }: { row: PurchaseRow; onClose: () => void 
       title={row.product.name}
       onClose={onClose}
       footer={
-        <Button variant="primary" disabled={!validRate || unitCost === 0n} onClick={submit}>
-          Registrar compra
-        </Button>
+        <div className="flex flex-col gap-2">
+          <p aria-live="polite" className="text-xs text-danger empty:hidden">
+            {problem}
+          </p>
+          <Button variant="primary" disabled={problem !== null} onClick={submit}>
+            Registrar compra
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-4">
@@ -132,6 +148,8 @@ function PurchaseForm({ row, onClose }: { row: PurchaseRow; onClose: () => void 
             }
           >
             <Input
+              name="taxa"
+              autoComplete="off"
               inputMode="decimal"
               value={rateText}
               aria-invalid={!validRate}
@@ -159,7 +177,7 @@ function PurchaseForm({ row, onClose }: { row: PurchaseRow; onClose: () => void 
                   <span className="shrink-0 text-right">
                     {link.allocated}/{link.quantity}
                     {receives > 0 ? (
-                      <span className="block text-xs font-medium text-accent">
+                      <span className="block text-xs font-medium text-accent-text">
                         +{receives} agora
                       </span>
                     ) : null}

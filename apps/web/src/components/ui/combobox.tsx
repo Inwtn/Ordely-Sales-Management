@@ -79,6 +79,8 @@ export function Combobox({
         aria-controls={listId}
         aria-activedescendant={open && count > 0 ? `${listId}-${highlighted}` : undefined}
         autoComplete="off"
+        name={label}
+        spellCheck={false}
         className={controlClass}
         placeholder={placeholder}
         value={query}
@@ -119,7 +121,7 @@ export function Combobox({
               id={`${listId}-${matches.length}`}
               role="option"
               aria-selected={highlighted === matches.length}
-              className={`${optionClass(matches.length)} font-medium text-accent`}
+              className={`${optionClass(matches.length)} font-medium text-accent-text`}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => choose(matches.length)}
             >

@@ -1,5 +1,6 @@
 export const messages = {
   brand: 'Ordely',
+  tagline: 'Gestão de vendas e pedidos orientada à demanda.',
   nav: {
     dashboard: 'Painel',
     orders: 'Pedidos',

@@ -1,17 +1,19 @@
 'use client';
 
 import { money } from '@ordely/domain';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { EmptyState } from '@/components/page-header';
+import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Field, controlClass } from '@/components/ui/field';
-import { Fraction } from '@/components/ui/fraction';
 import { MoneyInput } from '@/components/ui/money-input';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Sheet } from '@/components/ui/sheet';
 import { FinancialIndicator, FulfillmentIndicator } from '@/components/ui/status-indicator';
+import { Tile } from '@/components/ui/tile';
+import { Units } from '@/components/ui/units';
 import { formatDate, formatMoney, formatShortDate } from '@/lib/format';
 import { type PaymentMethod, paymentMethodLabels } from '@/prototype/model';
 import { PROTOTYPE_NOW } from '@/prototype/seed';
@@ -32,7 +34,7 @@ export default function OrderPrototypePage() {
     return (
       <EmptyState>
         Pedido não encontrado. Os dados do protótipo são restaurados ao recarregar.{' '}
-        <Link href="/prototipo/pedidos" className="text-accent">
+        <Link href="/prototipo/pedidos" className="text-accent-text">
           Ver pedidos
         </Link>
       </EmptyState>
@@ -49,150 +51,143 @@ export default function OrderPrototypePage() {
 
   return (
     <>
-      <nav className="mb-2 text-xs text-text-muted">
-        <Link href="/prototipo/pedidos" className="inline-block py-1 hover:text-accent">
-          Pedidos
-        </Link>{' '}
-        / <span className="font-mono">#{order.number}</span>
-      </nav>
-      <header className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold leading-7">{view.customerName}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Summary
+        title={view.customerName}
+        aside={
+          <Link href="/prototipo/pedidos" className="inline-flex h-7 items-center gap-1 font-mono">
+            <ArrowLeft size={14} aria-hidden /> #{order.number}
+          </Link>
+        }
+        figure={brl(confirmed ? view.balanceMinor : 0n)}
+        caption="a receber"
+        stats={[
+          { label: 'Total', value: brl(view.totalMinor) },
+          { label: 'Pago', value: brl(view.paidMinor) },
+          {
+            label: 'Previsão',
+            value: order.expectedDate
+              ? formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))
+              : '—',
+          },
+        ]}
+      >
+        <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3 md:flex-row md:items-center md:justify-between">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <FulfillmentIndicator status={view.fulfillment} />
             <FinancialIndicator status={view.financial} />
-            {order.expectedDate ? (
-              <span className="text-xs text-text-muted">
-                Previsão {formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}
-              </span>
-            ) : null}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {deliverable ? (
+              <Button
+                variant={primary === 'delivery' ? 'primary' : 'secondary'}
+                onClick={() => setPanel('delivery')}
+              >
+                Confirmar entrega
+              </Button>
+            ) : null}
+            {owes ? (
+              <Button
+                variant={primary === 'payment' ? 'primary' : 'secondary'}
+                onClick={() => setPanel('payment')}
+              >
+                Registrar pagamento
+              </Button>
+            ) : null}
+            <Button onClick={() => setPanel('share')}>Enviar resumo</Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {deliverable ? (
-            <Button
-              variant={primary === 'delivery' ? 'primary' : 'secondary'}
-              onClick={() => setPanel('delivery')}
-            >
-              Confirmar entrega
-            </Button>
-          ) : null}
-          {owes ? (
-            <Button
-              variant={primary === 'payment' ? 'primary' : 'secondary'}
-              onClick={() => setPanel('payment')}
-            >
-              Registrar pagamento
-            </Button>
-          ) : null}
-          <Button onClick={() => setPanel('share')}>Enviar resumo</Button>
-        </div>
-      </header>
+      </Summary>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section
-            aria-label="Itens"
-            className="overflow-clip rounded-md border border-border bg-surface"
-          >
-            <table className="w-full border-collapse text-[13px]">
-              <thead className="text-xs text-text-muted">
-                <tr className="*:border-b *:border-border *:px-3 *:py-2 *:font-medium">
-                  <th className="text-left">Produto</th>
-                  <th className="hidden w-28 text-right sm:table-cell">Preço</th>
-                  <th className="w-20 text-right">Alocado</th>
-                  <th className="w-20 text-right">Entregue</th>
-                  <th className="hidden w-28 text-right sm:table-cell">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="h-14 border-b border-border *:px-3 last:border-0 md:h-10"
-                  >
-                    <td>
-                      {item.productName}
-                      <span className="block text-xs text-text-muted sm:hidden">
+      <div className="grid items-start gap-x-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <section aria-label="Itens">
+            <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Itens</h2>
+            <ul className="-mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
+              {view.items.map((item) => {
+                const missing = item.quantity - item.allocatedQuantity;
+                return (
+                  <li key={item.id} className="flex min-h-14 items-center gap-3 px-4 py-2 md:px-3">
+                    <Tile
+                      state={missing === 0 ? 'done' : 'pending'}
+                      count={missing}
+                      label={missing === 0 ? 'Comprado' : `Faltam ${missing}`}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[13px]">
+                        {item.productName}
+                      </span>
+                      <span className="block font-mono text-xs text-text-muted">
                         {item.quantity} × {brl(item.unitPriceMinor)}
                       </span>
-                    </td>
-                    <td className="hidden text-right sm:table-cell">{brl(item.unitPriceMinor)}</td>
-                    <td className="text-right">
-                      <Fraction
-                        bar
-                        label="Alocado"
-                        value={item.allocatedQuantity}
+                    </span>
+                    <span className="flex flex-col items-end gap-1 xl:flex-row xl:items-center xl:gap-6">
+                      <Units
+                        label="Unidades compradas"
+                        filled={item.allocatedQuantity}
                         total={item.quantity}
                       />
-                    </td>
-                    <td className="text-right">
-                      <Fraction
-                        label="Entregue"
-                        value={item.deliveredQuantity}
-                        total={item.quantity}
-                      />
-                    </td>
-                    <td className="hidden text-right sm:table-cell">{brl(item.subtotalMinor)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <span className="text-xs text-text-muted xl:w-28 xl:text-right">
+                        entregue{' '}
+                        <span className="font-mono text-text">
+                          {item.deliveredQuantity}/{item.quantity}
+                        </span>
+                      </span>
+                      <span className="hidden w-28 text-right font-mono text-xs xl:block">
+                        {brl(item.subtotalMinor)}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
 
           {order.notes ? (
-            <section>
-              <h2 className="mb-1 text-xs font-medium text-text-muted">Observações</h2>
+            <section className="md:px-1">
+              <h2 className="mb-1 text-xs font-bold text-text-muted">Observações</h2>
               <p className="whitespace-pre-wrap">{order.notes}</p>
             </section>
           ) : null}
         </div>
 
         <section
-          aria-label="Financeiro"
-          className="rounded-md border border-border bg-surface p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          aria-label="Pagamentos"
+          className="mt-3 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
         >
-          <p className="text-xs text-text-muted">Saldo a receber</p>
-          <p className="mb-3 text-[28px] font-medium leading-8">
-            {brl(confirmed ? view.balanceMinor : 0n)}
-          </p>
-          <dl className="space-y-1 border-t border-border pt-3 text-[13px]">
+          <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Pagamentos</h2>
+          <div className="-mx-4 border-y border-border bg-surface px-4 md:mx-0 md:rounded-md md:border md:px-3">
             {order.discountMinor > 0n ? (
-              <>
+              <dl className="space-y-1 border-b border-border py-2 text-[13px]">
                 <Line label="Subtotal" value={brl(view.subtotalMinor)} />
                 <Line label="Desconto" value={`− ${brl(order.discountMinor)}`} />
-              </>
+              </dl>
             ) : null}
-            <Line label="Total" value={brl(view.totalMinor)} />
-            <Line label="Pago" value={brl(view.paidMinor)} />
-          </dl>
-          {order.payments.length > 0 ? (
-            <ul className="mt-3 divide-y divide-border border-t border-border text-[13px]">
-              {order.payments.map((payment) => (
-                <li key={payment.id} className="flex justify-between gap-3 py-2">
-                  <span>
-                    {payment.advance ? 'Adiantamento' : 'Pagamento'}
-                    <span className="block text-xs text-text-muted">
-                      {paymentMethodLabels[payment.method]} ·{' '}
-                      {formatDate(payment.paidAt, PROTOTYPE_NOW)}
+            {order.payments.length > 0 ? (
+              <ul className="divide-y divide-border text-[13px]">
+                {order.payments.map((payment) => (
+                  <li key={payment.id} className="flex justify-between gap-3 py-2">
+                    <span>
+                      {payment.advance ? 'Adiantamento' : 'Pagamento'}
+                      <span className="block text-xs text-text-muted">
+                        {paymentMethodLabels[payment.method]} ·{' '}
+                        {formatDate(payment.paidAt, PROTOTYPE_NOW)}
+                      </span>
                     </span>
-                  </span>
-                  <span>{brl(payment.amountMinor)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 border-t border-border pt-3 text-[13px] text-text-muted">
-              Nenhum pagamento registrado.
-            </p>
-          )}
+                    <span className="font-mono text-xs">{brl(payment.amountMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-3 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
+            )}
+          </div>
         </section>
 
-        <section className="min-w-0 lg:col-start-1">
-          <h2 className="mb-2 text-lg font-semibold">Histórico</h2>
-          <ol className="border-l border-border">
+        <section className="mt-3 min-w-0 lg:col-start-1 md:px-1">
+          <h2 className="mb-1 text-xs font-bold text-text-muted">Histórico</h2>
+          <ol>
             {[...order.history].reverse().map((entry, index) => (
-              <li key={index} className="flex gap-3 py-1 pl-3 text-[13px]">
+              <li key={index} className="flex gap-3 border-b border-border py-2 text-[13px]">
                 <span className="w-20 shrink-0 text-text-muted">
                   {formatDate(entry.at, PROTOTYPE_NOW)}
                 </span>

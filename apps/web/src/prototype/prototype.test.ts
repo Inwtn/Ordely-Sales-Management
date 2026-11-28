@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { PrototypeState } from './model';
 import { reducer } from './reducer';
 import { PROTOTYPE_NOW, buildSeed } from './seed';
-import { allocatedQuantity, leftoverQuantity, orderView, purchaseRows } from './selectors';
+import {
+  allocatedQuantity,
+  dashboard,
+  leftoverQuantity,
+  orderView,
+  purchaseRows,
+} from './selectors';
 
 function expectInvariants(state: PrototypeState) {
   for (const item of state.orders.flatMap((order) => order.items)) {
@@ -80,5 +86,58 @@ describe('creating an order with leftovers', () => {
     const used = create(true);
     expect(allocatedQuantity(used, 'order-new-item-0')).toBe(1);
     expectInvariants(used);
+  });
+});
+
+describe('undoing a purchase', () => {
+  const buy = reducer(buildSeed(), {
+    type: 'registerPurchase',
+    productId: 'product-0',
+    quantity: 5,
+    unitCostMinor: 2900n,
+    currency: 'USD',
+    exchangeRate: '5.42',
+    at: PROTOTYPE_NOW,
+  });
+  const purchaseId = buy.purchases.at(-1)!.id;
+  const undo = (state: PrototypeState) =>
+    reducer(state, { type: 'undoPurchase', purchaseId, at: PROTOTYPE_NOW });
+
+  it('returns the demand to pending', () => {
+    const undone = undo(buy);
+    const row = purchaseRows(undone).find((r) => r.product.id === 'product-0')!;
+    expect(row.missing).toBe(6);
+    expect(undone.purchases.some((p) => p.id === purchaseId)).toBe(false);
+    expectInvariants(undone);
+  });
+
+  it('is refused once units were delivered', () => {
+    const order = buy.orders.find((o) => o.number === 101)!;
+    const delivered = reducer(buy, {
+      type: 'confirmDelivery',
+      orderId: order.id,
+      quantities: { [order.items[0]!.id]: 2 },
+      at: PROTOTYPE_NOW,
+    });
+    expect(undo(delivered)).toBe(delivered);
+  });
+});
+
+describe('dashboard', () => {
+  const seed = buildSeed();
+  const result = dashboard(seed, PROTOTYPE_NOW);
+
+  it('sums the open balances', () => {
+    const expected = seed.orders.reduce(
+      (total, order) => total + orderView(seed, order).balanceMinor,
+      0n,
+    );
+    expect(result.receivableMinor).toBe(expected);
+  });
+
+  it('has something in the attention list', () => {
+    expect(result.overdue.length).toBeGreaterThan(0);
+    expect(result.ready.length).toBeGreaterThan(0);
+    expect(result.unavailable.length).toBeGreaterThan(0);
   });
 });

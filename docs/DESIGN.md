@@ -1,180 +1,161 @@
 # Ordely — Direção visual e design system
 
-> **Status: proposta para aprovação.** Paleta, tipografia e tokens abaixo são a recomendação inicial. Eles só viram definitivos depois do protótipo de validação (§10) e da decisão sobre o nome (PRODUCT D1). Logotipo e slogan não são definidos aqui.
+> **Status: direção "Operacional" escolhida em 28/11/2026**, entre três opções aplicadas à lista de compras (as outras duas estão no histórico do git, commit `4050e2a`). Em seguida recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
+
+---
+
+## 0. Marca
+
+Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/public/`.
+
+- **Frase:** "Gestão de vendas e pedidos orientada à demanda."
+- **Símbolo:** duas formas sobrepostas, branca e laranja. No app, componente `BrandMark`.
+- **Logotipo:** símbolo + "Ordely" em Inter 750, espaçamento −0,044 em.
+- **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, gerados do ícone de 512 px. Imagem de compartilhamento 1200 × 630.
+
+**[ABERTO] Versão para fundo claro.** Nos arquivos recebidos, a metade superior do símbolo é branca também no logotipo de texto escuro, e some sobre branco; sobre laranja, some a metade laranja. **Recomendação:** criar uma versão em que a forma branca vira carvão `#11151B` para fundos claros. Até lá, o app só usa o símbolo sobre fundo escuro.
+
+**[ABERTO] Logotipo em curvas.** Os SVGs usam texto vivo e dependem de a fonte Inter estar instalada. **Recomendação:** exportar o logotipo com o texto convertido em curvas.
 
 ---
 
 ## 1. Direção
 
-### Conceito: "livro-caixa bem feito"
+### Operacional: uma ferramenta para conferir
 
-A Ordely substitui o caderno, a planilha e a conversa do WhatsApp. A interface deve passar o que um bom livro-caixa passa: **números alinhados, nada fora do lugar, tudo rastreável**. É precisa sem ser fria, densa sem ser confusa.
+Quem usa a Ordely está conferindo: o que falta comprar, para quem, quanto custa. A interface é densa, de alto contraste e usa a cor como código.
 
-O que isso significa na prática:
-- **Os números são o conteúdo principal.** Quantidades e valores usam algarismos tabulares, alinhados à direita, com hierarquia clara entre o que é estimado e o que é realizado.
-- **Estrutura por linhas e espaçamento, não por caixas.** Linhas finas e alinhamento organizam a tela. Cards só onde o conteúdo é de fato um objeto independente.
-- **Cor como sinal, não como decoração.** A interface é quase toda neutra. A cor aparece para status, ações primárias e alertas. Se tudo é colorido, nada se destaca.
-- **Ritmo de ferramenta de trabalho.** Telas que se usam dezenas de vezes por dia: rápidas, previsíveis, com atalhos.
+- **Cada tela abre com o número que importa agora**, num cabeçalho escuro: unidades que faltam, saldo a receber, pedidos prontos. Até três valores de apoio ao lado.
+- **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora das listas, laranja é a ação primária.
+- **Uma barra por unidade.** A assinatura visual da Ordely: cada unidade pedida é uma barra, preenchida quando atendida. Aparece na lista de compras, nos pedidos e no detalhe do pedido.
+- **Linhas, não cartões.** Listas contínuas agrupadas, com a linha inteira clicável.
 
-### O que as referências ensinam (sem copiar)
+### Referências de aprendizado (sem copiar)
 
-| Referência | O que aproveitar |
-|---|---|
-| Linear | Hierarquia tipográfica com poucos tamanhos; navegação lateral discreta; menu de comandos |
-| Stripe | Números como protagonistas; distinção visual entre estados de valor |
-| Shopify Admin | Detalhe do pedido como centro operacional, com ações no contexto |
-| Attio | Densidade informacional em listas sem poluição |
-| Mercury | Apresentação de saldo e movimentações com calma e confiança |
-| Vercel | Consistência de tokens e contenção de cor |
+Linear (hierarquia e navegação), Stripe (números como protagonistas), Shopify Admin (pedido como centro operacional), Attio (densidade), Mercury (apresentação de saldo), Vercel (consistência de tokens).
 
 ### Proibido
 
-Gradientes decorativos · glassmorphism · emojis na interface · sombras em superfícies estáticas · raios grandes (> 8 px) · ilustrações em estados vazios · ícones sem função · animações de entrada em listas · cards de métricas gigantes com ícones coloridos · cor roxa ou azul genérica de "app de IA" como acento.
+Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · raios maiores que 8 px · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens.
 
 ---
 
 ## 2. Cor
 
-Neutros levemente quentes (papel, não tela fria) e **um acento: petróleo**, um azul-esverdeado escuro. A escolha é deliberada:
-- não é o azul genérico de SaaS nem o roxo de produto de IA;
-- não compete com o verde de "pago/entregue" nem com o âmbar de "pendente";
-- transmite estabilidade, o que importa num produto que lida com dinheiro.
+Definidos em `apps/web/src/app/globals.css`.
 
-### Tokens — tema claro
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--bg` | `#F0F1F3` | `#0F1216` | Fundo da aplicação (superfície da marca) |
+| `--surface` | `#FFFFFF` | `#171B21` | Listas, painéis, campos |
+| `--surface-subtle` | `#F7F8F9` | `#1F242C` | Hover, quadros neutros |
+| `--border` | `#DDE1E7` | `#2A313B` | Divisórias |
+| `--border-strong` | `#C2C8D2` | `#3B4452` | Campos, barra de unidade vazia |
+| `--text` | `#11151B` | `#E8EBF0` | Texto principal (carvão da marca) |
+| `--text-muted` | `#5E687C` | `#A0A9B8` | Rótulos e metadados |
+| `--text-faint` | `#8A93A1` | `#6B7485` | **Só elementos não textuais** |
+| `--accent` | `#FF854D` | `#FF854D` | Preenchimento: falta comprar, ação primária |
+| `--on-accent` | `#11151B` | `#11151B` | Texto sobre o laranja |
+| `--accent-text` | `#A94008` | `#FF854D` | Texto, link, ícone e foco em laranja |
+| `--success` | `#12713C` | `#4CCF86` | Comprado, entregue, pago |
+| `--warning` | `#8A5300` | `#F2B04A` | Parcial, aguardando |
+| `--danger` | `#B42318` | `#FF7A6E` | Erro, indisponível, ação destrutiva |
+| `--ink` | `#11151B` | `#06080A` | Navegação e cabeçalhos |
 
-| Token | Hex | Uso |
-|---|---|---|
-| `--bg` | `#FAFAF8` | Fundo da aplicação |
-| `--surface` | `#FFFFFF` | Tabelas, painéis, formulários |
-| `--surface-subtle` | `#F3F2EF` | Linha selecionada, cabeçalho de grupo, área de totais |
-| `--border` | `#E5E3DE` | Divisórias, bordas de input |
-| `--border-strong` | `#CFCCC5` | Input em hover, separadores de seção |
-| `--text` | `#1B1A17` | Texto principal |
-| `--text-muted` | `#66635C` | Rótulos, metadados |
-| `--text-faint` | `#97938B` | **Só elementos não textuais** (ícones decorativos, ponto de status neutro) |
-| `--accent` | `#0F5A66` | Ação primária, link, foco, item de navegação ativo |
-| `--accent-hover` | `#0B4952` | |
-| `--accent-subtle` | `#E4EFF0` | Fundo de seleção, destaque suave |
-| `--on-accent` | `#FFFFFF` (escuro: `#121211`) | Texto sobre `--accent` e `--danger` |
-| `--success` | `#2E7D3A` | Pago, entregue, comprado |
-| `--warning` | `#945600` | Aguardando, parcial, previsão vencida |
-| `--danger` | `#B3261E` | Erro, ação destrutiva, indisponível |
-| `--focus-ring` | `#0F5A66` a 40% | Anel de foco, 2 px |
+**Dois ajustes à paleta da marca, por contraste:**
+- o laranja `#FF854D` com texto branco, ou como texto sobre claro, fica entre 2,1:1 e 2,4:1. Por isso o texto sobre laranja é carvão (7,6:1) e o texto laranja sobre claro usa `#A94008`;
+- o cinza `#667085` fica em 4,4:1 sobre a superfície `#F0F1F3`. O app usa `#5E687C` (4,96:1).
 
-### Tokens — tema escuro
+**Superfície escura (`.ink-surface`).** Navegação, cabeçalhos, totais e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
 
-| Token | Hex |
-|---|---|
-| `--bg` | `#121211` |
-| `--surface` | `#1A1A18` |
-| `--surface-subtle` | `#232320` |
-| `--border` | `#2E2D2A` |
-| `--border-strong` | `#403E3A` |
-| `--text` | `#ECEAE5` |
-| `--text-muted` | `#A6A29A` |
-| `--text-faint` | `#75716A` |
-| `--accent` | `#5FB4C2` |
-| `--success` | `#6FBF7A` |
-| `--warning` | `#E0A245` |
-| `--danger` | `#F07167` |
-
-Contraste (medido no protótipo): texto precisa atingir WCAG AA (4,5:1).
-- `--text`, `--text-muted`, `--accent` e `--danger` passam em todos os fundos, nos dois temas.
-- `--success` e `--warning` passam sobre `--bg`, `--surface` e `--surface-subtle`. Não usar como cor de texto sobre `--accent-subtle`.
-- `--text-faint` fica entre 2,6:1 e 3,9:1 e **não pode ser usado em texto**, nem em placeholder.
-
-O tema escuro entra junto com o claro, porque os tokens nascem duplos, mas segue a preferência do sistema por padrão.
+Contraste verificado no navegador: todo texto visível das telas do protótipo atinge WCAG AA (4,5:1) nos temas claro e escuro. O tema segue o sistema, com opção de forçar claro ou escuro.
 
 ---
 
 ## 3. Tipografia
 
-**[ABERTO · recomendação] Família: IBM Plex Sans**, com IBM Plex Mono para códigos.
+- **Inter** para a interface e a marca (tipografia do catálogo).
+- **JetBrains Mono** para números, valores, SKU e contagens, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
 
-| Opção | Por quê | Contra |
+Servidas pelo próprio app (`next/font`).
+
+| Uso | Tamanho | Peso |
 |---|---|---|
-| **IBM Plex Sans** (recomendada) | Personalidade sóbria e técnica, distante do visual genérico; algarismos tabulares ótimos; acentuação completa em pt e es; licença OFL | Um pouco mais larga, o que pede atenção em tabelas no mobile |
-| Geist | Excelente em interfaces densas | Muito associada à Vercel |
-| Inter | Legibilidade comprovada | A escolha padrão de quase todo SaaS e de interfaces geradas por IA, o que vai contra a meta de identidade própria |
-
-Fonte servida pelo próprio app (`next/font`), sem requisição a terceiros.
-
-### Escala
-
-Poucos tamanhos, hierarquia por peso e cor.
-
-| Token | Tamanho / altura | Peso | Uso |
-|---|---|---|---|
-| `text-xs` | 12 / 16 | 500 | Rótulos de coluna, metadados, badges |
-| `text-sm` | 13 / 20 | 400 | Corpo de tabela no desktop, texto auxiliar |
-| `text-base` | 14 / 20 | 400 | Corpo padrão no desktop |
-| `text-md` | 16 / 24 | 400 | Corpo no mobile, **todo input** (evita o zoom do iOS) |
-| `text-lg` | 18 / 26 | 600 | Título de seção |
-| `text-xl` | 22 / 28 | 600 | Título de página |
-| `text-num-lg` | 28 / 32 | 500 | Valor-chave (saldo do pedido, total da lista) |
-
-- **Algarismos tabulares** (`font-variant-numeric: tabular-nums`) em tudo que é número.
-- Pesos usados: 400, 500 e 600. Sem 700 ou mais.
-- Número de pedido e SKU em Plex Mono 13 px.
+| Número do cabeçalho | 34 px no celular, 52 px no desktop (mono) | 600 |
+| Título da tela | 16 / 20 px | 700 |
+| Nome em linha de lista | 15 px no celular, 13 px no desktop | 600 |
+| Metadados | 12 px | 400 |
+| Título de grupo | 12 px | 700 |
+| Campos | 16 px no celular (evita zoom do iOS) | 400 |
 
 ---
 
 ## 4. Espaço, forma e elevação
 
-- **Base de 4 px.** Escala: 4, 8, 12, 16, 20, 24, 32, 48. Nada fora dela.
-- **Densidade:** desktop compacto (linha de tabela de 40 px); mobile confortável (linha de lista de 56 px, alvo de toque mínimo de 44 px).
-- **Raios:** 4 px em inputs, botões e badges; 6 px em popovers e menus; 8 px em dialogs e sheets. Círculo só em avatar.
-- **Bordas:** 1 px `--border`. A separação entre seções usa espaço antes de usar borda.
-- **Elevação:** superfícies estáticas não têm sombra. Só elementos sobrepostos (popover, menu, dialog, sheet, toast) têm uma única sombra: `0 4px 16px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06)`.
-- **Layout:** largura máxima de conteúdo de 1280 px; formulários com no máximo 640 px.
+- Base de 4 px.
+- Linha de lista com no mínimo 56 px; alvo de toque mínimo de 44 px no celular.
+- Raios de 4 px (campos, botões, quadros) e 6 px (listas e cabeçalhos).
+- Sem sombra em superfícies estáticas. Só folhas, menus e avisos.
+- Conteúdo com no máximo 1280 px. No celular, listas e cabeçalhos vão de borda a borda.
+- Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (medido: 362 px).
 
 ---
 
 ## 5. Iconografia
 
-- **Lucide** (padrão do shadcn), traço 1,5, tamanhos 16 px (tabela e inline) e 20 px (navegação).
-- Ícone acompanha texto, exceto em ações universais: buscar, fechar, mais opções, voltar.
-- Um ícone por conceito, mapeado num único arquivo (`icons.ts`). Pedido é sempre o mesmo ícone em todo lugar.
-- Status não usa ícone: usa ponto de cor + texto (§6).
+Lucide, 16 px em linhas e botões, 20 px na navegação móvel. Ícone acompanha texto, exceto em ações universais. Cada quadro e barra com significado tem rótulo acessível.
 
 ---
 
-## 6. Status
+## 6. Códigos visuais
 
-Status aparece como **ponto de 6 px + rótulo**, não como pílula preenchida. Em listas longas, pílulas coloridas viram ruído.
+### Quadro da linha
 
-| Operacional | Cor do ponto | | Financeiro | Cor do ponto |
-|---|---|---|---|---|
-| Rascunho | `--text-faint` (contorno) | | Pendente | `--text-faint` |
-| Aguardando compra | `--warning` | | Parcialmente pago | `--warning` |
-| Parcialmente atendido | `--warning` (meio preenchido) | | Pago | `--success` |
-| Pronto para entrega | `--accent` | | Estornado | `--text-faint` |
-| Entregue | `--success` | | | |
-| Cancelado | `--text-faint` + texto riscado no número | | | |
+| Quadro | Significado |
+|---|---|
+| Laranja com número | Unidades que faltam comprar |
+| Neutro com ✓ verde (ícone) | Tudo comprado |
+| Neutro com ✕ vermelho (ícone) | Indisponível |
+| Tracejado | Rascunho |
 
-**Estimado × realizado:** o valor estimado aparece em `--text-muted` com o prefixo "≈". O realizado, em `--text`. Nunca em itálico.
+### Status
 
-**Progresso de quantidade:** frações no formato "3/5", com barra fina de 2 px opcional abaixo, sem porcentagem.
+Ponto de 6 px + rótulo.
+
+| Operacional | Ponto | Financeiro | Ponto |
+|---|---|---|---|
+| Rascunho | contorno cinza | Pendente | cinza |
+| Aguardando compra | âmbar | Parcialmente pago | âmbar |
+| Parcialmente atendido | âmbar pela metade | Pago | verde |
+| Pronto para entrega | contorno verde | Estornado | cinza |
+| Entregue | verde | | |
+| Cancelado | cinza | | |
+
+**Estimado × realizado:** o estimado aparece em `--text-muted` com o prefixo "≈".
+
+**Unidades:** acima de 12, as barras viram fração ("7/20").
 
 ---
 
 ## 7. Componentes fundamentais
 
-Base shadcn/ui, adaptada aos tokens. Componentes novos só quando um padrão se repete três vezes.
+Seguem os tokens acima. Componentes novos só quando um padrão se repete três vezes.
 
 | Componente | Notas |
 |---|---|
-| **Button** | `primary` (acento), `secondary` (borda), `ghost`, `destructive`. Alturas: 32 px no desktop, 44 px no mobile. Um único `primary` por tela ou contexto. |
+| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive`. Alturas: 32 px no desktop, 44 px no mobile. Um único `primary` por tela ou contexto, além do "Novo pedido" fixo na navegação. |
 | **Input / Textarea / Select** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Sem placeholder no lugar de rótulo. |
 | **Combobox com criação** | Cliente e produto: busca enquanto digita; a última opção é sempre "Criar '{texto}'". Peça central da criação rápida de pedidos. |
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
 | **DataTable** | §8. |
+| **Summary** | Cabeçalho escuro da tela: título, número principal, até três apoios. |
+| **Tile** | Quadro à esquerda da linha (§6). |
+| **Units** | Uma barra por unidade (§6). |
 | **StatusIndicator** | Ponto + rótulo (§6). |
-| **Fraction** | "3/5" com barra opcional. |
 | **Sheet** | Bottom sheet no mobile, painel lateral no desktop. Usado para ações rápidas: registrar compra, registrar pagamento, confirmar entrega. |
 | **Dialog** | Só para confirmações destrutivas e decisões obrigatórias (ex.: estornar ou manter ao cancelar). |
-| **Toast** (Sonner) | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. |
+| **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. |
 | **EmptyState** | Uma frase sobre o que aparece ali e uma ação primária. Sem ilustração. |
 | **CommandMenu** | ⌘K no desktop: buscar cliente ou pedido, "novo pedido", navegar. |
 
@@ -183,7 +164,7 @@ Base shadcn/ui, adaptada aos tokens. Componentes novos só quando um padrão se 
 ## 8. Padrões
 
 ### Tabelas e listas
-- Cabeçalho fixo, rótulos em `text-xs` e `--text-muted`, sem caixa alta.
+- Cabeçalho de colunas no desktop em 12 px e `--text-muted`, sem caixa alta.
 - Números alinhados à direita, tabulares. Texto à esquerda.
 - A linha inteira é clicável e abre o detalhe. Ações secundárias no menu "⋯" do fim da linha.
 - **No mobile, tabelas viram listas** de duas linhas (título e valor principal em cima, metadados e status embaixo). Nada de rolagem horizontal em telas principais.
@@ -226,17 +207,17 @@ Base shadcn/ui, adaptada aos tokens. Componentes novos só quando um padrão se 
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop:** barra lateral de 232 px (recolhível) com Painel, Pedidos, Compras, Clientes e Produtos; no rodapé, Configurações e o seletor de organização. Botão "Novo pedido" no topo da barra.
+- **Desktop:** barra lateral escura de 208 px com Painel, Pedidos, Compras, Clientes e Produtos; no rodapé, Configurações e o seletor de organização. Botão "Novo pedido" no topo da barra.
 - **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Clientes, Produtos, Configurações).
 
 ### Lista de compras — a tela mais importante
 Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 
-- **Cabeçalho do ciclo:** nome, progresso ("18 de 32 produtos comprados"), **estimado × gasto** lado a lado em `text-num-lg`, e quantos produtos estão sem estimativa.
-- **Filtros rápidos:** Falta comprar · Parcial · Comprado · Indisponível. Busca por produto ou cliente.
-- **Agrupamento** por categoria, com cabeçalho de grupo em `--surface-subtle`.
-- **Linha do produto:** nome · **quantidade que falta**, em destaque · fração comprado/necessário · custo estimado · custo efetivo · status. Expandir mostra os pedidos vinculados (cliente, nº, quantidade, alocado).
-- **Mobile:** tocar na linha abre o sheet "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida) e confirmar. Uso com uma mão, durante a compra.
+- **Cabeçalho do ciclo:** nome, **unidades que faltam** como número principal (com produtos e clientes), gasto, quanto ainda vai gastar (≈), produtos sem estimativa e a barra de progresso do ciclo.
+- **Filtros rápidos:** Falta comprar · Parcial · Comprado · Indisponível · Todos. Busca por produto, SKU ou cliente.
+- **Agrupamento** por categoria, com título e contagem.
+- **Linha do produto:** quadro com a quantidade que falta · nome · quem espera e quantas unidades · barras de unidades · valor a gastar · valor gasto.
+- **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
 - **Desktop:** edição inline de estimativa e registro de compra, com navegação por teclado.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
@@ -247,9 +228,9 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".
 
 ### Detalhe do pedido
-- Cabeçalho: nº · cliente (link) · status operacional e financeiro · previsão.
-- Itens: produto · preço · quantidade · **alocado** · **entregue** (frações).
-- Bloco financeiro: total, pago e **saldo** em destaque; lista de pagamentos (adiantamentos identificados).
+- Cabeçalho: cliente (link) e nº · **saldo a receber** como número principal · total, pago e previsão · status operacional e financeiro · ações.
+- Itens: quadro · produto · quantidade × preço · barras de unidades compradas · **entregue** (fração) · subtotal.
+- Pagamentos ao lado (abaixo dos itens no celular), com adiantamentos identificados.
 - Ações em contexto: Confirmar entrega · Registrar pagamento · Enviar resumo · ⋯ (editar, cancelar).
 - Histórico: linha do tempo compacta vinda da auditoria.
 
@@ -261,7 +242,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 ### Painel
 - **Lista de atenção primeiro** (PRODUCT §8), cada item com ação direta.
 - Indicadores numa faixa horizontal compacta: número, rótulo e comparação com o período anterior em texto. Sem cards grandes nem ícones.
-- Sem gráficos no MVP. Um gráfico entra quando responder a uma pergunta que os números não respondem.
+- Sem gráficos no MVP (a barra de progresso do ciclo é a única exceção). Um gráfico entra quando responder a uma pergunta que os números não respondem.
 
 ---
 
@@ -274,17 +255,14 @@ Antes da E3, construir um **protótipo navegável** com dados fictícios realist
 
 O resultado ajusta os tokens deste documento, e a partir daí eles viram contrato.
 
-### Estado do protótipo (28/11/2026): aguardando aprovação
+### Estado do protótipo (28/11/2026)
 
-Disponível em `/prototipo` no app web, com dados fictícios em memória e as regras de alocação e status de `packages/domain`.
+Disponível em `/prototipo`, com dados fictícios em memória e as regras de `packages/domain`: painel, pedidos, novo pedido, detalhe do pedido e lista de compras, nos temas claro e escuro.
 
-**O que avaliar**
-- paleta, tipografia e densidade, nos temas claro e escuro;
-- tempo para criar um pedido no celular (o protótipo mostra os segundos ao salvar);
-- leitura da lista de compras com 44 produtos.
+**Falta validar com uso real:** tempo para criar um pedido num celular (o protótipo mostra os segundos ao salvar).
 
-**Diferenças em relação à §9, a decidir após a avaliação**
-- no desktop, o registro de compra abre o painel lateral; a edição inline na tabela não foi feita;
+**Diferenças em relação à §9**
+- no desktop, o registro de compra abre o painel lateral; não há edição inline na tabela;
 - impressão e CSV da lista não estão no protótipo;
 - `Sheet` e `Combobox` foram escritos à mão (com `<dialog>` nativo), não sobre shadcn/ui. Antes da E3, decidir se migram para shadcn/Radix.
 

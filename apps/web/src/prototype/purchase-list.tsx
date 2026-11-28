@@ -1,36 +1,43 @@
 'use client';
 
-import { sum } from '@ordely/domain';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
-import Link from 'next/link';
+import { type Money, convert, money, parseExchangeRate, sum } from '@ordely/domain';
+import { ChevronRight } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Fragment, useState } from 'react';
-import { EmptyState, PageHeader } from '@/components/page-header';
+import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
+import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
-import { Fraction } from '@/components/ui/fraction';
-import { AcquisitionIndicator } from '@/components/ui/status-indicator';
+import { Tile } from '@/components/ui/tile';
+import { Units } from '@/components/ui/units';
 import { formatMoney, normalizeForSearch } from '@/lib/format';
+import { type Filter, filterKeys, filters, isFilter } from './purchase-filters';
 import { PurchaseSheet } from './purchase-sheet';
-import { BASE_CURRENCY, type PurchaseRow, purchaseRows } from './selectors';
+import { BASE_CURRENCY, type PurchaseRow, SUGGESTED_USD_RATE, purchaseRows } from './selectors';
 import { usePrototype } from './store-provider';
 
-export const filters = {
-  all: { label: 'Todos', match: () => true },
-  missing: {
-    label: 'Falta comprar',
-    match: (row: PurchaseRow) => row.missing > 0 && row.state !== 'unavailable',
-  },
-  partial: { label: 'Parcial', match: (row: PurchaseRow) => row.state === 'partially_bought' },
-  bought: { label: 'Comprado', match: (row: PurchaseRow) => row.state === 'bought' },
-  unavailable: { label: 'Indisponível', match: (row: PurchaseRow) => row.state === 'unavailable' },
-} as const;
+const columns =
+  'grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-4 md:px-3 xl:grid-cols-[44px_minmax(0,1fr)_180px_130px_120px_16px]';
 
-export type Filter = keyof typeof filters;
-export const filterKeys: Filter[] = ['missing', 'partial', 'bought', 'unavailable', 'all'];
+/** Estimativa só do que ainda falta comprar. */
+function missingEstimate(row: PurchaseRow): Money | null {
+  const cost = row.product.estimatedCostUsdMinor;
+  if (cost === null) return null;
+  return convert(
+    money(cost * BigInt(row.missing), 'USD'),
+    BASE_CURRENCY,
+    parseExchangeRate(SUGGESTED_USD_RATE),
+  );
+}
 
-const isFilter = (value: string | null): value is Filter => value !== null && value in filters;
+const waiting = (row: PurchaseRow) =>
+  row.linked
+    .filter((link) => link.quantity > link.allocated)
+    .map((link) => ({
+      id: link.itemId,
+      name: link.customerName.split(' ')[0] ?? link.customerName,
+      units: link.quantity - link.allocated,
+    }));
 
 export function PurchaseList() {
   const { state } = usePrototype();
@@ -39,7 +46,6 @@ export function PurchaseList() {
   const requested = params.get('filtro');
   const filter: Filter = isFilter(requested) ? requested : 'missing';
   const [query, setQuery] = useState(params.get('busca') ?? '');
-  const [expanded, setExpanded] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
 
   const rows = purchaseRows(state);
@@ -55,16 +61,15 @@ export function PurchaseList() {
     rows: visible.filter((row) => row.product.category === category),
   }));
 
-  const estimated = sum(
-    rows.flatMap((row) => (row.estimated ? [row.estimated] : [])),
-    BASE_CURRENCY,
-  );
-  const spent = sum(
-    rows.map((row) => row.spent),
-    BASE_CURRENCY,
-  );
-  const withoutEstimate = rows.filter((row) => !row.estimated).length;
-  const done = rows.filter((row) => row.state === 'bought').length;
+  const pending = rows.filter(filters.missing.match);
+  const missingUnits = pending.reduce((units, row) => units + row.missing, 0);
+  const customers = new Set(pending.flatMap((row) => waiting(row).map((c) => c.name))).size;
+  const total = (values: (Money | null)[]) =>
+    sum(
+      values.filter((value): value is Money => value !== null),
+      BASE_CURRENCY,
+    );
+  const withoutEstimate = pending.filter((row) => !row.product.estimatedCostUsdMinor).length;
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -73,54 +78,26 @@ export function PurchaseList() {
     router.replace(`?${next.toString()}`, { scroll: false });
   }
 
-  const toggle = (id: string) =>
-    setExpanded((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
-
   return (
     <>
-      <PageHeader title={state.cycleName}>
-        <span className="text-xs text-text-muted">Ciclo aberto</span>
-      </PageHeader>
+      <Summary
+        title={state.cycleName}
+        aside="Ciclo aberto"
+        figure={missingUnits}
+        caption={`${missingUnits === 1 ? 'unidade falta' : 'unidades faltam'} · ${pending.length} produtos · ${customers} clientes`}
+        stats={[
+          { label: 'Gasto', value: formatMoney(total(rows.map((row) => row.spent))) },
+          {
+            label: 'Ainda vai gastar',
+            value: `≈ ${formatMoney(total(pending.map(missingEstimate)))}`,
+          },
+          { label: 'Sem estimativa', value: `${withoutEstimate} prod.` },
+        ]}
+      >
+        <CycleProgress rows={rows} />
+      </Summary>
 
-      <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-1 border-y border-border py-2 md:mb-5 md:flex md:gap-12 md:py-3">
-        <div className="col-span-2 flex items-baseline justify-between gap-3 md:block">
-          <dt className="text-xs text-text-muted">Produtos comprados</dt>
-          <dd className="text-[18px] font-medium leading-7 md:text-[28px] md:leading-8">
-            {done}
-            <span className="text-text-muted"> de {rows.length}</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-text-muted">Estimado</dt>
-          <dd className="text-[22px] leading-8 text-text-muted md:text-[28px]">
-            ≈ {formatMoney(estimated)}
-          </dd>
-          {withoutEstimate > 0 ? (
-            <dd className="text-xs text-warning">{withoutEstimate} sem estimativa</dd>
-          ) : null}
-        </div>
-        <div>
-          <dt className="text-xs text-text-muted">Gasto</dt>
-          <dd className="text-[22px] font-medium leading-8 md:text-[28px]">{formatMoney(spent)}</dd>
-        </div>
-      </dl>
-
-      <div className="mb-3 flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-between">
-        <label className="relative flex items-center md:w-72">
-          <Search size={16} aria-hidden className="absolute left-3 text-text-faint" />
-          <Input
-            aria-label="Buscar produto, SKU ou cliente"
-            placeholder="Produto, SKU ou cliente"
-            className="pl-9"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setParam('busca', event.target.value);
-            }}
-          />
-        </label>
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 md:mx-0 md:flex-row md:items-center md:justify-between md:px-0">
         <FilterTabs
           label="Filtrar por situação"
           value={filter}
@@ -131,14 +108,20 @@ export function PurchaseList() {
             count: searched.filter(filters[key].match).length,
           }))}
         />
+        <SearchField
+          label="Produto, SKU ou cliente"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setParam('busca', event.target.value);
+          }}
+        />
       </div>
 
       {visible.length === 0 ? (
         <EmptyState>
-          Nenhum produto com esses filtros.
+          <p className="mb-3">Nenhum produto com esses filtros.</p>
           <Button
-            variant="ghost"
-            className="ml-2 text-accent"
             onClick={() => {
               setQuery('');
               router.replace('?filtro=all', { scroll: false });
@@ -147,190 +130,95 @@ export function PurchaseList() {
             Limpar filtros
           </Button>
         </EmptyState>
-      ) : null}
+      ) : (
+        <div aria-hidden className={`${columns} hidden pb-1 text-xs text-text-muted xl:grid`}>
+          <span>Falta</span>
+          <span>Produto e quem espera</span>
+          <span>Unidades compradas</span>
+          <span className="text-right">A gastar</span>
+          <span className="text-right">Gasto</span>
+        </div>
+      )}
 
-      {/* Mobile: lista em duas linhas; tocar abre o registro de compra. */}
-      <div className="-mx-4 md:hidden">
-        {groups.map((group) => (
-          <section key={group.category} aria-label={group.category}>
-            <h2 className="bg-surface-subtle px-4 py-1.5 text-xs font-medium text-text-muted">
-              {group.category}
-            </h2>
-            <ul className="divide-y divide-border bg-surface">
-              {group.rows.map((row) => (
-                <li key={row.product.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(row.product.id)}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
-                  >
-                    <MissingBadge row={row} />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-[16px] leading-5">{row.product.name}</span>
-                      <span className="block truncate text-xs text-text-muted">
-                        {row.linked.map((link) => link.customerName.split(' ')[0]).join(', ') ||
-                          'Sem pedidos'}
+      {groups.map((group) => (
+        <section key={group.category} className="mb-3">
+          <h2 className="flex items-center justify-between py-1.5 text-xs font-bold text-text-muted md:px-1">
+            {group.category}
+            <span className="font-mono font-normal">{group.rows.length}</span>
+          </h2>
+          <ul className="-mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
+            {group.rows.map((row) => (
+              <li
+                key={row.product.id}
+                className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelected(row.product.id)}
+                  className={`${columns} min-h-14 w-full py-2 text-left hover:bg-surface-subtle`}
+                >
+                  <Tile
+                    state={
+                      row.state === 'unavailable'
+                        ? 'unavailable'
+                        : row.missing === 0
+                          ? 'done'
+                          : 'pending'
+                    }
+                    count={row.missing}
+                    label={
+                      row.state === 'unavailable'
+                        ? 'Indisponível'
+                        : row.missing === 0
+                          ? 'Comprado'
+                          : `Faltam ${row.missing}`
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[13px]">
+                      {row.product.name}
+                      <span
+                        translate="no"
+                        className="ml-2 hidden font-mono text-[11px] font-normal text-text-muted md:inline"
+                      >
+                        {row.product.sku}
                       </span>
                     </span>
-                    <span className="flex shrink-0 flex-col items-end gap-0.5">
-                      <span className="text-[13px]">
-                        {row.bought > 0 ? (
-                          formatMoney(row.spent)
-                        ) : (
-                          <span className="text-text-muted">
-                            {row.estimated ? `≈ ${formatMoney(row.estimated)}` : 'sem estimativa'}
-                          </span>
-                        )}
-                      </span>
-                      <AcquisitionIndicator state={row.state} />
+                    <span className="block truncate text-xs text-text-muted">
+                      {waiting(row).map((customer, index) => (
+                        <Fragment key={customer.id}>
+                          {index > 0 ? ' · ' : null}
+                          {customer.name}{' '}
+                          <span className="font-mono text-text">{customer.units}</span>
+                        </Fragment>
+                      ))}
+                      {waiting(row).length === 0 ? 'Todos atendidos' : null}
                     </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-
-      <div className="hidden overflow-clip rounded-md border border-border bg-surface md:block">
-        {groups.length > 0 ? (
-          <table className="w-full border-collapse text-[13px]">
-            <thead className="sticky top-0 z-10 bg-surface text-xs text-text-muted">
-              <tr className="*:border-b *:border-border *:px-3 *:py-2 *:font-medium">
-                <th className="w-8">
-                  <span className="sr-only">Expandir</span>
-                </th>
-                <th className="text-left">Produto</th>
-                <th className="w-20 text-right">Falta</th>
-                <th className="w-28 text-right">Comprado</th>
-                <th className="w-32 text-right">Estimado</th>
-                <th className="w-32 text-right">Gasto</th>
-                <th className="w-32 text-left">Situação</th>
-                <th className="w-24">
-                  <span className="sr-only">Ações</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((group) => (
-                <Fragment key={group.category}>
-                  <tr>
-                    <th
-                      colSpan={8}
-                      scope="colgroup"
-                      className="bg-surface-subtle px-3 py-1.5 text-left text-xs font-medium text-text-muted"
-                    >
-                      {group.category}
-                    </th>
-                  </tr>
-                  {group.rows.map((row) => {
-                    const open = expanded.includes(row.product.id);
-                    const Chevron = open ? ChevronDown : ChevronRight;
-                    return (
-                      <Fragment key={row.product.id}>
-                        <tr
-                          onClick={() => toggle(row.product.id)}
-                          className="h-10 cursor-pointer border-b border-border *:px-3 hover:bg-surface-subtle"
-                        >
-                          <td>
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              aria-label={`Pedidos de ${row.product.name}`}
-                              className="flex h-6 w-6 items-center justify-center text-text-muted"
-                            >
-                              <Chevron size={16} aria-hidden />
-                            </button>
-                          </td>
-                          <td>
-                            {row.product.name}
-                            <span className="ml-2 font-mono text-xs text-text-muted">
-                              {row.product.sku}
-                            </span>
-                          </td>
-                          <td className="text-right text-[16px] font-semibold">
-                            {row.missing > 0 ? (
-                              row.missing
-                            ) : (
-                              <span className="text-text-muted">—</span>
-                            )}
-                          </td>
-                          <td className="text-right">
-                            <Fraction
-                              label="Comprado"
-                              value={row.needed - row.missing}
-                              total={row.needed}
-                            />
-                            {row.excess > 0 ? (
-                              <span className="ml-1 text-xs text-text-muted">+{row.excess}</span>
-                            ) : null}
-                          </td>
-                          <td className="text-right text-text-muted">
-                            {row.estimated ? `≈ ${formatMoney(row.estimated)}` : '—'}
-                          </td>
-                          <td className="text-right">
-                            {row.bought > 0 ? (
-                              formatMoney(row.spent)
-                            ) : (
-                              <span className="text-text-muted">—</span>
-                            )}
-                          </td>
-                          <td>
-                            <AcquisitionIndicator state={row.state} />
-                          </td>
-                          <td className="text-right">
-                            <Button
-                              className="h-7! md:h-7!"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setSelected(row.product.id);
-                              }}
-                            >
-                              Registrar
-                            </Button>
-                          </td>
-                        </tr>
-                        {open
-                          ? row.linked.map((link) => (
-                              <tr
-                                key={link.itemId}
-                                className="h-8 border-b border-border bg-bg text-text-muted *:px-3"
-                              >
-                                <td />
-                                <td>
-                                  <Link
-                                    href={`/prototipo/pedidos/${link.orderId}`}
-                                    className="hover:text-accent"
-                                  >
-                                    {link.customerName}
-                                    <span className="ml-2 font-mono text-xs">
-                                      #{link.orderNumber}
-                                    </span>
-                                  </Link>
-                                </td>
-                                <td className="text-right">
-                                  {link.quantity - link.allocated || '—'}
-                                </td>
-                                <td className="text-right">
-                                  <Fraction
-                                    label="Alocado"
-                                    value={link.allocated}
-                                    total={link.quantity}
-                                  />
-                                </td>
-                                <td colSpan={4} />
-                              </tr>
-                            ))
-                          : null}
-                      </Fragment>
-                    );
-                  })}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
-      </div>
+                  </span>
+                  <span className="hidden xl:block">
+                    <RowUnits row={row} />
+                  </span>
+                  <span className="hidden text-right font-mono text-xs text-text-muted xl:block">
+                    <span className="sr-only">A gastar: </span>
+                    {row.missing > 0 ? <Estimate row={row} /> : '—'}
+                  </span>
+                  <span className="hidden text-right font-mono text-xs xl:block">
+                    <span className="sr-only">Gasto: </span>
+                    {row.bought > 0 ? formatMoney(row.spent) : '—'}
+                  </span>
+                  <ChevronRight size={16} aria-hidden className="hidden text-text-muted xl:block" />
+                  <span className="flex flex-col items-end gap-1 font-mono text-xs xl:hidden">
+                    <RowUnits row={row} />
+                    <span className="text-text-muted">
+                      {row.missing > 0 ? <Estimate row={row} /> : formatMoney(row.spent)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <PurchaseSheet
         row={rows.find((row) => row.product.id === selected) ?? null}
@@ -340,15 +228,45 @@ export function PurchaseList() {
   );
 }
 
-function MissingBadge({ row }: { row: PurchaseRow }) {
+function Estimate({ row }: { row: PurchaseRow }) {
+  const estimate = missingEstimate(row);
+  return <>{estimate ? `≈ ${formatMoney(estimate)}` : 'sem estimativa'}</>;
+}
+
+function RowUnits({ row }: { row: PurchaseRow }) {
   return (
-    <span className="flex w-10 shrink-0 flex-col items-center">
-      <span
-        className={`text-[22px] font-semibold leading-7 ${row.missing > 0 ? '' : 'text-text-muted'}`}
-      >
-        {row.missing}
-      </span>
-      <span className="text-[11px] leading-3 text-text-muted">de {row.needed}</span>
-    </span>
+    <Units
+      label="Unidades compradas"
+      filled={row.needed - row.missing}
+      total={row.needed}
+      unavailable={row.state === 'unavailable'}
+    />
+  );
+}
+
+function CycleProgress({ rows }: { rows: PurchaseRow[] }) {
+  const count = (state: PurchaseRow['state']) => rows.filter((row) => row.state === state).length;
+  const segments = [
+    { label: 'Comprados', value: count('bought'), color: 'bg-success' },
+    { label: 'Parciais', value: count('partially_bought'), color: 'bg-warning' },
+    { label: 'Indisponíveis', value: count('unavailable'), color: 'bg-danger' },
+    { label: 'A comprar', value: count('not_bought'), color: 'bg-border-strong' },
+  ];
+  return (
+    <div className="mt-3">
+      <div aria-hidden className="flex h-2 gap-0.5">
+        {segments.map((segment) => (
+          <span key={segment.label} className={segment.color} style={{ flex: segment.value }} />
+        ))}
+      </div>
+      <ul className="sr-only mt-2 gap-x-4 text-xs text-text-muted md:not-sr-only md:mt-2 md:flex">
+        {segments.map((segment) => (
+          <li key={segment.label} className="flex items-center gap-1.5">
+            <span aria-hidden className={`h-2 w-2 ${segment.color}`} />
+            {segment.label} <span className="font-mono text-text">{segment.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

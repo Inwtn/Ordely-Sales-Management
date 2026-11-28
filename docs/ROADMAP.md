@@ -44,8 +44,8 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 
 **Estado (28/11/2026)**
 - Feito: monorepo, TypeScript strict, ESLint com fronteiras, Vitest, `Money` com testes (19), contratos Zod, API Nest (health, erros RFC 9457, logs), shell do web com tokens e navegação desktop e mobile, manifest PWA, Compose, CI.
-- Protótipo visual construído em `/prototipo` (DESIGN §10), verificado em 320, 375, 768 e 1280 px; contraste medido e tokens ajustados.
-- Pendente: **aprovar o protótipo** (paleta, tipografia, densidade e tempo do pedido em celular real); migration inicial do Prisma e health check com banco real (falta Docker); deploy em staging (T3); item "Mais" na navegação mobile (hoje Produtos só é alcançável no desktop).
+- Direção visual "Operacional" escolhida e aplicada ao protótipo (`/prototipo`: painel, pedidos, novo pedido, detalhe e compras), verificada de 320 a 1440 px, claro e escuro (DESIGN.md).
+- Pendente: medir o tempo de um pedido em celular real; migration inicial do Prisma e health check com banco real (falta Docker); deploy em staging (T3); item "Mais" na navegação mobile (hoje Produtos só é alcançável no desktop).
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.

@@ -1,6 +1,6 @@
 import { type CurrencyCode, formatSku, planAllocation } from '@ordely/domain';
 import type { Order, PaymentMethod, PrototypeState } from './model';
-import { leftoverQuantity, orderView, pendingDemands } from './selectors';
+import { allocatedQuantity, leftoverQuantity, orderView, pendingDemands } from './selectors';
 
 export interface NewOrderItem {
   productId: string;
@@ -33,6 +33,7 @@ export type Action =
       exchangeRate: string;
       at: Date;
     }
+  | { type: 'undoPurchase'; purchaseId: string; at: Date }
   | { type: 'toggleUnavailable'; productId: string }
   | { type: 'confirmDelivery'; orderId: string; quantities: Record<string, number>; at: Date }
   | {
@@ -150,6 +151,39 @@ function registerPurchase(
   return next;
 }
 
+/** Uma compra pode ser desfeita enquanto nenhuma unidade dela precisou ser entregue. */
+export function canUndoPurchase(state: PrototypeState, purchaseId: string): boolean {
+  return state.allocations
+    .filter((allocation) => allocation.purchaseId === purchaseId)
+    .every((allocation) => {
+      const delivered =
+        state.orders.flatMap((o) => o.items).find((item) => item.id === allocation.itemId)
+          ?.deliveredQuantity ?? 0;
+      return delivered <= allocatedQuantity(state, allocation.itemId) - allocation.quantity;
+    });
+}
+
+function undoPurchase(state: PrototypeState, purchaseId: string, at: Date): PrototypeState {
+  const purchase = state.purchases.find((p) => p.id === purchaseId);
+  if (!purchase || !canUndoPurchase(state, purchaseId)) return state;
+  const affected = new Set(
+    state.allocations.filter((a) => a.purchaseId === purchaseId).map((a) => a.itemId),
+  );
+  return {
+    ...state,
+    purchases: state.purchases.filter((p) => p.id !== purchaseId),
+    allocations: state.allocations.filter((a) => a.purchaseId !== purchaseId),
+    orders: state.orders.map((order) => {
+      const item = order.items.find((i) => affected.has(i.id));
+      if (!item) return order;
+      return {
+        ...order,
+        history: [...order.history, { at, text: `Compra de ${item.productName} desfeita` }],
+      };
+    }),
+  };
+}
+
 export function reducer(state: PrototypeState, action: Action): PrototypeState {
   switch (action.type) {
     case 'createCustomer':
@@ -177,6 +211,9 @@ export function reducer(state: PrototypeState, action: Action): PrototypeState {
 
     case 'registerPurchase':
       return action.quantity > 0 ? registerPurchase(state, action) : state;
+
+    case 'undoPurchase':
+      return undoPurchase(state, action.purchaseId, action.at);
 
     case 'toggleUnavailable': {
       const marked = state.unavailableProductIds.includes(action.productId);

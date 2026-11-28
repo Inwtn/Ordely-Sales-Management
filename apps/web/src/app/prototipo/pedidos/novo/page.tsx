@@ -3,13 +3,14 @@
 import { money, percentageOf } from '@ordely/domain';
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState } from 'react';
-import { PageHeader } from '@/components/page-header';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { Field, Input, controlClass } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
+import { Sheet } from '@/components/ui/sheet';
 import { formatMoney } from '@/lib/format';
 import { type PaymentMethod, paymentMethodLabels } from '@/prototype/model';
 import type { NewOrderItem } from '@/prototype/reducer';
@@ -37,6 +38,32 @@ export default function NewOrderPrototypePage() {
   const [advance, setAdvance] = useState(0n);
   const [method, setMethod] = useState<PaymentMethod>('pix');
   const [error, setError] = useState<string | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const dirty = customerId !== null || items.length > 0;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function removeItem(removed: NewOrderItem, name: string) {
+    setItems((current) => current.filter((item) => item.productId !== removed.productId));
+    notify(`${name} removido do pedido.`, {
+      label: 'Desfazer',
+      run: () =>
+        setItems((current) =>
+          current.some((item) => item.productId === removed.productId)
+            ? current
+            : [...current, removed],
+        ),
+    });
+  }
+
+  const focusField = (label: string) =>
+    formRef.current?.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)?.focus();
 
   const newId = (prefix: string) =>
     `${prefix}-${idBase}-${state.nextOrderNumber}-${++sequence.current}`;
@@ -90,6 +117,8 @@ export default function NewOrderPrototypePage() {
                 : null;
     if (problem || !customerId) {
       setError(problem);
+      if (!customerId) focusField('Cliente');
+      else if (items.length === 0) focusField('Adicionar produto');
       return;
     }
 
@@ -115,21 +144,29 @@ export default function NewOrderPrototypePage() {
 
   return (
     <div
+      ref={formRef}
       className="mx-auto max-w-[640px]"
       onFocusCapture={() => {
         startedAt.current ??= performance.now();
       }}
     >
-      <PageHeader title="Novo pedido">
-        <Button variant="ghost" onClick={() => router.back()}>
-          Cancelar
-        </Button>
-      </PageHeader>
+      <Summary
+        title="Novo pedido"
+        aside={
+          <button
+            type="button"
+            className="h-11 px-2 text-[13px] font-semibold text-text md:h-8"
+            onClick={() => (dirty ? setDiscarding(true) : router.back())}
+          >
+            Cancelar
+          </button>
+        }
+      />
 
       <section className="mb-6">
-        <h2 className="mb-2 text-xs font-medium text-text-muted">Cliente</h2>
+        <h2 className="mb-2 text-xs font-bold text-text-muted">Cliente</h2>
         {customer ? (
-          <div className="flex min-h-11 items-center justify-between gap-3 border-y border-border">
+          <div className="flex min-h-12 items-center justify-between gap-3 rounded-sm border border-border-strong bg-surface pl-3 pr-1">
             <span className="truncate text-[16px] font-medium">{customer.name}</span>
             <Button variant="ghost" onClick={() => setCustomerId(null)}>
               Trocar
@@ -138,7 +175,7 @@ export default function NewOrderPrototypePage() {
         ) : (
           <Combobox
             label="Cliente"
-            placeholder="Nome do cliente"
+            placeholder="Nome do cliente…"
             options={state.customers.map((c) => ({ id: c.id, label: c.name }))}
             onSelect={(id) => {
               setCustomerId(id);
@@ -155,9 +192,9 @@ export default function NewOrderPrototypePage() {
       </section>
 
       <section className="mb-6">
-        <h2 className="mb-2 text-xs font-medium text-text-muted">Produtos</h2>
+        <h2 className="mb-2 text-xs font-bold text-text-muted">Produtos</h2>
         {items.length > 0 ? (
-          <ul className="mb-3 divide-y divide-border border-y border-border">
+          <ul className="-mx-4 mb-3 divide-y divide-border border-y border-border bg-surface px-4 md:mx-0 md:rounded-md md:border md:px-3">
             {items.map((item) => {
               const product = state.products.find((p) => p.id === item.productId);
               if (!product) return null;
@@ -166,16 +203,16 @@ export default function NewOrderPrototypePage() {
                 <li key={product.id} className="py-3">
                   <div className="mb-2 flex items-start justify-between gap-2">
                     <span className="min-w-0">
-                      <span className="block text-[16px] leading-6">{product.name}</span>
+                      <span className="block text-[15px] font-semibold leading-5">
+                        {product.name}
+                      </span>
                       <span className="font-mono text-xs text-text-muted">{product.sku}</span>
                     </span>
                     <button
                       type="button"
                       aria-label={`Remover ${product.name}`}
                       className="flex h-11 w-11 shrink-0 items-center justify-center text-text-muted md:h-8 md:w-8"
-                      onClick={() =>
-                        setItems((current) => current.filter((i) => i.productId !== product.id))
-                      }
+                      onClick={() => removeItem(item, product.name)}
                     >
                       <Trash2 size={16} aria-hidden />
                     </button>
@@ -199,7 +236,7 @@ export default function NewOrderPrototypePage() {
                     <label className="mt-2 flex min-h-11 items-center gap-2 rounded-sm bg-accent-subtle px-3 text-[13px] md:min-h-8">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-[var(--accent)]"
+                        className="h-4 w-4 accent-[var(--accent-text)]"
                         checked={item.useLeftover}
                         onChange={(event) =>
                           patchItem(product.id, { useLeftover: event.target.checked })
@@ -215,7 +252,7 @@ export default function NewOrderPrototypePage() {
         ) : null}
         <Combobox
           label="Adicionar produto"
-          placeholder="Adicionar produto"
+          placeholder="Adicionar produto…"
           options={state.products.map((p) => ({
             id: p.id,
             label: p.name,
@@ -234,7 +271,7 @@ export default function NewOrderPrototypePage() {
       </section>
 
       <details className="border-t border-border">
-        <summary className="flex min-h-11 cursor-pointer items-center text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center text-accent-text">
           Mais detalhes
         </summary>
         <div className="flex flex-col gap-3 pb-4">
@@ -270,12 +307,14 @@ export default function NewOrderPrototypePage() {
           <Field label="Previsão de atendimento">
             <Input
               type="date"
+              name="previsao"
               value={expectedDate}
               onChange={(event) => setExpectedDate(event.target.value)}
             />
           </Field>
           <Field label="Observações">
             <textarea
+              name="observacoes"
               className={`${controlClass} h-20! py-2`}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
@@ -285,7 +324,7 @@ export default function NewOrderPrototypePage() {
       </details>
 
       <details className="border-y border-border">
-        <summary className="flex min-h-11 cursor-pointer items-center text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center text-accent-text">
           Registrar adiantamento
         </summary>
         <div className="grid grid-cols-2 gap-3 pb-4">
@@ -308,7 +347,7 @@ export default function NewOrderPrototypePage() {
         </div>
       </details>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
+      <div className="ink-surface fixed inset-x-0 bottom-0 z-10 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-6 md:rounded-md md:p-4">
         {error ? (
           <p role="alert" className="mb-2 text-[13px] text-danger">
             {error}
@@ -318,7 +357,9 @@ export default function NewOrderPrototypePage() {
           <span className="text-text-muted">
             Total{discount > 0n ? ` (desconto de ${brl(discount)})` : ''}
           </span>
-          <span className="text-[28px] font-medium leading-8">{brl(total)}</span>
+          <span className="font-mono text-[30px] font-semibold leading-9 tracking-tighter text-accent-text">
+            {brl(total)}
+          </span>
         </div>
         <div className="flex gap-2">
           <Button onClick={() => submit(true)}>Salvar rascunho</Button>
@@ -327,6 +368,21 @@ export default function NewOrderPrototypePage() {
           </Button>
         </div>
       </div>
+      <Sheet
+        open={discarding}
+        title="Descartar este pedido?"
+        onClose={() => setDiscarding(false)}
+        footer={
+          <div className="flex gap-2 *:flex-1">
+            <Button onClick={() => setDiscarding(false)}>Continuar editando</Button>
+            <Button variant="destructive" onClick={() => router.back()}>
+              Descartar pedido
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-text-muted">O cliente e os produtos escolhidos serão perdidos.</p>
+      </Sheet>
     </div>
   );
 }

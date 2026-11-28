@@ -31,11 +31,13 @@ O diferencial está na lista de compras, que consolida a demanda e a devolve aos
 
 ### Nome
 
-**[ABERTO · recomendação]** "Ordely" é nome de trabalho. Antes de investir em marca:
+**[DECIDIDO]** Identidade visual e frase "Gestão de vendas e pedidos orientada à demanda." definidas no catálogo de marca (`docs/brand/`, DESIGN §0).
+
+**[ABERTO · recomendação]** Disponibilidade legal do nome ainda não verificada:
 - verificar registro (INPI e, se houver expansão, USPTO e DINAPI no Paraguai) e domínio;
 - considerar o risco de grafia: muita gente vai escrever "Orderly", nome já usado por outras empresas.
 
-**Recomendação:** manter o nome internamente e fazer a verificação antes do piloto (fim da E5). Nenhuma decisão técnica depende do nome. Ele aparece só em textos e na configuração da marca.
+**Recomendação:** fazer a verificação antes do piloto (fim da E5). O nome aparece só em textos e na configuração da marca.
 
 ---
 
@@ -406,7 +408,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|
-| D1 | Nome e marca | Verificar INPI e domínio antes do piloto | Identidade visual final |
+| D1 | Registro do nome e domínio | Verificar INPI e domínio antes do piloto | Lançamento |
 | D2 | Mercado e idioma | pt-BR com textos centralizados | — |
 | D3 | Rateio de despesas | Proporcional ao custo de aquisição, calculado na consulta | E6 |
 | D4 | Variações de produto | Cada variação é um produto no MVP | E3 |

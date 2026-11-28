@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="380" viewBox="0 0 720 190">
+
+<g transform="translate(24 27) scale(1.05)">
+<path d="M27 87 L34 42 Q36 30 48 25 L82 10 Q91 6 99 12 L112 24 Q117 29 113 37 L104 55 Q101 61 94 64 L59 78 Q54 80 51 86 L43 103 Q40 111 32 108 L22 103 Q17 100 19 92 Z" fill="#FFFFFF"/>
+<path d="M48 77 L91 59 Q99 56 103 48 L112 31 Q119 37 115 47 L101 81 Q98 88 90 92 L49 111 Q40 115 34 108 L43 91 Q45 83 48 77 Z" fill="#FF854D"/>
+</g>
+<text x="190" y="133" fill="#11151B" font-family="Inter, Helvetica, Arial, sans-serif" font-size="112" font-weight="750" letter-spacing="-5">Ordely</text>
+</svg>

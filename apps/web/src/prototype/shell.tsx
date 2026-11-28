@@ -1,12 +1,12 @@
 'use client';
 
-import { ClipboardList, Info, ShoppingBasket } from 'lucide-react';
+import { ClipboardList, Home, ShoppingBasket } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { BottomNav, type NavItem, Sidebar } from '@/components/navigation';
 
 const items: NavItem[] = [
-  { href: '/prototipo', label: 'Sobre', icon: Info },
+  { href: '/prototipo', label: 'Painel', icon: Home },
   { href: '/prototipo/pedidos', label: 'Pedidos', icon: ClipboardList },
   { href: '/prototipo/compras', label: 'Compras', icon: ShoppingBasket },
 ];
@@ -29,22 +29,24 @@ export function PrototypeShell({ children }: { children: ReactNode }) {
     setTheme(next);
   }
 
-  // As direções visuais trazem a própria navegação.
-  if (pathname.startsWith('/prototipo/direcoes/')) return <>{children}</>;
-
   return (
     <div className="flex min-h-dvh">
-      <div className="sticky top-0 hidden h-dvh md:flex">
-        <Sidebar items={items} newOrderHref={NEW_ORDER} />
-      </div>
+      <Sidebar items={items} newOrderHref={NEW_ORDER} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center justify-between gap-3 border-b border-border bg-surface-subtle px-4 py-1.5 text-xs text-text-muted md:px-8">
-          <span>Protótipo com dados fictícios. Recarregar a página restaura tudo.</span>
-          <button type="button" onClick={cycleTheme} className="shrink-0 font-medium text-accent">
+        <p className="flex items-center justify-between gap-3 bg-surface-subtle px-4 text-xs text-text-muted">
+          <span>Protótipo · dados fictícios</span>
+          <button
+            type="button"
+            onClick={cycleTheme}
+            className="h-8 shrink-0 font-semibold text-text"
+          >
             Tema: {themeLabels[theme]}
           </button>
         </p>
-        <main className={`px-4 pt-5 md:px-8 md:pb-8 ${focused ? 'pb-40' : 'pb-24'}`}>
+        <main
+          id="conteudo"
+          className={`px-4 md:px-4 md:pb-8 md:pt-4 ${focused ? 'pb-44' : 'pb-24'}`}
+        >
           <div className="mx-auto max-w-[1280px]">{children}</div>
         </main>
       </div>

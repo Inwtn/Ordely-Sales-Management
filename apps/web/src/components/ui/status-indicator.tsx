@@ -1,13 +1,13 @@
 import type { AcquisitionState, FinancialStatus, FulfillmentStatus } from '@ordely/domain';
 
-type Tone = 'faint' | 'outline' | 'warning' | 'half' | 'accent' | 'success' | 'danger';
+type Tone = 'faint' | 'outline' | 'warning' | 'half' | 'ready' | 'success' | 'danger';
 
 const dots: Record<Tone, string> = {
   faint: 'bg-text-faint',
   outline: 'border border-text-faint',
   warning: 'bg-warning',
   half: 'border border-warning bg-[linear-gradient(90deg,var(--warning)_50%,transparent_50%)]',
-  accent: 'bg-accent',
+  ready: 'border-[1.5px] border-success',
   success: 'bg-success',
   danger: 'bg-danger',
 };
@@ -16,7 +16,7 @@ const fulfillment: Record<FulfillmentStatus, [string, Tone]> = {
   draft: ['Rascunho', 'outline'],
   awaiting_purchase: ['Aguardando compra', 'warning'],
   partially_fulfilled: ['Parcialmente atendido', 'half'],
-  ready_for_delivery: ['Pronto para entrega', 'accent'],
+  ready_for_delivery: ['Pronto para entrega', 'ready'],
   delivered: ['Entregue', 'success'],
   cancelled: ['Cancelado', 'faint'],
 };
