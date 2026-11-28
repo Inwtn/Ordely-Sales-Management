@@ -51,9 +51,10 @@ describe('financialStatus', () => {
 });
 
 describe('formatSku', () => {
-  it('pads the sequence to five digits', () => {
-    expect(formatSku('P', 42)).toBe('P00042');
-    expect(formatSku('P', 123456)).toBe('P123456');
+  it('pads the sequence to at least two digits', () => {
+    expect(formatSku('P', 1)).toBe('P01');
+    expect(formatSku('P', 42)).toBe('P42');
+    expect(formatSku('P', 100)).toBe('P100');
   });
 
   it('rejects invalid input', () => {

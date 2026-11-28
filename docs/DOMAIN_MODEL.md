@@ -113,7 +113,7 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | Coluna | Tipo | Notas |
 |---|---|---|
 | name | text | obrigatório |
-| sku | text | obrigatório; gerado na criação como `sku_prefix` + `next_sku_number` com 5 dígitos; editável |
+| sku | text | obrigatório; gerado na criação como `sku_prefix` + `next_sku_number` com no mínimo 2 dígitos (`P01`); editável. Ordenar pela sequência, não pelo texto (`P100` viria antes de `P11`) |
 | brand, description | text null | |
 | category_id | uuid null | FK composta |
 | estimated_cost_minor / estimated_cost_currency | bigint null / char(3) null | ambos ou nenhum (`CHECK`) |
@@ -122,7 +122,7 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 
 Índices: trigram em `name`; `UNIQUE (organization_id, lower(sku))`.
 
-Se o usuário editou um SKU para um valor que coincide com um número futuro da sequência (ex.: digitou `P00050` manualmente), a geração pula para o próximo número livre. A criação tenta de novo ao encontrar conflito no índice único, em vez de consultar antes.
+Se o usuário editou um SKU para um valor que coincide com um número futuro da sequência (ex.: digitou `P50` manualmente), a geração pula para o próximo número livre. A criação tenta de novo ao encontrar conflito no índice único, em vez de consultar antes.
 
 ### 4.4 Orders
 

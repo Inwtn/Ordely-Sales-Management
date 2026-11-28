@@ -5,5 +5,5 @@ export function formatSku(prefix: string, sequence: number): string {
   if (!Number.isSafeInteger(sequence) || sequence < 1) {
     throw new RangeError('SKU sequence must be a positive integer');
   }
-  return `${prefix}${String(sequence).padStart(5, '0')}`;
+  return `${prefix}${String(sequence).padStart(2, '0')}`;
 }

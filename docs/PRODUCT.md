@@ -157,7 +157,7 @@ Estoque com contagem, depósitos e inventário · recebimento ou conferência de
 - **[DECIDIDO]** Todo item de pedido referencia um produto do catálogo. É isso que permite consolidar a lista de compras sem depender de texto livre.
 - **[DECIDIDO]** Criar um produto durante o pedido exige só o nome. Preço sugerido, custo estimado, categoria e marca são opcionais.
 - **[DECIDIDO]** Todo produto novo recebe um **SKU gerado automaticamente**, inclusive na criação rápida durante o pedido e ao duplicar um produto.
-  - Formato: prefixo da organização + sequência de 5 dígitos (ex.: `P00042`). O prefixo padrão é `P` e pode ser alterado nas configurações. A mudança vale só para produtos novos.
+  - Formato curto: prefixo da organização + sequência com no mínimo 2 dígitos (`P01`, `P02`, … `P99`, `P100`). O prefixo padrão é `P` e pode ser alterado nas configurações. A mudança vale só para produtos novos.
   - A sequência é por organização, crescente e nunca reutilizada, nem quando o produto é inativado.
   - O usuário pode editar o SKU (por exemplo, para usar o código do fornecedor), desde que ele continue único na organização. A comparação ignora maiúsculas e minúsculas.
   - O SKU não carrega significado (categoria, marca), para não ficar errado quando o produto mudar.
