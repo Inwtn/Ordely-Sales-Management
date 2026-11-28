@@ -41,3 +41,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # A Vercel publica só este arquivo: ele precisa subir sem node_modules por perto.
+      - name: API empacotada sobe isolada
+        env:
+          AUTH_SECRET: ci-only-secret-with-at-least-32-characters
+          PORT: '3299'
+        run: |
+          pnpm --filter @ordely/api run bundle
+          cp apps/api/bundle/main.js "$RUNNER_TEMP/main.js"
+          cd "$RUNNER_TEMP"
+          node main.js > api.log 2>&1 &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3299/api/v1/health || { cat api.log; exit 1; }

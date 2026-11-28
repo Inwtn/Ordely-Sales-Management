@@ -55,7 +55,7 @@ Não há provedor: a API escreve no log cada mensagem, com o link de confirmaç�
 
 Web e API vão no **mesmo projeto**, com o recurso [Services](https://vercel.com/docs/services) da Vercel (em **beta**). Motivo: a API recebe o pedido direto da borda, com o IP real do visitante, de que depende o limite de tentativas. Em dois projetos, a Vercel sobrescreveria `x-forwarded-for` com o IP do intermediário. Há um domínio só, sem `API_URL` nem CORS.
 
-A API é compilada pelo `tsc` e carregada por [`apps/api/server.js`](../apps/api/server.js). Em produção, o build aplica as migrations (`pnpm --filter @ordely/api run release`); em prévias, não.
+A API é compilada pelo `tsc` e depois reunida com as dependências num único arquivo, `apps/api/bundle/main.js` (`pnpm --filter @ordely/api run bundle`), que é o que a Vercel publica (`outputDirectory` do serviço). Sem isso, o construtor da Vercel move a saída do `tsc` para fora de `apps/api` e a função não encontra o `node_modules` do monorepo. A CI sobe esse arquivo isolado para conferir. O [`apps/api/server.js`](../apps/api/server.js) só existe para a Vercel reconhecer o Nest. Em produção, o build aplica as migrations (`pnpm --filter @ordely/api run release`); em prévias, não.
 
 ### Passos
 

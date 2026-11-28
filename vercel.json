@@ -10,8 +10,9 @@
     "api": {
       "root": "apps/api",
       "framework": "nestjs",
+      "outputDirectory": "bundle",
       "entrypoint": "server.js",
-      "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@ordely/api && pnpm --filter @ordely/api run release"
+      "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@ordely/api && pnpm --filter @ordely/api run bundle && pnpm --filter @ordely/api run release"
     }
   },
   "rewrites": [
