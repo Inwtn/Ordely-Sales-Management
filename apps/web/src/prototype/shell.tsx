@@ -29,6 +29,9 @@ export function PrototypeShell({ children }: { children: ReactNode }) {
     setTheme(next);
   }
 
+  // As direções visuais trazem a própria navegação.
+  if (pathname.startsWith('/prototipo/direcoes/')) return <>{children}</>;
+
   return (
     <div className="flex min-h-dvh">
       <div className="sticky top-0 hidden h-dvh md:flex">

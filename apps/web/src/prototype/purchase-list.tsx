@@ -16,7 +16,7 @@ import { PurchaseSheet } from './purchase-sheet';
 import { BASE_CURRENCY, type PurchaseRow, purchaseRows } from './selectors';
 import { usePrototype } from './store-provider';
 
-const filters = {
+export const filters = {
   all: { label: 'Todos', match: () => true },
   missing: {
     label: 'Falta comprar',
@@ -27,8 +27,8 @@ const filters = {
   unavailable: { label: 'Indisponível', match: (row: PurchaseRow) => row.state === 'unavailable' },
 } as const;
 
-type Filter = keyof typeof filters;
-const filterKeys: Filter[] = ['missing', 'partial', 'bought', 'unavailable', 'all'];
+export type Filter = keyof typeof filters;
+export const filterKeys: Filter[] = ['missing', 'partial', 'bought', 'unavailable', 'all'];
 
 const isFilter = (value: string | null): value is Filter => value !== null && value in filters;
 

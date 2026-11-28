@@ -1,0 +1,84 @@
+/* Rodada de comparação: só tema claro. Cada direção redefine os tokens no próprio contêiner. */
+.dir-a,
+.dir-b,
+.dir-c {
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+}
+
+.dir-a {
+  --bg: #eef0f3;
+  --surface: #ffffff;
+  --surface-subtle: #f4f6f8;
+  --border: #dde1e7;
+  --border-strong: #c2c8d2;
+  --text: #11151b;
+  --text-muted: #525b69;
+  --text-faint: #8a93a1;
+  --accent: #bb3e0a;
+  --accent-hover: #9c3308;
+  --accent-subtle: #fdeee6;
+  --on-accent: #ffffff;
+  --success: #12713c;
+  --warning: #8a5300;
+  --danger: #b42318;
+  --ink: #11151b;
+  font-family: var(--font-schibsted), system-ui, sans-serif;
+}
+
+.dir-a .figure {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: -0.02em;
+}
+
+.dir-b {
+  --bg: #f3ecdd;
+  --surface: #fffcf5;
+  --surface-subtle: #ece3cf;
+  --border: #e0d5bc;
+  --border-strong: #c5b795;
+  --text: #1e1a12;
+  --text-muted: #5b5342;
+  --text-faint: #8f8570;
+  --accent: #12503b;
+  --accent-hover: #0c3d2c;
+  --accent-subtle: #dfeade;
+  --on-accent: #fff8e8;
+  --success: #12503b;
+  --warning: #855200;
+  --danger: #a8231b;
+  --sun: #f6b40e;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+}
+
+.dir-c {
+  --bg: #fbf9f4;
+  --surface: #fbf9f4;
+  --surface-subtle: #f1ede3;
+  --border: #ddd7c9;
+  --border-strong: #1a1813;
+  --text: #1a1813;
+  --text-muted: #59554a;
+  --text-faint: #8d887b;
+  --accent: #2130c4;
+  --accent-hover: #18249a;
+  --accent-subtle: #e8eafb;
+  --on-accent: #ffffff;
+  --success: #1c6b3c;
+  --warning: #85520a;
+  --danger: #a82a1c;
+  font-family: var(--font-instrument), system-ui, sans-serif;
+}
+
+.dir-c .display {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+
+.dir-c .sheet h2 {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 22px;
+}

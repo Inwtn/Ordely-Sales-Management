@@ -33,6 +33,12 @@ export default function PrototypeHome() {
         O objetivo é aprovar paleta, tipografia e densidade, nos temas claro e escuro, antes de
         construir as telas definitivas.
       </p>
+      <Link
+        href="/prototipo/direcoes"
+        className="mb-6 block rounded-md border border-accent bg-accent-subtle px-4 py-3 font-medium text-accent"
+      >
+        Comparar as três novas direções visuais
+      </Link>
       <ol className="divide-y divide-border border-y border-border">
         {tasks.map((task) => (
           <li key={task.href} className="py-4">
