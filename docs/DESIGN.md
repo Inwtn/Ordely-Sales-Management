@@ -1,6 +1,6 @@
 # Ordely — Direção visual e design system
 
-> **Status: direção "Operacional" escolhida em 28/11/2026**, entre três opções aplicadas à lista de compras (as outras duas estão no histórico do git, commit `4050e2a`). Em seguida recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
+> **Status: direção "Operacional" escolhida em 28/11/2026**, entre três opções aplicadas à lista de compras (as outras duas estão no histórico do git, commit `002adc8`). Em seguida recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
 
 ---
 
