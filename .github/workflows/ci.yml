@@ -52,3 +52,6 @@ jobs:
           cd "$RUNNER_TEMP"
           node main.js > api.log 2>&1 &
           curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3299/api/v1/health || { cat api.log; exit 1; }
+      # Contas e cadastros percorridos no navegador, em desktop e celular, com WCAG 2.1 AA.
+      - run: pnpm --filter @ordely/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @ordely/e2e e2e

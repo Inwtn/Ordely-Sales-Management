@@ -1,0 +1,93 @@
+import { expect } from '@playwright/test';
+import { createOrganization, expectAccessible, signUp, test, uniqueEmail } from '../support/app.js';
+
+test.beforeEach(async ({ page }) => {
+  await signUp(page, 'Ana', uniqueEmail('cadastros'));
+  await createOrganization(page, 'Loja da Ana');
+});
+
+test('cadastra, encontra, duplica e inativa produtos', async ({ page }) => {
+  const sheet = page.getByRole('dialog');
+  const sku = sheet.getByLabel('SKU');
+  await page.goto('/produtos');
+  await expectAccessible(page, 'produtos vazio');
+
+  await page.getByRole('button', { name: 'Novo produto' }).click();
+  await expect(sku).toHaveValue('P01');
+  await expect(sku).not.toBeEditable();
+  await sheet.getByLabel('Nome', { exact: true }).fill('Câmera GoPro');
+  await sheet.getByLabel('Preço de venda sugerido em BRL').pressSequentially('459990');
+  await sheet.getByRole('button', { name: /^Categoria:/ }).click();
+  await page.keyboard.type('Foto');
+  await expectAccessible(page, 'combobox de categoria');
+  await page.keyboard.press('Enter');
+  await expect(sheet.getByRole('button', { name: 'Categoria: Foto' })).toBeVisible();
+  await expectAccessible(page, 'formulário de produto');
+  await sheet.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Produto cadastrado com o SKU P01.')).toBeVisible();
+  await expect(page.getByText('R$ 4.599,90').filter({ visible: true })).toBeVisible();
+
+  const search = page.getByRole('searchbox');
+  await search.fill('camera');
+  const row = page.getByRole('button', { name: /Câmera GoPro/ });
+  await expect(row).toBeVisible();
+  await expect(page).toHaveURL(/busca=camera/);
+  await expectAccessible(page, 'lista de produtos');
+
+  await row.click();
+  await sheet.getByRole('button', { name: 'Duplicar' }).click();
+  await expect(sku).toHaveValue('P02');
+  await sheet.getByLabel('Nome', { exact: true }).fill('Câmera GoPro preta');
+  await sheet.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Produto cadastrado com o SKU P02.')).toBeVisible();
+
+  await page.getByRole('button', { name: /Câmera GoPro preta/ }).click();
+  await sheet.getByRole('button', { name: 'Inativar' }).click();
+  await expect(page.getByRole('button', { name: /Câmera GoPro preta/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Inativos/ }).click();
+  await expect(page.getByRole('button', { name: /Câmera GoPro preta/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Gerenciar categorias' }).click();
+  await expect(sheet.getByLabel('Nome da categoria Foto')).toBeVisible();
+  await expectAccessible(page, 'categorias');
+});
+
+test('cadastra clientes, avisa telefone repetido e arquiva', async ({ page }) => {
+  const sheet = page.getByRole('dialog');
+  await page.goto('/clientes');
+  await page.getByRole('button', { name: 'Novo cliente' }).click();
+  await sheet.getByRole('button', { name: 'Salvar cliente' }).click();
+  await expect(sheet.getByText('Informe um nome.')).toBeVisible();
+  await expectAccessible(page, 'formulário de cliente com erro');
+  await sheet.getByLabel('Nome').fill('João Silva');
+  await sheet.getByLabel('WhatsApp').fill('45999887766');
+  await sheet.getByRole('button', { name: 'Salvar cliente' }).click();
+  await expect(page.getByText('Cliente cadastrado.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Novo cliente' }).click();
+  await sheet.getByLabel('Nome').fill('Maria Silva');
+  await sheet.getByLabel('Telefone').fill('(45) 99988-7766');
+  await sheet.getByLabel('Endereço').click();
+  await expect(sheet.getByText('Este número já está em: João Silva')).toBeVisible();
+  await expectAccessible(page, 'aviso de telefone repetido');
+  await sheet.getByRole('button', { name: 'Salvar cliente' }).click();
+
+  await page.getByRole('searchbox').fill('joao');
+  await expect(page.getByRole('button', { name: /Maria Silva/ })).toHaveCount(0);
+  const joao = page.getByRole('button', { name: /João Silva/ });
+  await expectAccessible(page, 'lista de clientes');
+
+  // Pelo teclado: a linha abre com Enter, e o foco volta a ela ao fechar.
+  await joao.focus();
+  await page.keyboard.press('Enter');
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(joao).toBeFocused();
+
+  await joao.click();
+  await sheet.getByRole('button', { name: 'Arquivar' }).click();
+  await expect(joao).toHaveCount(0);
+  await page.getByRole('button', { name: /^Arquivados/ }).click();
+  await expect(joao).toBeVisible();
+});

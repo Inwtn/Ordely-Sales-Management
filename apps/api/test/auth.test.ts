@@ -100,6 +100,10 @@ describe.skipIf(!databaseUrl)('authentication', () => {
     }
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses.slice(5)).toEqual([429, 429]);
+    // O bloqueio é do endereço, não de todos: quem está em outra rede continua entrando.
+    expect(
+      (await signIn(createClient(context), 'ana@teste.dev', 'senha-errada-mesmo')).status,
+    ).toBe(401);
     expect(await context.prisma.rateLimit.count()).toBeGreaterThan(0);
   });
 

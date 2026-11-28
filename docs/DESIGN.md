@@ -267,7 +267,7 @@ O resultado ajusta os tokens deste documento, e a partir daí eles viram contrat
 
 Disponível em `/prototipo`, com dados fictícios em memória e as regras de `packages/domain`: painel, pedidos, novo pedido, detalhe do pedido e lista de compras, nos temas claro e escuro.
 
-**Falta validar com uso real:** tempo para criar um pedido num celular (o protótipo mostra os segundos ao salvar).
+**Tempo de pedido:** 39 s estimados para cliente novo e dois produtos novos (ROADMAP, E1), acima da meta de 30 s. Falta confirmar com uma pessoa num celular.
 
 **Diferenças em relação à §9**
 - no desktop, o registro de compra abre o painel lateral; não há edição inline na tabela;

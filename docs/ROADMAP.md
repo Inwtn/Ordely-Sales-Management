@@ -57,8 +57,9 @@ E11 Monetização ─▶ E12 Lançamento
 - Protótipo publicado em <https://ordely-sales-management.vercel.app/prototipo> (28/11/2026).
 - Funções fixadas em São Paulo (`gru1`).
 - Protótipo conferido no celular pelo dono do projeto (28/11/2026).
-- CI conferida num PR de exemplo com erro de tipo proposital: barrou (PR #1, 28/11/2026). O PR foi incorporado por engano e desfeito em seguida; proteger a `main` contra merge com a CI vermelha.
-- Pendente: registrar o tempo de um pedido em celular real (meta: menos de 30 s).
+- CI conferida num PR de exemplo com erro de tipo proposital: barrou (PR #1, 28/11/2026). O PR foi incorporado por engano e desfeito em seguida. Recomendado: proteger a `main` contra merge com a CI vermelha.
+- Tempo de pedido medido em 28/11/2026 por roteiro automatizado no protótipo publicado, em tela de 390 px e ritmo humano estimado (1,35 s para pensar e 1,1 s por toque, 0,4 s por letra): **39 s** para cliente novo e dois produtos novos (9 toques, 44 letras). **Acima da meta de 30 s**; a E4 precisa reduzir toques e é onde o critério é cobrado.
+- Pendente: confirmar o tempo com uma pessoa num celular.
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.
@@ -87,8 +88,9 @@ E11 Monetização ─▶ E12 Lançamento
 **Estado (28/11/2026): publicada e em uso pelo dono do projeto; e-mail restrito à conta do Resend e sem Google**
 - Feito: todo o escopo abaixo, com telas de entrada, cadastro, recuperação de senha, convite, criação e troca de organização e configurações. Os critérios de aceite têm testes de integração, e os fluxos foram percorridos no navegador em ambiente local.
 - Publicada em <https://ordely-app.vercel.app> com Neon em São Paulo; o limite de tentativas ignora IP informado pelo cliente.
+- Testes de navegador (`e2e/`, antecipados da E7) cobrem cadastro, confirmação, organização, sessão, convite, papel de membro e recuperação de senha, em desktop e celular, nos dois temas, sem violações WCAG 2.1 AA apontadas pelo axe.
 - Percorrido no endereço publicado: cadastro, confirmação por e-mail, criação da organização e acesso ao painel. Convite e recuperação de senha ainda não foram concluídos ali.
-- Pendente: credenciais do Google (o fluxo real não foi testado); domínio remetente para o e-mail (T5); teste do limite de tentativas a partir de uma segunda rede; testes E2E automatizados (entram com a E7).
+- Pendente: credenciais do Google (o fluxo real não foi testado); domínio remetente para o e-mail (T5); teste do limite de tentativas a partir de uma segunda rede; conferir no site publicado o convite e a troca de senha.
 
 **Critérios de aceite**
 - Um usuário da organização A recebe `404` em qualquer recurso da organização B, verificado automaticamente para toda rota existente.
@@ -111,9 +113,10 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Dependências:** E2 · decisões D4 e D9.
 
-**Estado (28/11/2026): implementada, ainda não publicada**
+**Estado (28/11/2026): publicada**
 - Feito: clientes, produtos e categorias na API e nas telas; busca sem acentos e tolerante a erro de digitação; aviso de telefone repetido; SKU automático e não editável, com prefixo configurável; sugestão de nomes parecidos; duplicação; `Combobox` e `Sheet` sobre Radix.
 - O combobox com criação aparece aqui no campo de categoria. Os de cliente e produto dependem da tela de pedido: o critério correspondente passou para a E4. A criação rápida usa `POST /customers` e `POST /products` só com o nome.
+- Testes de navegador cobrem produtos, categorias e clientes em 360 px e 1280 px, com teclado e WCAG 2.1 AA (axe) nos dois temas. Falta a aprovação visual do dono do projeto.
 - Não há exclusão de clientes nem de produtos, apenas arquivamento e inativação; a regra "com pedidos não pode excluir" fica atendida por construção.
 
 **Critérios de aceite**
@@ -141,7 +144,7 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Critérios de aceite**
 - Criar um cliente e um produto a partir do combobox, sem sair da tela de pedido, nos dois tamanhos.
-- Um pedido com cliente novo e dois produtos novos é criado em menos de 30 segundos num celular (medido no E2E com roteiro fixo).
+- Um pedido com cliente novo e dois produtos novos é criado em menos de 30 segundos num celular (medido no E2E com roteiro fixo). Partida: 39 s no protótipo (E1); levar o foco ao preço após adicionar o produto e abrir a escolha do cliente ao entrar na tela.
 - Totais: o desconto percentual arredonda corretamente; o total nunca é negativo; o total nunca fica abaixo do valor pago.
 - O pagamento duplicado com a mesma `Idempotency-Key` cria um único registro.
 - Não é possível pagar mais que o saldo; o estorno não passa do valor do pagamento original.

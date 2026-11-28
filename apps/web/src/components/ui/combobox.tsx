@@ -53,7 +53,8 @@ export function Combobox({
     <Popover.Root open={open} onOpenChange={change}>
       <Popover.Trigger
         type="button"
-        aria-label={selected ? `${label}: ${selected}` : label}
+        // O nome falado inclui o texto visível, para quem opera por voz (WCAG 2.5.3).
+        aria-label={`${label}: ${selected ?? placeholder}`}
         className={`${controlClass} flex items-center justify-between gap-2 text-left`}
       >
         <span className={`truncate ${selected ? '' : 'text-text-muted'}`}>

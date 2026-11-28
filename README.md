@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E3 — Clientes e produtos** (implementada, ainda não publicada). A E2 está publicada; faltam domínio de e-mail e login com Google. Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+> Fase atual: **E3 — Clientes e produtos** (publicada). Próxima: E4, pedidos e pagamentos. Pendências de etapas anteriores no [ROADMAP](docs/ROADMAP.md). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > Publicado: <https://ordely-app.vercel.app> · protótipo em <https://ordely-app.vercel.app/prototipo>
 
@@ -38,6 +38,8 @@ pnpm build && pnpm --filter @ordely/web start
 ```
 
 Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. Para incluir os testes com banco, defina `TEST_DATABASE_URL` (e `TEST_DATABASE_POOL_MAX=1` com o banco embutido).
+
+Testes de navegador (Playwright, desktop e celular, com acessibilidade): depois de `pnpm build` e das migrations, `pnpm --filter @ordely/e2e e2e`, com `E2E_DATABASE_URL` apontando para um banco de testes (e `DATABASE_POOL_MAX=1` com o embutido). Na primeira vez, `pnpm --filter @ordely/e2e exec playwright install chromium`. As portas 3001 e 3300 precisam estar livres.
 
 Para criar a primeira conta localmente, abra `http://localhost:3000/criar-conta` e use o link de confirmação que a API escreve no log.
 

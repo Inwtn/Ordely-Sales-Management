@@ -233,7 +233,7 @@ GET    /reports/purchase-cycles/{id}/summary
 | Multi-tenancy | Vitest + Supertest | Toda rota contra acesso cruzado (§5) | `apps/api/test/tenancy` |
 | Reconciliação | Vitest | Contadores e status gravados = recálculo | `apps/api/test` |
 | Contrato | Vitest | Responses validadas contra os schemas de `contracts` | `apps/api/test` |
-| E2E | Playwright | UC1 a UC10 do PRODUCT §7, em viewport mobile e desktop | `e2e/` |
+| E2E | Playwright + axe | UC1 a UC10 do PRODUCT §7, em viewport mobile e desktop, conforme as telas surgem; hoje contas e cadastros | `e2e/` |
 
 - O banco de teste sobe com Docker (Testcontainers localmente, serviço Postgres na CI). Cada arquivo de teste usa um schema isolado.
 - **Critério de pronto:** uma regra de negócio só está concluída com teste de integração. Um fluxo principal, com E2E. Interface funcionando não basta.
@@ -247,7 +247,7 @@ GET    /reports/purchase-cycles/{id}/summary
 **Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API (no mesmo projeto, com Services, em beta), Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
 Consequências para a API, que passa a rodar como função: sem estado em memória entre requisições, conexão com o banco por agrupador e nenhum processo de longa duração. Alternativa avaliada: Railway (US$ 5 ou mais, sempre ligado, sem adaptação).
 
-**CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build`; E2E quando existirem. A publicação é feita pela integração da Vercel com o GitHub.
+**CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build → API empacotada → E2E`. A publicação é feita pela integração da Vercel com o GitHub.
 
 **Migrations:** `prisma migrate deploy` em etapa de release, antes de a nova versão receber tráfego. Migrations só aditivas entre versões consecutivas (expand/contract) para evitar downtime.
 

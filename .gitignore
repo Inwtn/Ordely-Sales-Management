@@ -1,6 +1,9 @@
 node_modules
 dist
 apps/api/bundle
+e2e/.logs/
+test-results/
+playwright-report/
 .next
 .turbo
 coverage
