@@ -37,7 +37,7 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - API: health check, logger, tratamento de erros RFC 9457, OpenAPI.
 - Web: shell com navegação desktop e mobile, tokens do DESIGN.md, fonte, temas claro e escuro.
 - CI no GitHub Actions: lint, typecheck, test, build.
-- Deploy em staging (depende de T3).
+- Publicação do protótipo (T3).
 - **Protótipo de validação visual** (DESIGN §10).
 
 **Pré-requisitos:** Docker instalado; pnpm via corepack; decisão T3 (hospedagem).
@@ -47,13 +47,13 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - Direção visual "Operacional" escolhida e aplicada ao protótipo (`/prototipo`: painel, pedidos, novo pedido, detalhe e compras), verificada de 320 a 1440 px, claro e escuro (DESIGN.md).
 - Banco local sem Docker (Postgres embutido do Prisma), primeira migration (`pg_trgm`), health check com banco real e teste de integração; a CI aplica as migrations e roda esse teste.
 - Menu "Mais" na navegação móvel e página de Configurações.
-- Staging preparado em `render.yaml` ([DEPLOYMENT.md](DEPLOYMENT.md)); comandos de build e start validados numa cópia limpa.
-- Pendente: fazer o primeiro deploy (exige conta no Render); medir o tempo de um pedido em celular real.
+- Hospedagem decidida: Vercel, com custo zero no início ([DEPLOYMENT.md](DEPLOYMENT.md)); web preparado para publicar o protótipo.
+- Pendente: primeiro deploy (exige conta na Vercel); medir o tempo de um pedido em celular real.
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.
 - A CI passa num PR de exemplo e falha com um erro de tipo ou de lint introduzido de propósito.
-- Staging responde `/api/health` com o banco conectado.
+- O protótipo abre no endereço publicado. A verificação da API publicada com banco passa para a E2.
 - Testes de `Money`: soma, conversão BRL↔USD↔PYG, arredondamento meio para cima, nunca `number` para valores.
 - Protótipo aprovado; tokens do DESIGN.md ajustados e marcados como definitivos.
 

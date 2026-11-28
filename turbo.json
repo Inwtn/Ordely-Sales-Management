@@ -4,7 +4,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["API_URL", "APP_URL", "DATABASE_URL"]
+      "env": ["API_URL", "APP_URL", "DATABASE_URL", "VERCEL", "VERCEL_PROJECT_PRODUCTION_URL"]
     },
     "dev": {
       "dependsOn": ["^build"],

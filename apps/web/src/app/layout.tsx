@@ -8,8 +8,13 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
 
+const productionDomain = process.env['VERCEL_PROJECT_PRODUCTION_URL'];
+const appUrl =
+  process.env['APP_URL'] ??
+  (productionDomain ? `https://${productionDomain}` : 'http://localhost:3000');
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env['APP_URL'] ?? 'http://localhost:3000'),
+  metadataBase: new URL(appUrl),
   title: { default: messages.brand, template: `%s · ${messages.brand}` },
   description: messages.tagline,
   icons: {

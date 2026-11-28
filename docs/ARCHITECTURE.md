@@ -164,7 +164,7 @@ SQL cru (locks, relatórios) passa por helpers que exigem `organizationId` como 
 - `@Roles('owner')` nas rotas de membros e configurações.
 - Regras de propriedade (o pedido pertence à organização) são garantidas pelo client com tenant: um recurso de outra organização simplesmente não é encontrado (`404`, nunca `403`, para não revelar existência).
 
-**Rate limiting:** `@nestjs/throttler` com store em memória (uma instância). Limites mais estritos em login, cadastro, recuperação de senha e convites. Com mais de uma instância, troca-se para um store compartilhado, e é aí que o Redis entra.
+**Rate limiting:** limites mais estritos em login, cadastro, recuperação de senha e convites. Na Vercel há várias instâncias, então o contador precisa ser **compartilhado**: começar pelo próprio Postgres (a biblioteca de autenticação e um store do `@nestjs/throttler`), sem Redis. Avaliar um serviço dedicado só se a carga no banco justificar.
 
 ---
 
@@ -245,11 +245,10 @@ GET    /reports/purchase-cycles/{id}/summary
 
 **Ambientes:** local (Compose) → staging → produção. Previews por PR ficam para depois.
 
-**Hospedagem — [ABERTO · recomendação T3].**
-**Recomendação:** um único provedor PaaS para API, web e Postgres gerenciado (Railway ou Render), com backup automático e point-in-time recovery. Menos peças para uma equipe pequena.
-Alternativa: web na Vercel e API mais banco no Railway, Render ou Fly. Funciona bem, mas são dois painéis e duas cobranças, e é preciso cuidar do proxy entre domínios.
+**Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API, Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
+Consequências para a API, que passa a rodar como função: sem estado em memória entre requisições, conexão com o banco por agrupador e nenhum processo de longa duração. Alternativa avaliada: Railway (US$ 5 ou mais, sempre ligado, sem adaptação).
 
-**CI (GitHub Actions):** a cada PR, `lint → typecheck → test (unit + integração + tenancy) → build`. Na `main`, também E2E e deploy em staging. Produção por promoção manual.
+**CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build`; E2E quando existirem. A publicação é feita pela integração da Vercel com o GitHub.
 
 **Migrations:** `prisma migrate deploy` em etapa de release, antes de a nova versão receber tráfego. Migrations só aditivas entre versões consecutivas (expand/contract) para evitar downtime.
 
@@ -276,7 +275,7 @@ Alternativa: web na Vercel e API mais banco no Railway, Render ou Fly. Funciona 
 |---|---|---|---|
 | T1 | Biblioteca de autenticação | Better Auth, só para identidade | Início da E2 |
 | T2 | Login com Google | Sim, no MVP | E2 |
-| T3 | Hospedagem | Um PaaS único. Staging preparado para o Render (`render.yaml`); a escolha de produção segue aberta | Primeiro deploy em staging (E1) |
+| T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E8 |
 | T5 | Provedor de e-mail | Resend ou equivalente com domínio próprio | E2 |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |

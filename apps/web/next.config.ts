@@ -1,11 +1,13 @@
 import type { NextConfig } from 'next';
 
-const apiUrl = process.env['API_URL'] ?? 'http://localhost:3001';
+// Fora do desenvolvimento local, só há proxy quando a API tem endereço: na Vercel o protótipo
+// é publicado sem API.
+const apiUrl = process.env['API_URL'] ?? (process.env['VERCEL'] ? null : 'http://localhost:3001');
 
 const config: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
-    return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }];
+    return apiUrl ? [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }] : [];
   },
 };
 

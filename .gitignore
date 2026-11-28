@@ -10,3 +10,4 @@ coverage
 .DS_Store
 **/src/generated
 .playwright-mcp/
+.vercel

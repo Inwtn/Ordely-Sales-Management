@@ -2,35 +2,44 @@
 
 Arquitetura e operação em [ARCHITECTURE.md §10](ARCHITECTURE.md#10-infraestrutura-operação-e-segurança).
 
-## Staging no Render
+## Etapas
 
-Configuração em [`render.yaml`](../render.yaml): API, web e Postgres, todos no plano gratuito.
+| Etapa | Web | API | Banco | Custo |
+|---|---|---|---|---|
+| **Agora: protótipo** | Vercel Hobby | não publicada | não publicado | zero |
+| Com a E2 | Vercel | Vercel | Neon (plano gratuito) | zero enquanto o uso não for comercial |
+| A partir do piloto | Vercel Pro | Vercel Pro | Neon | a partir de US$ 20 por membro ao mês, mais o banco se exceder o gratuito |
 
-**Estado:** arquivo preparado; **ainda não houve deploy**. Os comandos de build e start foram executados localmente numa cópia limpa do repositório, mas o arquivo não foi validado pelo Render.
+**Atenção: o plano Hobby da Vercel é só para uso não comercial.** A Ordely é um produto comercial. Antes de qualquer cliente ou usuário real, passar para o Pro ou trocar de provedor. Não há confirmação oficial de que testar um protótipo próprio se enquadre como não comercial: conferir os [termos](https://vercel.com/legal/terms).
 
-### Primeiro deploy
+Preços e limites consultados em 28/11/2026; confirmar nas páginas oficiais.
+
+## Publicar o protótipo na Vercel
+
+**Estado:** configuração preparada ([`apps/web/vercel.json`](../apps/web/vercel.json)); **ainda não houve deploy**. O build foi reproduzido localmente numa cópia limpa, mas não foi validado pela Vercel.
 
 1. Enviar a `main` para o GitHub.
-2. No Render, criar uma conta e escolher **New → Blueprint**, apontando para o repositório.
-3. Quando pedir os valores:
-   - `API_URL`: `https://ordely-staging-api.onrender.com`
-   - `APP_URL`: `https://ordely-staging-web.onrender.com`
-4. Aguardar o deploy e conferir `https://ordely-staging-api.onrender.com/api/v1/health`: a resposta esperada é `{"status":"ok","database":"up"}`.
-5. Se o Render atribuir outros endereços (nome já em uso), corrigir as duas variáveis no painel e refazer o deploy do web. `API_URL` é lida no build.
+2. Na Vercel, entrar com a conta do GitHub e escolher **Add New → Project**, importando o repositório.
+3. Antes de confirmar:
+   - **Root Directory:** `apps/web`;
+   - manter ativa a opção de incluir arquivos fora do diretório raiz (os pacotes de `packages/` são necessários);
+   - **Environment Variables:** `ENABLE_EXPERIMENTAL_COREPACK` = `1`, para usar a versão do pnpm declarada no `package.json`.
+4. Fazer o deploy e abrir `https://<projeto>.vercel.app/prototipo`.
 
-`autoDeployTrigger: checksPass` faz o deploy só depois que a CI passa.
+O endereço é público. O protótipo tem apenas dados fictícios e pede aos buscadores que não o indexem. Cada push na `main` publica uma nova versão.
 
-### Limites do plano gratuito
+Sem `API_URL`, o web publicado não encaminha `/api` para lugar nenhum. `APP_URL` é opcional: na Vercel, o endereço de produção é detectado.
 
-| Limite | Efeito |
-|---|---|
-| Serviço web hiberna após 15 minutos sem tráfego | A primeira visita demora cerca de um minuto |
-| 750 horas de instância por mês na conta | Dois serviços sempre ativos ultrapassam o limite |
-| Postgres expira 30 dias depois de criado (mais 14 dias de carência) | **Não guardar dados que importem** |
-| Postgres sem backup | Idem |
-| Sem rede privada de entrada e sem `preDeployCommand` | A web chama a API pelo endereço público; a migration roda no start |
+## Antes de publicar a API (E2)
 
-**Antes do piloto (E7):** passar para planos pagos, usar `preDeployCommand` para as migrations, ligar a web à API pela rede privada e testar a restauração de backup.
+- Criar o banco no Neon **na mesma região das funções**. A Vercel tem São Paulo (`gru1`); confirmar se o Neon oferece `sa-east-1` no plano usado.
+- Usar a conexão com agrupador (pooler) na aplicação e a direta nas migrations.
+- O limite de tentativas não pode ficar em memória: há várias instâncias (ARCHITECTURE §6).
+- Executar `prisma migrate deploy` no build de produção.
+
+## Antes do piloto (E7)
+
+Plano pago, backup com restauração testada e domínio próprio.
 
 ## Banco local
 

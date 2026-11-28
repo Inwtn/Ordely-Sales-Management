@@ -12,7 +12,7 @@ Plataforma de gestão comercial orientada à demanda: registre os pedidos primei
 | [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md) | Entidades, diagrama ER, invariantes, concorrência e dinheiro                               |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, estrutura, módulos, multi-tenancy, autenticação, API, testes, infraestrutura e ADRs |
 | [docs/DESIGN.md](docs/DESIGN.md)             | Direção visual, marca e design system                                                      |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)     | Staging e banco local                                                                      |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)     | Publicação e banco local                                                                   |
 | [docs/ROADMAP.md](docs/ROADMAP.md)           | Entregas, critérios de aceite e piloto                                                     |
 
 Esses documentos são a fonte de verdade para pessoas e agentes de IA que trabalham no projeto.
@@ -37,4 +37,4 @@ pnpm build && pnpm --filter @ordely/web start
 
 Verificações: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. Para incluir os testes com banco, defina `TEST_DATABASE_URL`.
 
-Staging e banco local em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Publicação e banco local em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
