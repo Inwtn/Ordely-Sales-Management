@@ -50,9 +50,10 @@ export async function linkSentTo(email: string, containing: string): Promise<str
 export async function expectAccessible(page: Page, screen: string): Promise<void> {
   for (const theme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    // A folha entra com uma transição curta, que altera as cores enquanto dura.
+    // A folha entra com uma transição curta, que altera as cores enquanto dura. Uma animação
+    // interrompida (o esqueleto que dá lugar à lista) também conta como terminada.
     await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((animation) => animation.finished)),
+      Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
     );
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
