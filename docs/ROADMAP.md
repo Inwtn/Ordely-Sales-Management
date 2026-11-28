@@ -48,7 +48,9 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
 - Banco local sem Docker (Postgres embutido do Prisma), primeira migration (`pg_trgm`), health check com banco real e teste de integração; a CI aplica as migrations e roda esse teste.
 - Menu "Mais" na navegação móvel e página de Configurações.
 - Hospedagem decidida: Vercel, com custo zero no início ([DEPLOYMENT.md](DEPLOYMENT.md)); web preparado para publicar o protótipo.
-- Pendente: primeiro deploy (exige conta na Vercel); medir o tempo de um pedido em celular real.
+- Protótipo publicado em <https://ordely-sales-management.vercel.app/prototipo> (28/11/2026).
+- Funções fixadas em São Paulo (`gru1`).
+- Pendente: medir o tempo de um pedido em celular real.
 
 **Critérios de aceite**
 - `pnpm i && pnpm dev` sobe web, api e banco localmente.

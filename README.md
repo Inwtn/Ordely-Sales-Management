@@ -3,6 +3,8 @@
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
 > Fase atual: **E1 — Fundação** (em andamento). Veja o estado em [docs/ROADMAP.md](docs/ROADMAP.md).
+>
+> Protótipo publicado: <https://ordely-sales-management.vercel.app/prototipo>
 
 ## Documentação
 

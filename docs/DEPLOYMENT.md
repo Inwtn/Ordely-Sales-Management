@@ -16,7 +16,9 @@ Preços e limites consultados em 28/11/2026; confirmar nas páginas oficiais.
 
 ## Publicar o protótipo na Vercel
 
-**Estado:** configuração preparada ([`apps/web/vercel.json`](../apps/web/vercel.json)); **ainda não houve deploy**. O build foi reproduzido localmente numa cópia limpa, mas não foi validado pela Vercel.
+**Estado: publicado em 28/11/2026** em <https://ordely-sales-management.vercel.app/prototipo>, projeto `ordely-sales-management`, com a configuração de [`apps/web/vercel.json`](../apps/web/vercel.json). Cada push na `main` publica uma nova versão.
+
+Verificado como visitante sem login: telas em celular e desktop, criação de um pedido, ícones e imagem de compartilhamento. As páginas estáticas saem da borda em São Paulo, e as funções rodam na mesma região (`regions: ["gru1"]`; o padrão seria Washington). O banco, na E2, deve ficar junto.
 
 1. Enviar a `main` para o GitHub.
 2. Na Vercel, entrar com a conta do GitHub e escolher **Add New → Project**, importando o repositório.
