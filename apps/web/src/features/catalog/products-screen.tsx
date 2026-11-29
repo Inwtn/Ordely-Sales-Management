@@ -91,7 +91,7 @@ export function ProductsScreen() {
         />
         <Select
           label="Categoria"
-          className="rounded-full! lg:w-56!"
+          className="lg:w-56!"
           value={categoryId}
           options={[
             { value: '', label: 'Todas as categorias' },

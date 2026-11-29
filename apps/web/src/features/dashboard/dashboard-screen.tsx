@@ -5,7 +5,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { EmptyState, PageHeader, Panel } from '@/components/page-header';
-import { Avatar } from '@/components/ui/avatar';
 import { buttonClass } from '@/components/ui/button';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { Select } from '@/components/ui/select';
@@ -42,7 +41,7 @@ export function DashboardScreen() {
           data && data.orders > 0 ? (
             <Select
               label="Mês dos indicadores"
-              className="w-52! rounded-full!"
+              className="w-52!"
               value={month}
               options={recentMonths(MONTHS).map((value) => ({ value, label: monthName(value) }))}
               onChange={setMonth}
@@ -74,7 +73,7 @@ export function DashboardScreen() {
               </Panel>
             </div>
             <div className="flex min-w-0 flex-col gap-4">
-              <Panel title="No mês" label="Período" flush>
+              <Panel title="No mês" label="Período">
                 <dl className="divide-y divide-border">
                   <Indicator
                     label="Vendas"
@@ -150,7 +149,7 @@ function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) =>
         <Link
           key={step.title}
           href={step.href}
-          className={`flex min-w-0 flex-col gap-1 rounded-md px-4 py-4 lg:rounded-none ${step.tone}`}
+          className={`flex min-w-0 flex-col gap-1 px-4 py-4 ${step.tone}`}
         >
           <span className="text-[13px] font-semibold">{step.title}</span>
           <span className="truncate font-mono text-[20px] font-bold leading-8 tracking-tighter sm:text-[24px] lg:text-[21px] xl:text-[27px] xl:leading-10 2xl:text-[30px]">
@@ -170,39 +169,35 @@ function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) =>
 function Debtors({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
   if (data.debtors.length === 0) return null;
   return (
-    <section aria-label="Quem mais deve" className="ink-surface rounded-md px-2 py-3">
-      <h2 className="px-3 py-1 text-[15px] font-semibold">Quem mais deve</h2>
-      <ul>
+    <Panel title="Quem mais deve">
+      <ul className="divide-y divide-border">
         {data.debtors.map((debtor) => (
           <li key={debtor.customerId}>
             <Link
               href={`/pedidos?cliente=${debtor.customerId}&filtro=saldo`}
-              className="flex min-h-14 items-center gap-3 rounded-sm px-3 py-2 hover:bg-surface"
+              className="flex min-h-14 items-center gap-3 py-2 hover:bg-surface-subtle"
             >
-              <Avatar name={debtor.customerName} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{debtor.customerName}</span>
                 <span className="block text-xs text-text-muted">
                   {debtor.orders} {plural(debtor.orders, 'pedido', 'pedidos')}
                 </span>
               </span>
-              <span className="shrink-0 font-mono text-[13px] text-accent-text">
-                {amount(debtor.balanceMinor)}
-              </span>
+              <span className="shrink-0 font-mono text-[13px]">{amount(debtor.balanceMinor)}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
 function Indicator({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     // Numa lista de descrição, termo e valores são filhos diretos do mesmo grupo.
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 md:px-5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3">
       <dt className="text-[13px] text-text-muted">{label}</dt>
-      <dd className="font-mono text-[18px] font-bold">{value}</dd>
+      <dd className="font-mono text-[18px] font-medium">{value}</dd>
       <dd className="w-full text-xs text-text-muted">{note}</dd>
     </div>
   );
@@ -222,10 +217,8 @@ function Attention({ data, amount }: { data: DashboardDto; amount: (minor: strin
   };
 
   return (
-    <Panel title={messages.dashboard.attention} flush>
-      {nothing ? (
-        <p className="px-4 pb-4 text-text-muted md:px-5">{messages.dashboard.attentionEmpty}</p>
-      ) : null}
+    <Panel title={messages.dashboard.attention}>
+      {nothing ? <p className="pb-4 text-text-muted">{messages.dashboard.attentionEmpty}</p> : null}
       <OrderGroup title="Atrasados" group={late} action="Abrir" detail={due} />
       <OrderGroup
         title="Prontos para entrega"
@@ -285,7 +278,7 @@ function OrderGroup({
         />
       ))}
       {hidden > 0 ? (
-        <li className="px-4 py-2 text-xs text-text-muted md:px-5">
+        <li className="py-2 text-xs text-text-muted">
           {more ? (
             <Link href={more} className="text-accent-text">
               Mais {hidden} na lista de pedidos
@@ -310,7 +303,7 @@ function Group({
 }) {
   return (
     <div>
-      <h3 className="flex items-center justify-between bg-surface-subtle px-4 py-2 text-xs font-semibold text-text-muted md:px-5">
+      <h3 className="flex items-center justify-between border-b border-border py-2 text-xs font-semibold text-text-muted">
         {title} <span className="font-mono font-normal">{count}</span>
       </h3>
       <ul className="divide-y divide-border">{children}</ul>
@@ -333,7 +326,7 @@ function Item({
     <li>
       <Link
         href={href}
-        className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-surface-subtle md:px-5"
+        className="flex min-h-14 items-center justify-between gap-3 py-2 hover:bg-surface-subtle"
       >
         <span className="min-w-0">
           <span className="block truncate font-semibold">{title}</span>

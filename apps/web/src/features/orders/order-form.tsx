@@ -300,7 +300,7 @@ export function OrderForm({ order }: { order?: OrderDto }) {
         </Panel>
 
         {order ? null : (
-          <div className="card px-4 py-2 md:px-5">
+          <div className="border-t border-border-strong py-1">
             <Disclosure title="Registrar adiantamento">
               <div className="grid grid-cols-2 gap-3 pb-3">
                 <Field label="Valor recebido">
@@ -324,7 +324,7 @@ export function OrderForm({ order }: { order?: OrderDto }) {
         )}
       </div>
 
-      <div className="ink-surface fixed inset-x-0 bottom-0 z-10 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-4 md:rounded-md md:p-5">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-text bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:mt-4 md:bg-transparent md:px-0 md:pb-0">
         <p role="alert" className="mb-2 text-[13px] text-danger empty:hidden">
           {message}
         </p>

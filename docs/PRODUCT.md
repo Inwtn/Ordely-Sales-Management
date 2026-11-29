@@ -31,7 +31,7 @@ O diferencial está na lista de compras, que consolida a demanda e a devolve aos
 
 ### Nome
 
-**[DECIDIDO]** Identidade visual e frase "Gestão de vendas e pedidos orientada à demanda." definidas no catálogo de marca (`docs/brand/`, DESIGN §0).
+**[DECIDIDO]** (29/11/2026) Nova identidade visual e frase "Da demanda à compra, em um só lugar.", da folha de marca em `docs/brand/` (DESIGN §0).
 
 **[ABERTO · recomendação]** Disponibilidade legal do nome ainda não verificada:
 - verificar registro (INPI e, se houver expansão, USPTO e DINAPI no Paraguai) e domínio;

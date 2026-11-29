@@ -56,7 +56,7 @@ interface NavigationProps {
 /** Menu lateral estreito, com o nome sob o ícone. */
 export function Sidebar({
   items = appItems,
-  newOrderHref = '/pedidos/novo',
+  newOrderHref,
   footerItems = [settingsItem],
   account,
 }: NavigationProps) {
@@ -83,12 +83,15 @@ export function Sidebar({
       <Link href={items[0]?.href ?? '/'} aria-label={messages.brand} className="mx-auto mb-2">
         <BrandMark size={34} />
       </Link>
-      <Link
-        href={newOrderHref}
-        className="mb-2 flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-sm bg-accent text-[11px] font-semibold leading-none text-on-accent hover:bg-accent-hover"
-      >
-        <Plus size={22} aria-hidden /> {messages.nav.newOrder}
-      </Link>
+      {/* No app, o pedido novo nasce na tela de Pedidos; o protótipo mantém o atalho aqui. */}
+      {newOrderHref ? (
+        <Link
+          href={newOrderHref}
+          className="mb-2 flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-sm bg-accent text-[11px] font-semibold leading-none text-on-accent hover:bg-accent-hover"
+        >
+          <Plus size={22} aria-hidden /> {messages.nav.newOrder}
+        </Link>
+      ) : null}
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
         {items.map(renderLink)}
         {footerItems.length > 0 ? (
@@ -159,7 +162,7 @@ export function BottomNav({
           aria-label={messages.nav.newOrder}
           className="flex h-16 items-center justify-center"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent">
+          <span className="flex h-12 w-12 items-center justify-center rounded-sm bg-accent text-on-accent">
             <Plus size={24} aria-hidden />
           </span>
         </Link>

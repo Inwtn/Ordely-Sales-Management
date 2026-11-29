@@ -7,21 +7,19 @@ export interface Figure {
   strong?: boolean;
 }
 
-/** Faixa de números no topo de uma lista. */
+/** Números no topo de uma lista, sem caixas: um filete separa um do outro. */
 export function Figures({ figures }: { figures: Figure[] }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
+    <dl className="mb-4 grid grid-cols-2 gap-y-3 border-y border-border py-3 lg:flex">
       {figures.map((figure) => (
         <div
           key={figure.label}
-          className={`flex min-w-0 flex-col gap-1 rounded-md px-4 py-3 ${
-            figure.strong ? 'ink-surface' : 'card'
-          }`}
+          className="min-w-0 border-border px-4 odd:pl-0 even:border-l lg:border-l lg:px-8 lg:first:border-l-0 lg:first:pl-0 lg:odd:pl-8 lg:first:pl-0!"
         >
           <dt className="truncate text-[12px] text-text-muted">{figure.label}</dt>
           <dd
-            className={`truncate font-mono text-[20px] font-bold tracking-tight md:text-[24px] ${
-              figure.strong ? 'text-accent-text' : ''
+            className={`truncate font-mono text-[20px] tracking-tight md:text-[28px] md:leading-9 ${
+              figure.strong ? 'font-bold text-accent-text' : 'font-medium'
             }`}
           >
             {figure.value}

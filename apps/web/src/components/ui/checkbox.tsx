@@ -19,7 +19,7 @@ export function CheckRow({
       <Primitive.Root
         checked={checked}
         onCheckedChange={onChange}
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border border-border-strong bg-surface data-[state=checked]:border-accent data-[state=checked]:bg-accent"
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-border-strong bg-surface data-[state=checked]:border-accent data-[state=checked]:bg-accent"
       >
         <Primitive.Indicator>
           <Check size={14} strokeWidth={3} aria-hidden className="text-on-accent" />

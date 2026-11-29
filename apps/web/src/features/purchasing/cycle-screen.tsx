@@ -203,7 +203,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
               <h2 className="px-1 py-1 text-[13px] font-semibold text-text-muted md:py-2">
                 {category} <span className="font-mono font-normal">{rows.length}</span>
               </h2>
-              <ul className="card mb-3 divide-y divide-border overflow-hidden">
+              <ul className="mb-3 divide-y divide-border border-y border-border-strong">
                 {rows.map((row) => (
                   <li key={row.productId}>
                     <ProductLine
@@ -259,7 +259,7 @@ function ProductLine({
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-subtle"
+      className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left hover:bg-surface-subtle"
     >
       <Tile
         state={row.unavailable ? 'unavailable' : row.missing === 0 ? 'done' : 'pending'}

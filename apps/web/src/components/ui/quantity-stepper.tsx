@@ -3,7 +3,7 @@
 import { Minus, Plus } from 'lucide-react';
 
 const stepClass =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-surface-subtle disabled:opacity-30 md:h-8 md:w-8';
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-subtle disabled:opacity-30 md:h-8 md:w-8';
 
 export function QuantityStepper({
   value,
@@ -20,7 +20,7 @@ export function QuantityStepper({
 }) {
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   return (
-    <div className="inline-flex shrink-0 items-center rounded-full border border-border-strong bg-surface p-px md:p-[3px]">
+    <div className="inline-flex shrink-0 items-center rounded-sm border border-border-strong bg-surface p-px md:p-[3px]">
       <button
         type="button"
         aria-label={`Diminuir ${label}`}

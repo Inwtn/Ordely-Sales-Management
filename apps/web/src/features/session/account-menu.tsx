@@ -50,7 +50,7 @@ export function AccountButton() {
       <DropdownMenu.Trigger className="flex w-full flex-col items-center gap-1 rounded-sm py-1.5 text-[11px] text-text-muted hover:bg-surface hover:text-text data-[state=open]:bg-surface">
         <span
           aria-hidden
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-subtle text-[12px] font-bold text-text"
+          className="flex h-9 w-9 items-center justify-center rounded-sm bg-surface-subtle text-[12px] font-bold text-text"
         >
           {initials(organization.name)}
         </span>

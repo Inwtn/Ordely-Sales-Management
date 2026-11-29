@@ -91,7 +91,7 @@ function NewCycleForm({ proposal }: { proposal: ProposalDto }) {
         description={`${units} ${units === 1 ? 'unidade' : 'unidades'} a comprar`}
       />
       <div className="flex flex-col gap-4">
-        <div className="card grid grid-cols-[1fr_170px] gap-3 p-4 md:p-5">
+        <div className="grid grid-cols-[1fr_170px] gap-3">
           <Field label="Nome da lista">
             <Input maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
@@ -112,7 +112,7 @@ function NewCycleForm({ proposal }: { proposal: ProposalDto }) {
                 onToggle={(id) => setSkippedOrders((current) => toggled(current, id))}
               />
             </Panel>
-            <div className="card px-4 py-2 md:px-5">
+            <div className="border-t border-border-strong py-1">
               <Disclosure
                 title={`Tirar produtos (${products.size - skippedProducts.size} na lista)`}
               >

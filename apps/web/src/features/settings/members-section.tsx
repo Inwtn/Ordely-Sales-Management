@@ -45,7 +45,7 @@ export function MembersSection({ currentUserId }: { currentUserId: string }) {
       {members.data ? (
         <ul className="divide-y divide-border">
           {members.data.map((member) => (
-            <li key={member.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 md:px-5">
+            <li key={member.id} className="flex flex-wrap items-center gap-2 py-2.5">
               <span className="min-w-0 flex-1 basis-48">
                 <span className="block truncate font-semibold">
                   {member.name}

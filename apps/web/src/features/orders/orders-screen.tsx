@@ -2,7 +2,7 @@
 
 import type { OrderFilter, OrderSummaryDto } from '@ordely/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EmptyState, PageHeader } from '@/components/page-header';
@@ -71,7 +71,15 @@ export function OrdersScreen() {
 
   return (
     <>
-      <PageHeader title={messages.nav.orders} />
+      <PageHeader
+        title={messages.nav.orders}
+        // No celular, o botão "+" da barra inferior já faz isso.
+        actions={
+          <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
+            <Plus size={16} aria-hidden /> {messages.nav.newOrder}
+          </Link>
+        }
+      />
       <Figures
         figures={[
           {

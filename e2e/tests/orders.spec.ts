@@ -143,6 +143,10 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await page.goto('/pedidos');
   await expect(page.getByRole('button', { name: /João Silva/ })).toBeVisible();
   await expectAccessible(page, 'lista de pedidos');
+  // Um só caminho visível para o pedido novo: no topo da tela ou, no celular, na barra.
+  await expect(
+    page.getByRole('link', { name: 'Novo pedido' }).filter({ visible: true }),
+  ).toHaveCount(1);
   await page.getByRole('button', { name: /^Com saldo/ }).click();
   await expect(page.getByText('Nenhum pedido com esses filtros.')).toBeVisible();
   await page.getByRole('button', { name: /^Cancelados/ }).click();

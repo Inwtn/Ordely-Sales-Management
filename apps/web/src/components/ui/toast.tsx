@@ -38,12 +38,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-36 z-50 flex justify-center md:bottom-5 md:left-28 md:right-auto"
       >
         {toast ? (
-          <div className="ink-surface pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-full py-1.5 pl-5 pr-2 shadow-[0_8px_24px_rgb(0_0_0/0.28)]">
+          <div className="ink-surface pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-sm py-1.5 pl-5 pr-2 shadow-[0_8px_24px_rgb(0_0_0/0.28)]">
             <p className="py-1 text-[13px]">{toast.message}</p>
             {toast.action ? (
               <button
                 type="button"
-                className="h-11 shrink-0 rounded-full px-3 text-[13px] font-semibold text-accent-text hover:bg-surface md:h-9"
+                className="h-11 shrink-0 rounded-sm px-3 text-[13px] font-semibold text-accent-text hover:bg-surface md:h-9"
                 onClick={() => {
                   toast.action?.run();
                   setToast(null);

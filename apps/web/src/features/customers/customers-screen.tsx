@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
@@ -101,15 +100,7 @@ export function CustomersScreen() {
             rows={items}
             onOpen={setEditing}
             columns={[
-              {
-                header: 'Nome',
-                cell: (customer) => (
-                  <span className="flex items-center gap-3">
-                    <Avatar name={customer.name} />
-                    <span className="truncate">{customer.name}</span>
-                  </span>
-                ),
-              },
+              { header: 'Nome', cell: (customer) => customer.name },
               { header: 'Contato', cell: contactOf },
               { header: 'E-mail', cell: (customer) => customer.email },
             ]}

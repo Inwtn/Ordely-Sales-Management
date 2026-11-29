@@ -49,7 +49,7 @@ export function InvitationsSection() {
     <Section title="Convites pendentes" count={invitations.data?.length}>
       <form
         noValidate
-        className="flex flex-col gap-3 border-b border-border px-4 pt-2 pb-4 md:flex-row md:items-start md:px-5"
+        className="flex flex-col gap-3 border-b border-border pt-2 pb-4 md:flex-row md:items-start"
         onSubmit={form.handleSubmit((values) => invite.mutate(values))}
       >
         <div className="flex-1">
@@ -87,13 +87,13 @@ export function InvitationsSection() {
           {invite.isPending ? 'Enviando…' : 'Convidar'}
         </Button>
       </form>
-      <div className="px-4 empty:hidden md:px-5">
+      <div className="empty:hidden">
         <FormError message={invite.error?.message} />
       </div>
       {invitations.data ? (
         <ul className="divide-y divide-border">
           {invitations.data.map((invitation) => (
-            <li key={invitation.id} className="flex items-center gap-2 px-4 py-2.5 md:px-5">
+            <li key={invitation.id} className="flex items-center gap-2 py-2.5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{invitation.email}</span>
                 <span className="block text-xs text-text-muted">
@@ -114,7 +114,7 @@ export function InvitationsSection() {
             </li>
           ))}
           {invitations.data.length === 0 ? (
-            <li className="px-4 py-3 text-text-muted md:px-5">Nenhum convite pendente.</li>
+            <li className="py-3 text-text-muted">Nenhum convite pendente.</li>
           ) : null}
         </ul>
       ) : (

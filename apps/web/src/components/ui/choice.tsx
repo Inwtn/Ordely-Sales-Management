@@ -33,7 +33,7 @@ export function ChoiceGroup<T extends string>({
             key={option.value}
             value={option.value}
             className={`min-h-11 border border-border-strong bg-surface px-4 text-[14px] font-medium hover:bg-surface-subtle data-[state=checked]:border-accent data-[state=checked]:bg-accent-subtle data-[state=checked]:text-text md:min-h-9 md:text-[13px] ${
-              stacked ? 'rounded-sm py-2 text-left' : 'rounded-full'
+              stacked ? 'rounded-sm py-2 text-left' : 'rounded-sm'
             }`}
           >
             {option.label}

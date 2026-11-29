@@ -170,10 +170,10 @@ function OrderView({ order }: { order: OrderDto }) {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Block title="Itens" flush>
+          <Block title="Itens">
             <ul className="divide-y divide-border">
               {order.items.map((item) => (
-                <li key={item.id} className="flex min-h-16 items-center gap-3 px-4 py-3 md:px-5">
+                <li key={item.id} className="flex min-h-16 items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[14px]">
                       {item.productName}

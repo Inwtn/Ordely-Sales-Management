@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="380" viewBox="0 0 720 190">
+  <rect width="720" height="190" fill="#FF854D"/>
+  
+  <g transform="translate(40 36) scale(0.122) translate(-60 -58)">
+  <path fill="#FFFFFF" d="M62 951 L195 697 Q224 642 286 642 L634 642 Q662 642 678 626 L690 640 L530 898 L305 898 Q262 899 200 916 L80 960 Q56 970 62 951 Z"/>
+  <path fill="#FFFFFF" fill-opacity="0.86" d="M865 220 Q940 219 980 250 Q1025 290 1025 350 L1025 552 Q1025 574 1015 595 L906 826 Q872 898 782 898 L529 898 L678 628 Q688 618 694 603 Z"/>
+  <path fill="#FFFFFF" d="M62 636 L62 446 Q62 406 82 374 L250 121 Q292 55 372 55 L742 55 Q804 55 842 98 L978 250 Q936 222 865 222 Q820 221 775 234 Q720 250 668 250 L490 250 Q456 250 434 272 Q422 285 412 302 L80 628 Q62 650 62 636 Z"/>
+  </g>
+  <text x="186" y="133" fill="#FFFFFF" font-family="Inter, Helvetica, Arial, sans-serif" font-size="112" font-weight="700" letter-spacing="-4">Ordely<tspan dy="-62" dx="6" font-size="24" letter-spacing="0">™</tspan></text>
+</svg>

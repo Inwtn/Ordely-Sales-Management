@@ -20,7 +20,7 @@ export function RatesSection({ base }: { base: CurrencyCode }) {
   const rates = useQuery({ queryKey: RATES_KEY, queryFn: resultsApi.rates });
   return (
     <Section title="Taxas de câmbio">
-      <p className="border-b border-border px-4 pb-3 text-xs text-text-muted md:px-5">
+      <p className="border-b border-border pb-3 text-xs text-text-muted">
         Sugestão para compras, despesas e estimativas. Em branco, vale a última taxa usada. Compras
         já registradas não mudam.
       </p>
@@ -67,7 +67,7 @@ function RateRow({
   }
   const last = rates.configured[code] ? undefined : rates.suggested[code];
   return (
-    <li className="px-4 py-2.5 md:px-5">
+    <li className="py-2.5">
       <form noValidate className="flex items-center gap-2" onSubmit={submit}>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">1 {code}</span>

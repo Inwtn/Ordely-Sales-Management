@@ -66,7 +66,7 @@ export function ExpensesScreen() {
           lista de compras.
         </EmptyState>
       ) : (
-        <div className="card px-4 py-1">
+        <div className="border-y border-border-strong">
           <ExpenseList expenses={expenses.data.items} base={base} editable />
         </div>
       )}

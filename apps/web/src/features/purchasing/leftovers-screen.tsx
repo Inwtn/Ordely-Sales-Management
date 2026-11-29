@@ -79,9 +79,9 @@ function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }
           compra avulsa.
         </EmptyState>
       ) : (
-        <ul className="card divide-y divide-border overflow-hidden">
+        <ul className="divide-y divide-border border-y border-border-strong">
           {data.items.map((item) => (
-            <li key={item.productId} aria-label={item.name} className="px-4 py-3">
+            <li key={item.productId} aria-label={item.name} className="py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block font-semibold">{item.name}</span>

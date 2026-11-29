@@ -6,8 +6,8 @@ import { type Back, BackButton } from './ui/back-button';
 function Lead({ back }: { back: Back | undefined }) {
   if (back) return <BackButton {...back} />;
   return (
-    <span className="ink-surface flex h-9 w-9 shrink-0 items-center justify-center rounded-full md:hidden">
-      <BrandMark size={22} />
+    <span className="flex shrink-0 md:hidden">
+      <BrandMark size={30} />
     </span>
   );
 }
@@ -45,7 +45,7 @@ export interface Stat {
 
 /**
  * Cabeçalho das telas de um registro (pedido, lista, sobras): o número que importa agora,
- * até três apoios e as ações, num bloco escuro.
+ * até três apoios e as ações, entre dois filetes.
  */
 export function Summary({
   title,
@@ -75,7 +75,7 @@ export function Summary({
         actions={aside}
       />
       {figure !== undefined || stats.length > 0 ? (
-        <div className="ink-surface mb-2 rounded-md px-4 py-2.5 md:mb-4 md:px-6 md:py-5">
+        <div className="mb-2 border-y border-border py-2.5 md:mb-4 md:py-4">
           <div className="flex flex-col gap-1.5 md:gap-3 xl:flex-row xl:items-end xl:justify-between xl:gap-6">
             {figure !== undefined ? (
               <p className="flex flex-wrap items-baseline gap-x-3">
@@ -105,13 +105,12 @@ export function Summary({
   );
 }
 
-/** Bloco com título, a unidade de composição das telas. */
+/** Seção com título, a unidade de composição das telas: um filete no alto, sem caixa. */
 export function Panel({
   title,
   label,
   count,
   action,
-  flush = false,
   className = '',
   children,
 }: {
@@ -120,14 +119,15 @@ export function Panel({
   label?: string;
   count?: number | undefined;
   action?: ReactNode;
-  /** Sem espaçamento interno, para listas que vão de borda a borda. */
-  flush?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-label={label ?? title} className={`card min-w-0 overflow-hidden ${className}`}>
-      <header className="flex min-h-14 items-center justify-between gap-3 px-4 pt-2 md:px-5">
+    <section
+      aria-label={label ?? title}
+      className={`min-w-0 border-t border-border-strong ${className}`}
+    >
+      <header className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold">
           {title}
           {count === undefined ? null : (
@@ -136,15 +136,13 @@ export function Panel({
         </h2>
         {action}
       </header>
-      <div className={flush ? '' : 'px-4 pb-4 md:px-5'}>{children}</div>
+      <div className="pb-2">{children}</div>
     </section>
   );
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-border-strong px-6 py-12 text-center text-text-muted">
-      {children}
-    </div>
+    <div className="border-y border-border px-6 py-12 text-center text-text-muted">{children}</div>
   );
 }

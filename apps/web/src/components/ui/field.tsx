@@ -45,7 +45,7 @@ export function SearchField({ label, ...props }: ComponentProps<'input'> & { lab
         placeholder={`${label}…`}
         autoComplete="off"
         spellCheck={false}
-        className="rounded-full! pl-11"
+        className="pl-11"
         {...props}
       />
     </label>

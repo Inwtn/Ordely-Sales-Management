@@ -63,7 +63,7 @@ function OrganizationForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-4 px-4 pt-2 pb-4 md:px-5"
+      className="flex flex-col gap-4 pt-2 pb-4"
       onSubmit={form.handleSubmit((values) => save.mutate(values))}
     >
       <OrganizationFields form={form} disabled={!canEdit} />

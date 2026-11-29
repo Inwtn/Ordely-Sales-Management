@@ -21,7 +21,7 @@ export function FilterTabs<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 py-0.5 md:mx-0 md:max-w-full md:px-0.5"
+      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-5 overflow-x-auto border-b border-border px-4 md:mx-0 md:max-w-full md:px-0"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -31,10 +31,11 @@ export function FilterTabs<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium md:h-9 md:px-3.5 ${
+            // O contorno de foco fica por dentro: a faixa rola e cortaria o de fora.
+            className={`flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-[13px] -outline-offset-2 md:h-10 ${
               active
-                ? 'border-ink bg-ink text-white dark:border-border-strong dark:bg-surface-subtle'
-                : 'border-border bg-surface text-text-muted hover:text-text'
+                ? 'border-accent font-semibold text-text'
+                : 'border-transparent text-text-muted hover:text-text'
             }`}
           >
             {option.label}

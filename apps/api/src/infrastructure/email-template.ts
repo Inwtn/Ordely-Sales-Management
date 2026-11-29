@@ -63,7 +63,7 @@ export function actionEmail(appUrl: string, content: ActionEmail): Email {
 <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#5E687C;">${escapeHtml(note)}</p>
 <p style="margin:20px 0 0;padding-top:20px;border-top:1px solid #DDE1E7;font-size:12px;line-height:18px;color:#5E687C;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${url}" style="color:#A94008;word-break:break-all;">${url}</a></p>
 </td></tr>
-<tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:18px;color:#5E687C;">Gestão de vendas e pedidos orientada à demanda.</td></tr>
+<tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:18px;color:#5E687C;">Da demanda à compra, em um só lugar.</td></tr>
 </table>
 </td></tr>
 </table>

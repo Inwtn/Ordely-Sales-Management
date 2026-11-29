@@ -31,7 +31,7 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
   const owes = overview.data.receivableMinor !== '0';
 
   return (
-    <section aria-label="Pedidos do cliente" className="rounded-md bg-surface-subtle p-4">
+    <section aria-label="Pedidos do cliente" className="border-y border-border py-3">
       <dl className="grid grid-cols-2 gap-2">
         <div>
           <dt className="text-xs text-text-muted">Saldo devedor</dt>

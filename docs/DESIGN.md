@@ -8,20 +8,29 @@
 
 Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/public/`.
 
-- **Frase:** "Gestão de vendas e pedidos orientada à demanda."
-- **Símbolo:** duas formas sobrepostas, branca e laranja. No app, componente `BrandMark`.
-- **Logotipo:** símbolo + "Ordely" em Inter 750, espaçamento −0,044 em.
-- **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, gerados do ícone de 512 px. Imagem de compartilhamento 1200 × 630.
+- **Folha de marca:** [`identidade-visual.png`](brand/identidade-visual.png), recebida em 29/11/2026. É a única fonte: os vetores foram redesenhados a partir dela. A marca anterior está em [`brand/anterior/`](brand/anterior/).
+- **Frase:** "Da demanda à compra, em um só lugar."
+- **Símbolo:** uma fita laranja em degradê que forma um "O" aberto, com cauda. Em [`ordely-symbol.svg`](brand/ordely-symbol.svg) e, no app, no componente `BrandMark`.
+- **Logotipo:** símbolo + "Ordely" em Inter 700, espaçamento −0,035 em, com ™.
+- **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, com o símbolo sobre carvão. Imagem de compartilhamento 1200 × 630.
 
-**[DECIDIDO] Versão para fundo claro** (aprovada em 28/11/2026). Sobre fundo claro, usar [`ordely-symbol-on-light.svg`](brand/ordely-symbol-on-light.svg) ou [`ordely-logo-on-light.svg`](brand/ordely-logo-on-light.svg), em que a metade superior é carvão `#11151B`; a geometria é a mesma. Sobre fundo escuro, usar a versão original. O app hoje só mostra o símbolo sobre fundo escuro.
+| Fundo | Arquivo |
+|---|---|
+| Escuro | [`ordely-logo-on-dark.svg`](brand/ordely-logo-on-dark.svg) |
+| Claro | [`ordely-logo-on-light.svg`](brand/ordely-logo-on-light.svg) |
+| Laranja | [`ordely-logo-on-orange.svg`](brand/ordely-logo-on-orange.svg), com o [símbolo branco](brand/ordely-symbol-white.svg) |
 
-**[ABERTO] Versão para fundo laranja.** Sobre laranja, a metade laranja do símbolo some. Até haver versão própria, não aplicar a marca sobre fundo laranja.
+O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
+
+**[ABERTO] Arquivos originais.** O desenho vetorial é uma reprodução fiel da folha, não o arquivo do autor. Se ele existir, substituir.
 
 **[ABERTO] Logotipo em curvas.** Os SVGs usam texto vivo e dependem de a fonte Inter estar instalada. **Recomendação:** exportar o logotipo com o texto convertido em curvas.
 
+**[ABERTO] Marca registrada.** A folha usa ™; a disponibilidade do nome ainda não foi verificada (PRODUCT §1).
+
 ---
 
-**Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login-original.png`](brand/login-original.png)) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
+**Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login.png`](brand/login.png), a arte anterior com o logotipo e a frase novos) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
 
 **E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): cabeçalho carvão com o ícone do app e o nome, título, uma frase, um botão laranja com texto carvão, o prazo do link e o endereço por extenso. Sempre acompanha a versão em texto.
 
@@ -35,8 +44,9 @@ Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. 
 
 - **O painel abre com a faixa de etapas** (Pedidos do mês → Comprar → Entregar → Receber), cada uma levando à tela onde se resolve. É a peça que identifica o produto. Em telas menores vira uma grade de duas colunas.
 - **Menu lateral escuro e estreito**, com ícone e nome; no celular, barra inferior escura.
-- **Blocos arredondados** (`.card`) agrupam o conteúdo, cada um com título. Sem cartão dentro de cartão.
-- **Bloco escuro** para o que importa agora: o saldo de um pedido, o que falta comprar numa lista, quem mais deve.
+- **Filetes no lugar de caixas.** Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
+- **Números grandes sobre a página**, entre dois filetes: o saldo de um pedido, o que falta comprar numa lista. Sem cartão em volta.
+- **Cantos quase retos.** Nada em formato de pílula.
 - **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora delas, laranja é a ação primária.
 - **Uma barra por unidade.** Cada unidade pedida é uma barra, preenchida quando atendida.
 
@@ -46,7 +56,7 @@ Linear (hierarquia e navegação), Stripe (números como protagonistas), Shopify
 
 ### Proibido
 
-Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens · controles nativos de lista suspensa e janelas de confirmação do navegador.
+Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · cartões soltos com um número dentro · etiquetas de situação com fundo · botões, filtros e campos em pílula · bolinhas com iniciais · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens · controles nativos de lista suspensa e janelas de confirmação do navegador.
 
 ---
 
@@ -71,7 +81,7 @@ Definidos em `apps/web/src/app/globals.css`.
 | `--warning` | `#8A5300` | `#F2B04A` | Parcial, aguardando |
 | `--danger` | `#B42318` | `#FF7A6E` | Erro, indisponível, ação destrutiva |
 | `--on-danger` | `#FFFFFF` | `#11151B` | Texto sobre o vermelho |
-| `--ink` | `#11151B` | `#06080A` | Navegação e blocos em destaque |
+| `--ink` | `#11151B` | `#06080A` | Navegação e avisos |
 | `--chart-sold` | `#E4621F` | `#E4621F` | Gráfico: vendido |
 | `--chart-received` | `#2F5FC4` | `#4C7FE0` | Gráfico: recebido |
 
@@ -79,7 +89,7 @@ Definidos em `apps/web/src/app/globals.css`.
 - o laranja `#FF854D` com texto branco, ou como texto sobre claro, fica entre 2,1:1 e 2,4:1. Por isso o texto sobre laranja é carvão (7,6:1) e o texto laranja sobre claro usa `#A94008`;
 - o cinza `#667085` fica em 4,4:1 sobre a superfície `#F0F1F3`. O app usa `#5E687C` (4,96:1).
 
-**Superfície escura (`.ink-surface`).** Navegação, blocos em destaque, totais e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
+**Superfície escura (`.ink-surface`).** Navegação, a primeira etapa da faixa do painel e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
 
 Contraste verificado no navegador: todo texto visível das telas do protótipo atinge WCAG AA (4,5:1) nos temas claro e escuro. O tema segue o sistema, com opção de forçar claro ou escuro.
 
@@ -107,7 +117,7 @@ Servidas pelo próprio app (`next/font`).
 
 - Base de 4 px.
 - Linha de lista com no mínimo 56 px; alvo de toque mínimo de 44 px no celular.
-- Raios: 12 px em campos, listas suspensas e quadros; 16 px em blocos; 20 px em painéis e diálogos; botões, filtros e busca em formato de pílula.
+- Raios: 4 px em botões, campos, listas suspensas e quadros; 8 px em painéis e diálogos. Redondo só o ponto de situação e o botão de opção.
 - Sem sombra em superfícies estáticas. Só painéis, diálogos, listas suspensas e avisos.
 - Conteúdo com no máximo 1240 px.
 - Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (conferido nos testes de navegador).
@@ -156,10 +166,11 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 
 | Componente | Notas |
 |---|---|
-| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto, além do "Novo pedido" fixo na navegação. |
+| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto. |
 | **BackButton** | O único botão de voltar: círculo com seta, à esquerda do título, lido como "Voltar para …". Leva à tela de cima, não ao histórico do navegador. |
-| **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o bloco escuro com o número principal, nas telas de um registro. |
-| **Panel** | Bloco com título. |
+| **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o número principal entre dois filetes, nas telas de um registro. |
+| **Panel** | Seção com filete no alto e título, sem caixa. |
+| **FilterTabs** | Abas com contagem; a ativa tem um traço laranja embaixo. |
 | **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno laranja; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
 | **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
@@ -170,10 +181,10 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
 | **RecordList** | Tabela no desktop, lista no celular. |
-| **Figures** | Faixa de números no topo de uma lista. |
+| **Figures** | Números no topo de uma lista, separados por filetes. |
 | **Tile** | Quadro à esquerda da linha (§6). |
 | **Units** | Uma barra por unidade (§6). |
-| **StatusIndicator** | Etiqueta com ponto e rótulo (§6). |
+| **StatusIndicator** | Ponto e rótulo, sem fundo (§6). |
 | **Sheet** | Painel inferior no celular e lateral no desktop, para ações rápidas. Cabeçalho com **um controle só**: fechar (X) ou, numa etapa interna, voltar. Rodapé só com ações, nunca com outro "fechar". |
 | **ConfirmDialog** | `useConfirm()`: pergunta antes do que não se desfaz e antes de descartar alterações. Dois botões, o da ação repete o verbo. |
 | **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. |
@@ -229,7 +240,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop:** menu lateral escuro de 96 px com "Novo pedido", Painel, Pedidos, Compras, Clientes e Produtos; no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair). Há espaço para Financeiro e Estoque, que entram com as telas (E10).
+- **Desktop:** menu lateral escuro de 96 px com Painel, Pedidos, Compras, Clientes e Produtos ("Novo pedido" fica no topo da tela de Pedidos, decidido em 29/11/2026); no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair). Há espaço para Financeiro e Estoque, que entram com as telas (E10).
 - **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Clientes, Produtos, Configurações e a conta).
 
 ### Lista de compras — a tela mais importante

@@ -53,11 +53,7 @@ export function WeekChart({
       <figcaption className="mb-2 flex justify-end gap-4 text-[13px]">
         {SERIES.map((series) => (
           <span key={series.key} className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="h-2.5 w-2.5 rounded-[3px]"
-              style={{ background: series.color }}
-            />
+            <span aria-hidden className="h-2.5 w-2.5" style={{ background: series.color }} />
             {series.label}
           </span>
         ))}
