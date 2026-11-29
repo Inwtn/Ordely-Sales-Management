@@ -4,13 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type InvitationDto, type InvitationInput, invitationInputSchema } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Field, Input, controlClass } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { formatShortDate } from '@/lib/format';
-import { roleLabels, settingsApi } from './api';
+import { roleLabels, roleOptions, settingsApi } from './api';
 import { ConfirmSheet } from './confirm-sheet';
 import { QueryState, Section } from './section';
 
@@ -48,7 +49,7 @@ export function InvitationsSection() {
     <Section title="Convites pendentes" count={invitations.data?.length}>
       <form
         noValidate
-        className="flex flex-col gap-3 border-b border-border px-4 py-3 md:flex-row md:items-start md:px-3"
+        className="flex flex-col gap-3 border-b border-border px-4 pt-2 pb-4 md:flex-row md:items-start md:px-5"
         onSubmit={form.handleSubmit((values) => invite.mutate(values))}
       >
         <div className="flex-1">
@@ -62,26 +63,37 @@ export function InvitationsSection() {
             />
           </Field>
         </div>
-        <Field label="Papel">
-          <select className={`${controlClass} md:w-40!`} {...form.register('role')}>
-            {Object.entries(roleLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Button type="submit" variant="primary" className="md:mt-5" disabled={invite.isPending}>
+        <div className="md:w-44">
+          <Controller
+            control={form.control}
+            name="role"
+            render={({ field }) => (
+              <Select
+                showLabel
+                label="Papel"
+                value={field.value}
+                options={roleOptions}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          className="md:mt-[25px]"
+          disabled={invite.isPending}
+        >
           {invite.isPending ? 'Enviando…' : 'Convidar'}
         </Button>
       </form>
-      <div className="px-4 empty:hidden md:px-3">
+      <div className="px-4 empty:hidden md:px-5">
         <FormError message={invite.error?.message} />
       </div>
       {invitations.data ? (
         <ul className="divide-y divide-border">
           {invitations.data.map((invitation) => (
-            <li key={invitation.id} className="flex items-center gap-2 px-4 py-2 md:px-3">
+            <li key={invitation.id} className="flex items-center gap-2 px-4 py-2.5 md:px-5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{invitation.email}</span>
                 <span className="block text-xs text-text-muted">
@@ -90,7 +102,8 @@ export function InvitationsSection() {
                 </span>
               </span>
               <Button
-                variant="ghost"
+                size="sm"
+                variant="danger"
                 onClick={() => {
                   revoke.reset();
                   setRevoking(invitation);
@@ -101,7 +114,7 @@ export function InvitationsSection() {
             </li>
           ))}
           {invitations.data.length === 0 ? (
-            <li className="px-4 py-3 text-text-muted md:px-3">Nenhum convite pendente.</li>
+            <li className="px-4 py-3 text-text-muted md:px-5">Nenhum convite pendente.</li>
           ) : null}
         </ul>
       ) : (
@@ -111,6 +124,7 @@ export function InvitationsSection() {
         <ConfirmSheet
           title="Cancelar convite?"
           confirmLabel="Cancelar convite"
+          keepLabel="Manter convite"
           pending={revoke.isPending}
           error={revoke.error?.message}
           onClose={() => setRevoking(null)}

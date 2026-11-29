@@ -25,7 +25,7 @@ export function Units({
       {Array.from({ length: total }, (_, index) => (
         <span
           key={index}
-          className={`h-4 w-[7px] ${
+          className={`h-4 w-[7px] rounded-[2px] ${
             index < filled ? 'bg-success' : unavailable ? 'bg-danger/35' : 'bg-border-strong'
           }`}
         />

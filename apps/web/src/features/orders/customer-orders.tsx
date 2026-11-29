@@ -4,7 +4,7 @@ import type { CustomerDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { useSession } from '@/features/session/session-gate';
 import { ordersApi } from './api';
 import { amountIn } from './labels';
@@ -31,7 +31,7 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
   const owes = overview.data.receivableMinor !== '0';
 
   return (
-    <section aria-label="Pedidos do cliente" className="rounded-md border border-border p-3">
+    <section aria-label="Pedidos do cliente" className="rounded-md bg-surface-subtle p-4">
       <dl className="grid grid-cols-2 gap-2">
         <div>
           <dt className="text-xs text-text-muted">Saldo devedor</dt>
@@ -46,11 +46,11 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
       </dl>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {owes ? (
-          <Button disabled={!open.data} onClick={() => setSharing(true)}>
+          <Button size="sm" disabled={!open.data} onClick={() => setSharing(true)}>
             Enviar saldo
           </Button>
         ) : null}
-        <Link href={`/pedidos?cliente=${customer.id}`} className="text-[13px] text-accent-text">
+        <Link href={`/pedidos?cliente=${customer.id}`} className={buttonClass('ghost', 'sm')}>
           Ver pedidos ({overview.data.counts.all})
         </Link>
       </div>

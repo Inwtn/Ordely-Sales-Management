@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
@@ -72,6 +73,7 @@ export function CustomerForm({
   });
   const others = sameNumber.data?.items.filter((item) => item.id !== customer?.id) ?? [];
 
+  const ask = useConfirm();
   const phoneField = (name: 'phone' | 'whatsapp', label: string) => (
     <Field label={label} hint={<FormError message={errors[name]?.message} />}>
       <Input
@@ -83,17 +85,27 @@ export function CustomerForm({
     </Field>
   );
 
+  async function leave() {
+    const sure =
+      !isDirty ||
+      (await ask({
+        title: 'Descartar as alterações?',
+        confirm: 'Descartar',
+        keep: 'Continuar editando',
+      }));
+    if (sure) onClose();
+  }
+
   return (
     <Sheet
       open
       title={customer ? 'Editar cliente' : 'Novo cliente'}
-      onClose={() => {
-        if (!isDirty || window.confirm('Descartar as alterações?')) onClose();
-      }}
+      onClose={leave}
       footer={
         <>
           {customer ? (
             <Button
+              variant="ghost"
               disabled={archive.isPending}
               onClick={() => archive.mutate({ id: customer.id, archived: !customer.archived })}
             >

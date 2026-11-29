@@ -1,6 +1,6 @@
 # Ordely — Direção visual e design system
 
-> **Status: direção "Operacional" escolhida em 28/11/2026**, entre três opções aplicadas à lista de compras (as outras duas estão no histórico do git, commit `002adc8`). Em seguida recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
+> **Status: direção atual escolhida em 28/11/2026 (E8)**: mistura das opções "Fluxo" e "Gerencial", entre três aplicadas ao painel e à lista de compras. Substitui a direção "Operacional" (commit `002adc8` e anteriores), da qual ficam o laranja como ação e a barra por unidade. Antes recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
 
 ---
 
@@ -29,14 +29,16 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 
 ## 1. Direção
 
-### Operacional: uma ferramenta para conferir
+### Fluxo e gestão: o caminho do pedido à vista
 
-Quem usa a Ordely está conferindo: o que falta comprar, para quem, quanto custa. A interface é densa, de alto contraste e usa a cor como código.
+Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. A interface mostra em que etapa cada coisa está e deixa os números à mão.
 
-- **Cada tela abre com o número que importa agora**, num cabeçalho escuro: unidades que faltam, saldo a receber, pedidos prontos. Até três valores de apoio ao lado.
-- **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora das listas, laranja é a ação primária.
-- **Uma barra por unidade.** A assinatura visual da Ordely: cada unidade pedida é uma barra, preenchida quando atendida. Aparece na lista de compras, nos pedidos e no detalhe do pedido.
-- **Linhas, não cartões.** Listas contínuas agrupadas, com a linha inteira clicável.
+- **O painel abre com a faixa de etapas** (Pedidos do mês → Comprar → Entregar → Receber), cada uma levando à tela onde se resolve. É a peça que identifica o produto. Em telas menores vira uma grade de duas colunas.
+- **Menu lateral escuro e estreito**, com ícone e nome; no celular, barra inferior escura.
+- **Blocos arredondados** (`.card`) agrupam o conteúdo, cada um com título. Sem cartão dentro de cartão.
+- **Bloco escuro** para o que importa agora: o saldo de um pedido, o que falta comprar numa lista, quem mais deve.
+- **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora delas, laranja é a ação primária.
+- **Uma barra por unidade.** Cada unidade pedida é uma barra, preenchida quando atendida.
 
 ### Referências de aprendizado (sem copiar)
 
@@ -44,7 +46,7 @@ Linear (hierarquia e navegação), Stripe (números como protagonistas), Shopify
 
 ### Proibido
 
-Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · raios maiores que 8 px · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens.
+Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens · controles nativos de lista suspensa e janelas de confirmação do navegador.
 
 ---
 
@@ -54,7 +56,7 @@ Definidos em `apps/web/src/app/globals.css`.
 
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `--bg` | `#F0F1F3` | `#0F1216` | Fundo da aplicação (superfície da marca) |
+| `--bg` | `#F3F4F6` | `#0F1216` | Fundo da aplicação (superfície da marca) |
 | `--surface` | `#FFFFFF` | `#171B21` | Listas, painéis, campos |
 | `--surface-subtle` | `#F7F8F9` | `#1F242C` | Hover, quadros neutros |
 | `--border` | `#DDE1E7` | `#2A313B` | Divisórias |
@@ -69,13 +71,15 @@ Definidos em `apps/web/src/app/globals.css`.
 | `--warning` | `#8A5300` | `#F2B04A` | Parcial, aguardando |
 | `--danger` | `#B42318` | `#FF7A6E` | Erro, indisponível, ação destrutiva |
 | `--on-danger` | `#FFFFFF` | `#11151B` | Texto sobre o vermelho |
-| `--ink` | `#11151B` | `#06080A` | Navegação e cabeçalhos |
+| `--ink` | `#11151B` | `#06080A` | Navegação e blocos em destaque |
+| `--chart-sold` | `#E4621F` | `#E4621F` | Gráfico: vendido |
+| `--chart-received` | `#2F5FC4` | `#4C7FE0` | Gráfico: recebido |
 
 **Dois ajustes à paleta da marca, por contraste:**
 - o laranja `#FF854D` com texto branco, ou como texto sobre claro, fica entre 2,1:1 e 2,4:1. Por isso o texto sobre laranja é carvão (7,6:1) e o texto laranja sobre claro usa `#A94008`;
 - o cinza `#667085` fica em 4,4:1 sobre a superfície `#F0F1F3`. O app usa `#5E687C` (4,96:1).
 
-**Superfície escura (`.ink-surface`).** Navegação, cabeçalhos, totais e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
+**Superfície escura (`.ink-surface`).** Navegação, blocos em destaque, totais e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
 
 Contraste verificado no navegador: todo texto visível das telas do protótipo atinge WCAG AA (4,5:1) nos temas claro e escuro. O tema segue o sistema, com opção de forçar claro ou escuro.
 
@@ -103,10 +107,10 @@ Servidas pelo próprio app (`next/font`).
 
 - Base de 4 px.
 - Linha de lista com no mínimo 56 px; alvo de toque mínimo de 44 px no celular.
-- Raios de 4 px (campos, botões, quadros) e 6 px (listas e cabeçalhos).
-- Sem sombra em superfícies estáticas. Só folhas, menus e avisos.
-- Conteúdo com no máximo 1280 px. No celular, listas e cabeçalhos vão de borda a borda.
-- Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (medido: 362 px).
+- Raios: 12 px em campos, listas suspensas e quadros; 16 px em blocos; 20 px em painéis e diálogos; botões, filtros e busca em formato de pílula.
+- Sem sombra em superfícies estáticas. Só painéis, diálogos, listas suspensas e avisos.
+- Conteúdo com no máximo 1240 px.
+- Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (conferido nos testes de navegador).
 
 ---
 
@@ -148,25 +152,34 @@ Ponto de 6 px + rótulo.
 
 ## 7. Componentes fundamentais
 
-Seguem os tokens acima. Componentes novos só quando um padrão se repete três vezes.
+Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só quando um padrão se repete três vezes.
 
 | Componente | Notas |
 |---|---|
-| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive`. Alturas: 32 px no desktop, 44 px no mobile. Um único `primary` por tela ou contexto, além do "Novo pedido" fixo na navegação. |
-| **Input / Textarea / Select** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Sem placeholder no lugar de rótulo. |
+| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto, além do "Novo pedido" fixo na navegação. |
+| **BackButton** | O único botão de voltar: círculo com seta, à esquerda do título, lido como "Voltar para …". Leva à tela de cima, não ao histórico do navegador. |
+| **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o bloco escuro com o número principal, nas telas de um registro. |
+| **Panel** | Bloco com título. |
+| **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno laranja; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
+| **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
+| **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
+| **DateField** | Calendário em português (`react-day-picker`). |
+| **CheckRow** | Linha inteira marcável. |
+| **Disclosure** | Conteúdo opcional recolhido, com seta. |
 | **Combobox com criação** | Cliente, produto e categoria: um botão abre a lista com busca; a última opção é "Criar '{texto}'". Sobre Radix Popover e `cmdk`. Peça central da criação rápida de pedidos. |
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
-| **DataTable** | §8. No código, `RecordList`: tabela no desktop, lista no celular. |
-| **Summary** | Cabeçalho escuro da tela: título, número principal, até três apoios. |
+| **RecordList** | Tabela no desktop, lista no celular. |
+| **Figures** | Faixa de números no topo de uma lista. |
 | **Tile** | Quadro à esquerda da linha (§6). |
 | **Units** | Uma barra por unidade (§6). |
-| **StatusIndicator** | Ponto + rótulo (§6). |
-| **Sheet** | Bottom sheet no mobile, painel lateral no desktop. Usado para ações rápidas: registrar compra, registrar pagamento, confirmar entrega. |
-| **Dialog** | Só para confirmações destrutivas e decisões obrigatórias (ex.: estornar ou manter ao cancelar). |
+| **StatusIndicator** | Etiqueta com ponto e rótulo (§6). |
+| **Sheet** | Painel inferior no celular e lateral no desktop, para ações rápidas. Cabeçalho com **um controle só**: fechar (X) ou, numa etapa interna, voltar. Rodapé só com ações, nunca com outro "fechar". |
+| **ConfirmDialog** | `useConfirm()`: pergunta antes do que não se desfaz e antes de descartar alterações. Dois botões, o da ação repete o verbo. |
 | **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. |
 | **EmptyState** | Uma frase sobre o que aparece ali e uma ação primária. Sem ilustração. |
-| **CommandMenu** | ⌘K no desktop: buscar cliente ou pedido, "novo pedido", navegar. |
+
+**CommandMenu** (⌘K no desktop) continua previsto e não implementado.
 
 ---
 
@@ -216,8 +229,8 @@ Seguem os tokens acima. Componentes novos só quando um padrão se repete três 
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop:** barra lateral escura de 208 px com Painel, Pedidos, Compras, Clientes e Produtos; no rodapé, Configurações e o seletor de organização. Botão "Novo pedido" no topo da barra.
-- **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Clientes, Produtos, Configurações).
+- **Desktop:** menu lateral escuro de 96 px com "Novo pedido", Painel, Pedidos, Compras, Clientes e Produtos; no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair). Há espaço para Financeiro e Estoque, que entram com as telas (E10).
+- **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Clientes, Produtos, Configurações e a conta).
 
 ### Lista de compras — a tela mais importante
 Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
@@ -250,10 +263,11 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Produtos: lista simples; detalhe com pedidos e compras recentes.
 
 ### Painel
-- **Lista de atenção primeiro** (PRODUCT §8), cada item com ação direta.
-- Cabeçalho: **a receber** como número principal; "prontos para entrega" e "sem lista de compras" como apoios, com a ação ao lado.
-- Indicadores do mês (vendas, recebido, lucro realizado) numa lista compacta: número, rótulo e o mês anterior em texto. Ao lado no desktop, depois da lista de atenção no celular. Sem cards grandes nem ícones.
-- Sem gráficos no MVP (a barra de progresso do ciclo é a única exceção). Um gráfico entra quando responder a uma pergunta que os números não respondem.
+- **Faixa de etapas** no topo: pedidos do mês, unidades a comprar (com os pedidos sem lista), pedidos prontos e valor a receber.
+- **Lista de atenção** (PRODUCT §8), cada item com o que se deve e a ação direta.
+- **Gráfico** de vendido e recebido por semana do mês, com tabela equivalente para leitores de tela.
+- Indicadores do mês (vendas, recebido, lucro realizado) e "Quem mais deve", ao lado no desktop largo e abaixo no restante.
+- Outros gráficos entram na E10, cada um respondendo a uma pergunta que os números sozinhos não respondem e com definição no PRODUCT §8.
 
 ---
 

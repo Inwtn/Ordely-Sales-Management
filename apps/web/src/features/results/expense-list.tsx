@@ -3,6 +3,7 @@
 import type { ExpenseDto } from '@ordely/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
 import { amountIn } from '@/features/orders/labels';
 import { useRefreshPurchasing } from '@/features/purchasing/refresh';
@@ -19,6 +20,7 @@ export function ExpenseList({
   editable: boolean;
 }) {
   const notify = useToast();
+  const ask = useConfirm();
   const refresh = useRefreshPurchasing();
   const remove = useMutation({
     mutationFn: resultsApi.removeExpense,
@@ -45,13 +47,16 @@ export function ExpenseList({
             <span className="font-mono text-xs">{amountIn(base)(expense.baseMinor)}</span>
             {editable ? (
               <Button
-                variant="ghost"
+                size="sm"
+                variant="danger"
                 aria-label={`Excluir ${expense.description}`}
                 disabled={remove.isPending}
-                onClick={() => {
-                  if (window.confirm(`Excluir a despesa “${expense.description}”?`)) {
-                    remove.mutate(expense.id);
-                  }
+                onClick={async () => {
+                  const sure = await ask({
+                    title: `Excluir a despesa “${expense.description}”?`,
+                    confirm: 'Excluir despesa',
+                  });
+                  if (sure) remove.mutate(expense.id);
                 }}
               >
                 Excluir

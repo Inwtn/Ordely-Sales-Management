@@ -33,12 +33,12 @@
 | Linguagem | TypeScript 6.0 (fixado) | **ajustado** | O TypeScript 7 ainda não é suportado pelo `typescript-eslint`, que quebra o lint. Reavaliar quando houver suporte. |
 | Monorepo | pnpm workspaces + Turborepo | **adicionado** | Compartilhar contratos e regras entre web e api sem publicar pacotes. Cache de build e teste. |
 | Frontend | Next.js (App Router), React, TypeScript strict | mantido | |
-| UI | Tailwind CSS + shadcn/ui personalizado | mantido | Os componentes ficam no repositório e são adaptados ao design system (DESIGN.md). Comportamento acessível de folha e combobox vem do Radix e do `cmdk`, base do shadcn/ui. |
+| UI | Tailwind CSS + shadcn/ui personalizado | mantido | Os componentes ficam no repositório e são adaptados ao design system (DESIGN.md). Comportamento acessível de folhas, diálogos, listas suspensas, menus e combobox vem do Radix e do `cmdk`, base do shadcn/ui; o calendário, do `react-day-picker`. |
 | Dados no cliente | TanStack Query | mantido | Cache, invalidação e atualizações otimistas em telas muito interativas. |
 | Formulários | React Hook Form + Zod | mantido | Os schemas vêm do pacote de contratos. |
 | Backend | NestJS | mantido | O domínio tem regras transacionais relevantes (alocação, pagamentos). Módulos, injeção de dependência e guards dão estrutura sem inventar framework. |
 | Validação na API | Zod, com um pipe próprio | **ajustado** | A entrada é validada com os schemas de `contracts`, os mesmos do web. O `nestjs-zod` foi retirado na E2: não declara suporte ao Nest 12. |
-| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor (E10). |
+| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor (E13). |
 | ORM | Prisma | mantido | Migrations versionadas, tipos e produtividade. Locks de linha via `$queryRaw` (ver ADR-004). |
 | Banco | PostgreSQL 17 | mantido | `pg_trgm` para busca. |
 | Testes | Vitest + Supertest + Playwright | **ajustado** | Um único runner em todo o monorepo. Nest roda em Vitest com SWC. |
@@ -279,10 +279,10 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 | T1 | Biblioteca de autenticação | **Decidido:** Better Auth, só para identidade | — |
 | T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
-| T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR) | E11 |
+| T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR). Precisa de assinatura no cartão com período de teste e página de pagamento hospedada | E12 |
 | T5 | Provedor de e-mail | **Resend** (publicado e com entrega confirmada). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de convidar outras pessoas |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
-| T7 | Provedor do link de pagamento dos vendedores | **Recomendação:** Mercado Pago primeiro (o vendedor autoriza a plataforma a cobrar na conta dele; vendedores no Brasil). Reavaliar a Stripe, cujo Pix no Brasil aparece como sujeito a convite. Confirmar no piloto | E9 |
+| T7 | Provedor do link de pagamento dos vendedores | **Recomendação:** Mercado Pago primeiro (o vendedor autoriza a plataforma a cobrar na conta dele; vendedores no Brasil). Reavaliar a Stripe, cujo Pix no Brasil aparece como sujeito a convite. Confirmar no piloto | E11 |
 
 ---
 

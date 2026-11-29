@@ -14,20 +14,23 @@ E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7
                                                                               │
           ┌───────────────────────────────────────────────────────────────────┘
           ▼
-PILOTO (usuários reais) ─▶ E8 Ajustes ─▶ E9 Link de pagamento ─▶ E10 Pedidos do site
+E8 Visual e navegação ─▶ E9 Equipe e configurações ─▶ E10 Financeiro, estoque e painel
                                                                               │
           ┌───────────────────────────────────────────────────────────────────┘
           ▼
-E11 Monetização ─▶ E12 Lançamento
+E11 Link de pagamento ─▶ E12 Planos e assinatura ─▶ E13 Pedidos do site ─▶ E14 Lançamento
+
+PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 ```
 
 **O que mudou em relação ao plano original:**
 - **Mobile não é mais uma etapa final.** Toda tela nasce mobile a partir da E3 e é aceita nos dois tamanhos.
 - **Pagamentos e adiantamentos vêm junto com os pedidos (E4)**, não no financeiro: fazem parte do registro do pedido.
 - **A entrega fica na E5**, porque depende de unidades alocadas.
-- **A monetização vem depois do piloto.** Os primeiros usuários podem ser cobrados manualmente, se for o caso.
-- **Entra um piloto explícito** antes de investir em planos, relatórios e lançamento.
-- **Link de pagamento (E9) e pedidos do site do vendedor (E10)** entraram em 28/11/2026, depois do piloto e antes da monetização.
+- **A monetização vem depois das permissões**, de que os planos dependem. Participantes do piloto não pagam.
+- **Há um piloto explícito**, com usuários reais, antes do lançamento.
+- **Link de pagamento e pedidos do site do vendedor** entraram em 28/11/2026.
+- **Revisão de 28/11/2026, depois da E7:** antes de vender, o produto ganha novo visual, equipe com permissões, configurações, financeiro, estoque leve, painel com gráficos, cobrança do cliente final e assinatura. O piloto deixa de ser uma parada única e passa a acompanhar essas etapas; os ajustes que ele pedir entram na etapa em curso.
 
 ---
 
@@ -40,7 +43,7 @@ E11 Monetização ─▶ E12 Lançamento
 - TypeScript strict, ESLint (incluindo as regras de fronteira de importação), Prettier, Vitest.
 - `docker-compose.yml` com Postgres. Prisma configurado com a primeira migration (extensão `pg_trgm`). IDs UUID v7 gerados na aplicação.
 - `packages/domain`: tipo `Money` (bigint), tabela de expoentes de moeda, conversão e arredondamento, com testes.
-- API: health check, logger, tratamento de erros RFC 9457. O OpenAPI passou para a E10, quando surge o primeiro consumidor externo.
+- API: health check, logger, tratamento de erros RFC 9457. O OpenAPI passou para a E13, quando surge o primeiro consumidor externo.
 - Web: shell com navegação desktop e mobile, tokens do DESIGN.md, fonte, temas claro e escuro.
 - CI no GitHub Actions: lint, typecheck, test, build.
 - Publicação do protótipo (T3).
@@ -135,7 +138,7 @@ E11 Monetização ─▶ E12 Lançamento
 - Pedido: rascunho e confirmado, número sequencial, itens com snapshot, preço negociado, desconto em valor ou percentual, previsão, observações.
 - Status operacional e financeiro derivados (`packages/domain`), gravados por um único caminho.
 - Regras de edição e cancelamento (PRODUCT §6.4), com concorrência otimista (`If-Match`).
-- Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos. A idempotência deve servir também à baixa automática da E9.
+- Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos. A idempotência deve servir também à baixa automática da E11.
 - Histórico do pedido (auditoria).
 - Lista de pedidos com filtros rápidos; detalhe do pedido; saldo por cliente.
 - "Enviar resumo" e "Enviar saldo" (WhatsApp ou cópia).
@@ -249,19 +252,67 @@ E11 Monetização ─▶ E12 Lançamento
 
 **Objetivo:** validar com usuários reais que a Ordely substitui a planilha.
 
-- 3 a 5 vendedores do público inicial, durante 3 a 4 semanas, com pelo menos um ciclo de compra completo cada.
-- Confirmar quais provedores de pagamento e plataformas de site os vendedores usam (E9 e E10).
+- Um ou dois vendedores do público inicial a partir da E8; três a cinco depois da E10, durante 3 a 4 semanas, com pelo menos um ciclo de compra completo cada.
+- Confirmar quais provedores de pagamento e plataformas de site os vendedores usam (E11 e E13).
 - Medir: tempo para criar um pedido; pedidos registrados por semana; ciclos fechados; retorno na semana seguinte; pontos de abandono.
 - Coletar: o que ainda é feito fora da Ordely e por quê.
-- **Saída:** uma lista priorizada para a E8 e as respostas às decisões abertas que o uso real responder (D4, D6, D7, multimoeda na venda).
+- **Saída:** uma lista priorizada para a etapa em curso e as respostas às decisões abertas que o uso real responder (D4, D6, D7, preços dos planos, multimoeda na venda).
 
 ---
 
-## E8 — Ajustes do piloto
+## E8 — Visual e navegação
 
-Escopo definido pela saída do piloto. Candidatos já conhecidos, a confirmar: variações de produto, devolução após entrega, espanhol, cache offline para leitura, imagens de produto.
+**Objetivo:** uma interface organizada e com identidade, em que as próximas telas já nasçam.
 
-## E9 — Link de pagamento
+**Estado:** publicada em 29/11/2026. Falta a observação de vendedores.
+
+**Escopo**
+- Direção escolhida em 28/11/2026: mistura das opções "Fluxo" e "Gerencial" (DESIGN §1).
+- Todas as telas, painéis e diálogos no novo visual, no celular e no desktop, nos dois temas.
+- Botões, campos, listas suspensas, calendário e confirmações próprios; um botão de voltar único, sem painel com "fechar" e "voltar" juntos.
+- Painel com faixa de etapas, gráfico de vendido e recebido por semana e quem mais deve (antecipados da E10).
+- Menu lateral estreito, com espaço para Financeiro e Estoque. Equipe fica em Configurações até a E9.
+
+**Critérios de aceite**
+- Direção aprovada antes de ser aplicada a todas as telas, e registrada no DESIGN.md.
+- Testes de navegador e de acessibilidade continuam passando.
+- Um ou dois vendedores usam a interface e as observações são registradas.
+
+## E9 — Equipe, permissões e configurações
+
+**Objetivo:** o proprietário monta a equipe e decide o que cada pessoa vê e faz.
+
+**Escopo**
+- Perfis de acesso (PRODUCT §6.1), com custo e lucro visíveis só para quem tiver permissão.
+- Tela de equipe: convidar, mudar perfil, desativar.
+- Configurações da loja: logo, dados de contato, mensagens do WhatsApp, formas de pagamento aceitas e preferências.
+- Configurações da conta: nome, senha, sessões.
+
+**Dependências:** E8 · domínio de e-mail (T5), sem o qual o convite não chega.
+
+**Critérios de aceite**
+- Cada rota declara a permissão que exige, e um teste percorre todas para cada perfil.
+- Quem não tem permissão não recebe o dado na resposta, e não apenas deixa de vê-lo.
+- Várias pessoas podem ter o mesmo perfil, inclusive Proprietário; sempre resta pelo menos um.
+- O envio de logo aceita só imagem, com limite de tamanho.
+
+## E10 — Financeiro, estoque e painel
+
+**Objetivo:** enxergar o dinheiro e as unidades sem juntar informação à mão.
+
+**Escopo**
+- Financeiro: a receber por cliente, recebimentos e estornos, despesas e entradas menos saídas por período, com exportação.
+- Estoque leve: saldo por produto, entradas, baixas e histórico, sobre as sobras e compras avulsas. Sem contagem, estoque mínimo, depósitos ou inventário.
+- Painel: gráfico de lucro e outros que o uso pedir (vendido e recebido por semana já veio na E8). Cada número e gráfico ganha definição no PRODUCT §8 antes de ser construído.
+
+**Dependências:** E9.
+
+**Critérios de aceite**
+- Cada total bate com uma consulta de referência escrita no teste.
+- O saldo do estoque é igual à soma das sobras.
+- As telas respondem em menos de 300 ms (p95) com 10 mil pedidos.
+
+## E11 — Link de pagamento
 
 **Objetivo:** o vendedor manda um link, o cliente paga e o pedido recebe a baixa sozinho.
 
@@ -272,14 +323,34 @@ Escopo definido pela saída do piloto. Candidatos já conhecidos, a confirmar: v
 - Pix e cartão na página do provedor. Dados de cartão não passam pela Ordely.
 - Baixa por aviso do provedor (webhook) verificado; estornos e contestações refletidos no pedido.
 
-**Dependências:** E4 · E8 · T7 · plano pago de hospedagem.
+**Dependências:** E4 · E9 · T7 · plano pago de hospedagem.
 
 **Critérios de aceite**
 - O aviso repetido pelo provedor cria um único pagamento, e um aviso com assinatura inválida é recusado.
 - O link de um pedido não dá acesso a outro nem mostra custo, lucro ou dados de outros clientes.
 - Um pedido quitado ou cancelado não aceita pagamento pelo link.
 
-## E10 — Pedidos do site do vendedor
+## E12 — Planos e assinatura
+
+**Objetivo:** cobrar pelo uso, com cada plano liberando o que promete.
+
+**Escopo**
+- Planos, limites e recursos (PRODUCT §6.12), verificados no servidor.
+- Teste de 14 dias com cartão cadastrado no início, assinatura, troca de plano e cancelamento no provedor (T4).
+- Situação da assinatura atualizada por aviso do provedor: em dia, atrasada, somente leitura, cancelada.
+- Painel de administração da plataforma: assinantes, situação e plano.
+
+**Dependências:** E9 · T4 · plano pago de hospedagem · dados da empresa que vai faturar.
+
+**Critérios de aceite**
+- Um recurso fora do plano é recusado pela API, não só escondido na tela.
+- Cancelar durante o teste não gera cobrança.
+- Os termos de uso descrevem a cobrança automática, o cancelamento e o reembolso, revisados antes de cobrar.
+- Aviso de pagamento repetido ou com assinatura inválida não muda nada.
+- Assinatura vencida nunca apaga dados: passa a somente leitura, com exportação disponível.
+- A administração da plataforma não dá acesso aos dados comerciais das organizações.
+
+## E13 — Pedidos do site do vendedor
 
 **Objetivo:** a compra feita no site do vendedor chega à Ordely sem digitação.
 
@@ -289,18 +360,14 @@ Escopo definido pela saída do piloto. Candidatos já conhecidos, a confirmar: v
 - Conectores por plataforma (Shopify, WooCommerce, Nuvemshop, site próprio) sobre essa entrada, um de cada vez, na ordem em que o piloto pedir.
 - **[ABERTO]** Como registrar um pedido que já chega pago pelo site.
 
-**Dependências:** E4 · E9 · revisão da ADR 005 (isolamento antes de API pública).
+**Dependências:** E4 · E11 · revisão da ADR 005 (isolamento antes de API pública).
 
 **Critérios de aceite**
 - Reenviar o mesmo pedido externo não cria outro.
 - A chave de uma organização não lê nem grava nada de outra, coberta pela suíte de multi-tenancy.
 - A entrada tem limite de requisições.
 
-## E11 — Monetização
-
-Planos, limites por plano, assinatura e cobrança (T4), administração da plataforma. Só depois de saber pelo que o usuário aceita pagar.
-
-## E12 — Lançamento público
+## E14 — Lançamento público
 
 Domínio e marca definitivos, página pública, onboarding guiado, revisão final de segurança, teste de carga, documentação de suporte.
 
@@ -308,6 +375,6 @@ Domínio e marca definitivos, página pública, onboarding guiado, revisão fina
 
 ## Backlog depois do MVP (sem compromisso)
 
-Fornecedores como entidade e agrupamento por fornecedor · histórico de preços · relatórios por período, cliente e produto · venda em várias moedas · permissões granulares · portal do cliente final com histórico · importação de clientes e produtos por planilha · integração com a API do WhatsApp.
+Fornecedores como entidade e agrupamento por fornecedor · histórico de preços · relatórios por período, cliente e produto · venda em várias moedas · permissões ajustáveis por pessoa · portal do cliente final com histórico · importação de clientes e produtos por planilha · integração com a API do WhatsApp.
 
 Cada item só sobe para uma entrega com um problema observado que o justifique (PRODUCT §3).

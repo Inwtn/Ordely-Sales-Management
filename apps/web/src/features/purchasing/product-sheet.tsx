@@ -1,18 +1,20 @@
 'use client';
 
 import type { CycleDto, CycleRowDto, DemandDto, PurchaseDto } from '@ordely/contracts';
-import { type CurrencyCode, SUPPORTED_CURRENCIES, isCurrencyCode } from '@ordely/domain';
+import { type CurrencyCode, isCurrencyCode } from '@ordely/domain';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, controlClass } from '@/components/ui/field';
+import { useConfirm } from '@/components/ui/confirm';
 import { MoneyInput } from '@/components/ui/money-input';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
+import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { amountIn } from '@/features/orders/labels';
+import { currencyOptions } from '@/lib/currencies';
 import { formatDate } from '@/lib/format';
 import { purchasingApi } from './api';
 import { previewPurchase } from './list-logic';
@@ -22,7 +24,13 @@ import { useRefreshPurchasing } from './refresh';
 const asCurrency = (code: string | undefined, fallback: CurrencyCode): CurrencyCode =>
   code && isCurrencyCode(code) ? code : fallback;
 
-const heading = 'mb-1 mt-5 text-xs font-bold text-text-muted';
+const heading = 'mb-1 mt-6 text-[13px] font-semibold';
+
+type Step = { purchase: PurchaseDto } | { moveFrom: string } | null;
+
+/** Quem pode receber unidades tiradas de um pedido: os outros que ainda esperam. */
+const targetsOf = (row: CycleRowDto, from: DemandDto) =>
+  row.demands.filter((other) => other.itemId !== from.itemId && other.pending > 0);
 
 /** O produto na lista: registrar compra primeiro; depois quem espera, compras e opções. */
 export function ProductSheet({
@@ -37,37 +45,74 @@ export function ProductSheet({
   onClose: () => void;
 }) {
   const open = cycle.status === 'open';
-  const [editing, setEditing] = useState<PurchaseDto | null>(null);
+  const [step, setStep] = useState<Step>(null);
+  const toProduct = () => setStep(null);
+  const back = { label: row.name, onClick: toProduct };
+
+  // Corrigir uma compra e mover unidades são etapas do mesmo painel.
+  if (step && 'purchase' in step) {
+    return (
+      <Sheet open title="Corrigir compra" description={row.name} back={back} onClose={onClose}>
+        <EditPurchase
+          key={step.purchase.id}
+          purchase={step.purchase}
+          base={base}
+          rates={cycle.suggestedRates}
+          onDone={toProduct}
+        />
+      </Sheet>
+    );
+  }
+  if (step) {
+    const from = row.demands.find((demand) => demand.itemId === step.moveFrom);
+    const targets = from ? targetsOf(row, from) : [];
+    if (from && from.allocated > from.delivered && targets.length > 0) {
+      return (
+        <Sheet
+          open
+          title="Mover unidades"
+          description={`De ${from.customerName} #${from.orderNumber}`}
+          back={back}
+          onClose={onClose}
+        >
+          <Move
+            from={from}
+            movable={from.allocated - from.delivered}
+            targets={targets}
+            onDone={toProduct}
+          />
+        </Sheet>
+      );
+    }
+  }
 
   return (
-    <Sheet open title={row.name} onClose={onClose}>
-      <p className="text-text-muted">
-        <span className="font-mono">{row.sku}</span> · faltam {row.missing} de {row.needed}
-        {row.unavailable ? ' · indisponível' : ''}
-      </p>
+    <Sheet
+      open
+      title={row.name}
+      description={`${row.sku} · faltam ${row.missing} de ${row.needed}${
+        row.unavailable ? ' · indisponível' : ''
+      }`}
+      onClose={onClose}
+    >
       {open ? (
-        editing ? (
-          <EditPurchase
-            key={editing.id}
-            purchase={editing}
-            base={base}
-            rates={cycle.suggestedRates}
-            onDone={() => setEditing(null)}
-          />
-        ) : (
-          <NewPurchase
-            // O formulário recomeça quando a lista muda.
-            key={`${row.missing}-${row.purchases.length}`}
-            cycle={cycle}
-            row={row}
-            base={base}
-            onClose={onClose}
-          />
-        )
+        <NewPurchase
+          // O formulário recomeça quando a lista muda.
+          key={`${row.missing}-${row.purchases.length}`}
+          cycle={cycle}
+          row={row}
+          base={base}
+          onClose={onClose}
+        />
       ) : null}
-      <Demands row={row} editable={open} />
+      <Demands row={row} editable={open} onMove={(moveFrom) => setStep({ moveFrom })} />
       {row.purchases.length > 0 ? (
-        <Purchases row={row} base={base} editable={open} onEdit={setEditing} />
+        <Purchases
+          row={row}
+          base={base}
+          editable={open}
+          onEdit={(purchase) => setStep({ purchase })}
+        />
       ) : null}
       {open ? <Options key={row.productId} cycle={cycle} row={row} base={base} /> : null}
     </Sheet>
@@ -127,9 +172,9 @@ function NewPurchase({
   }
 
   return (
-    <form noValidate className="mt-3 flex flex-col gap-3" onSubmit={submit}>
+    <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
       <PurchaseFields values={values} base={base} onChange={change} />
-      <div role="status" className="rounded-sm bg-surface-subtle p-2 text-[13px]">
+      <div role="status" className="rounded-sm bg-surface-subtle p-3 text-[13px]">
         {preview.lines.length === 0 ? <p>Ninguém espera: fica como sobra.</p> : null}
         <ul>
           {preview.lines.map(({ demand, receives, stillPending }) => (
@@ -201,22 +246,25 @@ function EditPurchase({
   }
 
   return (
-    <form noValidate className="mt-3 flex flex-col gap-3" onSubmit={submit}>
-      <h3 className="font-semibold">Corrigir compra</h3>
+    <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
       <PurchaseFields values={values} base={base} onChange={change} />
       <FormError message={problem ?? save.error?.message} />
-      <div className="flex gap-2 *:flex-1">
-        <Button onClick={onDone}>Voltar</Button>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          Salvar compra
-        </Button>
-      </div>
+      <Button type="submit" variant="primary" disabled={save.isPending}>
+        Salvar compra
+      </Button>
     </form>
   );
 }
 
-function Demands({ row, editable }: { row: CycleRowDto; editable: boolean }) {
-  const [moving, setMoving] = useState<string | null>(null);
+function Demands({
+  row,
+  editable,
+  onMove,
+}: {
+  row: CycleRowDto;
+  editable: boolean;
+  onMove: (itemId: string) => void;
+}) {
   if (row.demands.length === 0) return null;
   return (
     <section aria-label="Pedidos">
@@ -224,11 +272,8 @@ function Demands({ row, editable }: { row: CycleRowDto; editable: boolean }) {
       <ul className="divide-y divide-border">
         {row.demands.map((demand) => {
           const movable = demand.allocated - demand.delivered;
-          const targets = row.demands.filter(
-            (other) => other.itemId !== demand.itemId && other.pending > 0,
-          );
           return (
-            <li key={demand.itemId} className="py-2 text-[13px]">
+            <li key={demand.itemId} className="py-2.5 text-[13px]">
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
                   <Link
@@ -245,20 +290,12 @@ function Demands({ row, editable }: { row: CycleRowDto; editable: boolean }) {
                       : ''}
                   </span>
                 </span>
-                {editable && movable > 0 && targets.length > 0 ? (
-                  <Button variant="ghost" onClick={() => setMoving(demand.itemId)}>
+                {editable && movable > 0 && targetsOf(row, demand).length > 0 ? (
+                  <Button size="sm" onClick={() => onMove(demand.itemId)}>
                     Mover
                   </Button>
                 ) : null}
               </div>
-              {moving === demand.itemId && movable > 0 && targets.length > 0 ? (
-                <Move
-                  from={demand}
-                  movable={movable}
-                  targets={targets}
-                  onDone={() => setMoving(null)}
-                />
-              ) : null}
             </li>
           );
         })}
@@ -299,37 +336,30 @@ function Move({
   });
 
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-sm bg-surface-subtle p-2">
-      <Field label="Passar para">
-        <select
-          className={controlClass}
-          value={target.itemId}
-          onChange={(event) => setTargetId(event.target.value)}
-        >
-          {targets.map((demand) => (
-            <option key={demand.itemId} value={demand.itemId}>
-              {demand.customerName} #{demand.orderNumber} (espera {demand.pending})
-            </option>
-          ))}
-        </select>
-      </Field>
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-col gap-4">
+      <Select
+        showLabel
+        label="Passar para"
+        value={target.itemId}
+        options={targets.map((demand) => ({
+          value: demand.itemId,
+          label: `${demand.customerName} #${demand.orderNumber} (espera ${demand.pending})`,
+        }))}
+        onChange={setTargetId}
+      />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-medium">Quantas unidades</span>
         <QuantityStepper
           label="Unidades a mover"
           value={Math.min(quantity, max)}
           max={max}
           onChange={setQuantity}
         />
-        <div className="flex gap-1">
-          <Button variant="ghost" onClick={onDone}>
-            Voltar
-          </Button>
-          <Button disabled={move.isPending} onClick={() => move.mutate()}>
-            Confirmar
-          </Button>
-        </div>
       </div>
       <FormError message={move.error?.message} />
+      <Button variant="primary" disabled={move.isPending} onClick={() => move.mutate()}>
+        Confirmar
+      </Button>
     </div>
   );
 }
@@ -346,6 +376,7 @@ function Purchases({
   onEdit: (purchase: PurchaseDto) => void;
 }) {
   const notify = useToast();
+  const ask = useConfirm();
   const refresh = useRefreshPurchasing();
   const remove = useMutation({
     mutationFn: purchasingApi.removePurchase,
@@ -374,17 +405,21 @@ function Purchases({
               <span className="font-mono text-xs">{amountIn(base)(purchase.costMinor)}</span>
             </div>
             {editable ? (
-              <div className="flex justify-end gap-1">
-                <Button variant="ghost" onClick={() => onEdit(purchase)}>
+              <div className="mt-1 flex justify-end gap-1">
+                <Button size="sm" onClick={() => onEdit(purchase)}>
                   Corrigir
                 </Button>
                 <Button
-                  variant="ghost"
+                  size="sm"
+                  variant="danger"
                   disabled={remove.isPending}
-                  onClick={() => {
-                    if (window.confirm('Excluir esta compra? As unidades saem dos pedidos.')) {
-                      remove.mutate(purchase.id);
-                    }
+                  onClick={async () => {
+                    const sure = await ask({
+                      title: 'Excluir esta compra?',
+                      text: 'As unidades saem dos pedidos.',
+                      confirm: 'Excluir compra',
+                    });
+                    if (sure) remove.mutate(purchase.id);
                   }}
                 >
                   Excluir
@@ -416,16 +451,13 @@ function Options({ cycle, row, base }: { cycle: CycleDto; row: CycleRowDto; base
     <section aria-label="Estimativa e disponibilidade" className="flex flex-col gap-2">
       <h3 className={`${heading} mb-0`}>Estimativa nesta lista</h3>
       <div className="flex items-end gap-2">
-        <select
-          aria-label="Moeda da estimativa"
-          className={`${controlClass} w-24! shrink-0`}
+        <Select
+          label="Moeda da estimativa"
+          className="w-24! shrink-0"
           value={currency}
-          onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
-        >
-          {SUPPORTED_CURRENCIES.map((code) => (
-            <option key={code}>{code}</option>
-          ))}
-        </select>
+          options={currencyOptions}
+          onChange={setCurrency}
+        />
         <div className="min-w-0 flex-1">
           <MoneyInput
             label="Custo estimado nesta lista"
@@ -446,7 +478,6 @@ function Options({ cycle, row, base }: { cycle: CycleDto; row: CycleRowDto; base
         </Button>
       </div>
       <Button
-        variant="ghost"
         className="self-start"
         disabled={update.isPending}
         onClick={() => update.mutate({ unavailable: !row.unavailable })}

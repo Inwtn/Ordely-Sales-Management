@@ -28,3 +28,7 @@ export function isAdvance(
     .filter((delivery) => !delivery.revertedAt)
     .every((delivery) => Date.parse(payment.paidAt) < Date.parse(delivery.deliveredAt));
 }
+
+export const paymentMethodOptions = (
+  Object.entries(paymentMethodLabels) as [PaymentMethodDto, string][]
+).map(([value, label]) => ({ value, label }));

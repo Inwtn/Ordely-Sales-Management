@@ -1,10 +1,12 @@
 'use client';
 
 import type { PurchaseInput } from '@ordely/contracts';
-import { type CurrencyCode, SUPPORTED_CURRENCIES } from '@ordely/domain';
+import type { CurrencyCode } from '@ordely/domain';
 import { useState } from 'react';
-import { Field, Input, controlClass } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
+import { Select } from '@/components/ui/select';
+import { currencyOptions } from '@/lib/currencies';
 import { parseRateInput } from './list-logic';
 
 export interface PurchaseValues {
@@ -84,19 +86,13 @@ export function PurchaseFields({
         </Field>
       </div>
       <div className="grid grid-cols-[96px_1fr] gap-2">
-        <Field label="Moeda">
-          <select
-            className={controlClass}
-            value={values.currency}
-            onChange={(event) => onChange({ currency: event.target.value as CurrencyCode })}
-          >
-            {SUPPORTED_CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          showLabel
+          label="Moeda"
+          value={values.currency}
+          options={currencyOptions}
+          onChange={(currency) => onChange({ currency })}
+        />
         {values.currency === base ? null : (
           <Field label={`Taxa: 1 ${values.currency} em ${base}`}>
             <Input

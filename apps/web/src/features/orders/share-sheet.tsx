@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
@@ -42,7 +42,7 @@ export function ShareSheet({
             href={whatsappUrl(phone, text)}
             target="_blank"
             rel="noreferrer"
-            className="flex h-11 items-center justify-center rounded-sm bg-accent px-3 text-[15px] font-medium text-on-accent hover:bg-accent-hover md:h-8 md:text-[13px]"
+            className={buttonClass('primary')}
           >
             Abrir WhatsApp
           </a>

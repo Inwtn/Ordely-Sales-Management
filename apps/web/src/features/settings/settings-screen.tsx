@@ -1,6 +1,6 @@
 'use client';
 
-import { Summary } from '@/components/page-header';
+import { PageHeader } from '@/components/page-header';
 import { asCurrency } from '@/features/orders/labels';
 import { RatesSection } from '@/features/results/rates-section';
 import { useSession } from '@/features/session/session-gate';
@@ -15,19 +15,23 @@ export function SettingsScreen() {
   const owner = organization.role === 'owner';
   return (
     <>
-      <Summary title={messages.nav.settings} aside={roleLabels[organization.role]} />
-      <div className="max-w-[760px]">
-        <OrganizationSection key={organization.id} canEdit={owner} />
-        <RatesSection
-          key={organization.baseCurrency}
-          base={asCurrency(organization.baseCurrency)}
-        />
-        {owner ? (
-          <>
-            <MembersSection currentUserId={me.user.id} />
-            <InvitationsSection />
-          </>
-        ) : null}
+      <PageHeader title={messages.nav.settings} description={roleLabels[organization.role]} />
+      <div className="grid items-start gap-x-4 xl:grid-cols-2">
+        <div className="min-w-0">
+          <OrganizationSection key={organization.id} canEdit={owner} />
+          {owner ? (
+            <>
+              <MembersSection currentUserId={me.user.id} />
+              <InvitationsSection />
+            </>
+          ) : null}
+        </div>
+        <div className="min-w-0">
+          <RatesSection
+            key={organization.baseCurrency}
+            base={asCurrency(organization.baseCurrency)}
+          />
+        </div>
       </div>
     </>
   );

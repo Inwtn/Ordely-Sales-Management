@@ -3,6 +3,7 @@
 import type { DeliveryDto, OrderDto, OrderItemDto } from '@ordely/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
+import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Sheet } from '@/components/ui/sheet';
@@ -126,13 +127,12 @@ export function Deliveries({
 }) {
   if (deliveries.length === 0) return null;
   return (
-    <section aria-label="Entregas" className="md:px-1">
-      <h2 className="mb-1 text-xs font-bold text-text-muted">Entregas</h2>
-      <ul>
+    <Panel title="Entregas">
+      <ul className="divide-y divide-border">
         {deliveries.map((delivery) => (
           <li
             key={delivery.id}
-            className="flex items-center justify-between gap-3 border-b border-border py-2 text-[13px]"
+            className="flex items-center justify-between gap-3 py-2.5 text-[13px]"
           >
             <span className={delivery.revertedAt ? 'text-text-muted line-through' : ''}>
               {delivery.items.map((item) => `${item.quantity}x ${item.productName}`).join(', ')}
@@ -144,13 +144,13 @@ export function Deliveries({
             {delivery.revertedAt ? (
               <span className="shrink-0 text-xs text-text-muted">desfeita</span>
             ) : (
-              <Button variant="ghost" disabled={pending} onClick={() => onRevert(delivery.id)}>
+              <Button size="sm" disabled={pending} onClick={() => onRevert(delivery.id)}>
                 Desfazer
               </Button>
             )}
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

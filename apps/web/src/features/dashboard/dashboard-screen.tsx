@@ -4,9 +4,11 @@ import { type AttentionOrderDto, type DashboardDto, dashboardSchema } from '@ord
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { EmptyState, Summary } from '@/components/page-header';
-import { controlClass } from '@/components/ui/field';
+import { EmptyState, PageHeader, Panel } from '@/components/page-header';
+import { Avatar } from '@/components/ui/avatar';
+import { buttonClass } from '@/components/ui/button';
 import { ListSkeleton } from '@/components/ui/record-list';
+import { Select } from '@/components/ui/select';
 import { amountIn } from '@/features/orders/labels';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
@@ -14,6 +16,7 @@ import { api } from '@/lib/api';
 import { formatShortDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import { currentMonth, monthName, recentMonths, shiftMonth } from './months';
+import { WeekChart } from './week-chart';
 
 const MONTHS = 12;
 
@@ -32,23 +35,19 @@ export function DashboardScreen() {
 
   return (
     <>
-      <Summary
+      <PageHeader
         title={messages.nav.dashboard}
-        figure={data ? amount(data.receivableMinor) : '–'}
-        caption="a receber, no total"
-        stats={
-          data
-            ? [
-                {
-                  label: 'Prontos para entrega',
-                  value: stat(data.ordersReady, '/pedidos?filtro=prontos', 'Ver prontos'),
-                },
-                {
-                  label: 'Sem lista de compras',
-                  value: stat(data.ordersWithoutCycle, '/compras/nova', 'Montar lista'),
-                },
-              ]
-            : []
+        description={<span className="hidden md:inline">{organization.name}</span>}
+        actions={
+          data && data.orders > 0 ? (
+            <Select
+              label="Mês dos indicadores"
+              className="w-52! rounded-full!"
+              value={month}
+              options={recentMonths(MONTHS).map((value) => ({ value, label: monthName(value) }))}
+              onChange={setMonth}
+            />
+          ) : null
         }
       />
       {!data ? (
@@ -60,71 +59,150 @@ export function DashboardScreen() {
       ) : data.orders === 0 ? (
         <EmptyState>
           <p>O painel começa a falar quando houver pedidos.</p>
-          <Link href="/pedidos/novo" className="mt-3 inline-block text-accent-text">
+          <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
             Registrar o primeiro pedido
           </Link>
         </EmptyState>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Attention data={data} amount={amount} />
-          <section aria-label="Período">
-            <div className="flex items-center justify-between gap-2 py-1">
-              <h2 className="text-[13px] font-bold">No mês</h2>
-              <select
-                aria-label="Mês dos indicadores"
-                className={`${controlClass} w-52!`}
-                value={month}
-                onChange={(event) => setMonth(event.target.value)}
-              >
-                {recentMonths(MONTHS).map((value) => (
-                  <option key={value} value={value}>
-                    {monthName(value)}
-                  </option>
-                ))}
-              </select>
+        <div className="flex flex-col gap-4">
+          <Flow data={data} amount={amount} />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <Attention data={data} amount={amount} />
+              <Panel title="Vendido e recebido por semana">
+                <WeekChart weeks={data.weeks} amount={amount} />
+              </Panel>
             </div>
-            <dl className="-mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
-              <Indicator
-                label="Vendas"
-                value={amount(data.period.salesMinor)}
-                note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.salesMinor)}`}
-              />
-              <Indicator
-                label="Recebido"
-                value={amount(data.period.receivedMinor)}
-                note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.receivedMinor)}`}
-              />
-              <Indicator
-                label="Lucro realizado"
-                value={amount(data.period.realizedProfitMinor)}
-                note={`Pedidos entregues, menos despesas gerais. ${monthName(
-                  shiftMonth(data.month, -1),
-                )}: ${amount(data.previous.realizedProfitMinor)}`}
-              />
-            </dl>
-          </section>
+            <div className="flex min-w-0 flex-col gap-4">
+              <Panel title="No mês" label="Período" flush>
+                <dl className="divide-y divide-border">
+                  <Indicator
+                    label="Vendas"
+                    value={amount(data.period.salesMinor)}
+                    note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.salesMinor)}`}
+                  />
+                  <Indicator
+                    label="Recebido"
+                    value={amount(data.period.receivedMinor)}
+                    note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.receivedMinor)}`}
+                  />
+                  <Indicator
+                    label="Lucro realizado"
+                    value={amount(data.period.realizedProfitMinor)}
+                    note={`Pedidos entregues, menos despesas gerais. ${monthName(
+                      shiftMonth(data.month, -1),
+                    )}: ${amount(data.previous.realizedProfitMinor)}`}
+                  />
+                </dl>
+              </Panel>
+              <Debtors data={data} amount={amount} />
+            </div>
+          </div>
         </div>
       )}
     </>
   );
 }
 
-/** Contagem do cabeçalho; havendo pedidos, leva direto à ação. */
-function stat(count: number, href: string, action: string) {
-  if (count === 0) return count;
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+/** O caminho de um pedido, da venda ao recebimento, com o que há em cada etapa. */
+function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
+  const steps = [
+    {
+      title: 'Pedidos do mês',
+      href: '/pedidos',
+      figure: data.periodOrders,
+      note: `${amount(data.period.salesMinor)} vendidos`,
+      tone: 'ink-surface',
+    },
+    {
+      title: 'Comprar',
+      href: data.ordersWithoutCycle > 0 ? '/compras/nova' : '/compras',
+      figure: `${data.unitsToBuy} un.`,
+      note:
+        data.ordersWithoutCycle > 0
+          ? `${data.ordersWithoutCycle} ${plural(data.ordersWithoutCycle, 'pedido', 'pedidos')} sem lista`
+          : 'faltam nas listas',
+      tone: data.unitsToBuy > 0 ? 'bg-accent text-on-accent' : 'bg-surface',
+    },
+    {
+      title: 'Entregar',
+      href: '/pedidos?filtro=prontos',
+      figure: data.ordersReady,
+      note: plural(data.ordersReady, 'pedido pronto', 'pedidos prontos'),
+      tone: 'bg-surface',
+    },
+    {
+      title: 'Receber',
+      href: '/pedidos?filtro=saldo',
+      figure: amount(data.receivableMinor),
+      note: `em ${data.ordersWithBalance} ${plural(data.ordersWithBalance, 'pedido', 'pedidos')}`,
+      tone: 'bg-surface',
+    },
+  ];
   return (
-    <Link href={href} className="inline-flex min-h-8 items-center gap-2">
-      {count} <span className="font-sans text-xs text-accent-text underline">{action}</span>
-    </Link>
+    <nav
+      aria-label="Etapas dos pedidos"
+      className="flow grid grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-1"
+    >
+      {steps.map((step) => (
+        <Link
+          key={step.title}
+          href={step.href}
+          className={`flex min-w-0 flex-col gap-1 rounded-md px-4 py-4 lg:rounded-none ${step.tone}`}
+        >
+          <span className="text-[13px] font-semibold">{step.title}</span>
+          <span className="truncate font-mono text-[20px] font-bold leading-8 tracking-tighter sm:text-[24px] lg:text-[21px] xl:text-[27px] xl:leading-10 2xl:text-[30px]">
+            {step.figure}
+          </span>
+          <span
+            className={`truncate text-[12px] ${step.tone.startsWith('bg-accent') ? '' : 'text-text-muted'}`}
+          >
+            {step.note}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Debtors({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
+  if (data.debtors.length === 0) return null;
+  return (
+    <section aria-label="Quem mais deve" className="ink-surface rounded-md px-2 py-3">
+      <h2 className="px-3 py-1 text-[15px] font-semibold">Quem mais deve</h2>
+      <ul>
+        {data.debtors.map((debtor) => (
+          <li key={debtor.customerId}>
+            <Link
+              href={`/pedidos?cliente=${debtor.customerId}&filtro=saldo`}
+              className="flex min-h-14 items-center gap-3 rounded-sm px-3 py-2 hover:bg-surface"
+            >
+              <Avatar name={debtor.customerName} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{debtor.customerName}</span>
+                <span className="block text-xs text-text-muted">
+                  {debtor.orders} {plural(debtor.orders, 'pedido', 'pedidos')}
+                </span>
+              </span>
+              <span className="shrink-0 font-mono text-[13px] text-accent-text">
+                {amount(debtor.balanceMinor)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function Indicator({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     // Numa lista de descrição, termo e valores são filhos diretos do mesmo grupo.
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2 md:px-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 md:px-5">
       <dt className="text-[13px] text-text-muted">{label}</dt>
-      <dd className="font-mono text-[16px] font-semibold">{value}</dd>
+      <dd className="font-mono text-[18px] font-bold">{value}</dd>
       <dd className="w-full text-xs text-text-muted">{note}</dd>
     </div>
   );
@@ -134,15 +212,20 @@ function Indicator({ label, value, note }: { label: string; value: string; note:
 function Attention({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
   const { late, ready, unpaid, unavailable } = data.attention;
   const nothing = late.total + ready.total + unpaid.total + unavailable.length === 0;
-  const due = (order: AttentionOrderDto) =>
-    order.expectedDate
+  const due = (order: AttentionOrderDto) => {
+    const when = order.expectedDate
       ? `previsto para ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
       : 'sem previsão';
+    return order.balanceMinor === '0'
+      ? `${when} · pago`
+      : `${when} · deve ${amount(order.balanceMinor)}`;
+  };
 
   return (
-    <section aria-label={messages.dashboard.attention} className="min-w-0">
-      <h2 className="py-2 text-[13px] font-bold">{messages.dashboard.attention}</h2>
-      {nothing ? <EmptyState>{messages.dashboard.attentionEmpty}</EmptyState> : null}
+    <Panel title={messages.dashboard.attention} flush>
+      {nothing ? (
+        <p className="px-4 pb-4 text-text-muted md:px-5">{messages.dashboard.attentionEmpty}</p>
+      ) : null}
       <OrderGroup title="Atrasados" group={late} action="Abrir" detail={due} />
       <OrderGroup
         title="Prontos para entrega"
@@ -171,7 +254,7 @@ function Attention({ data, amount }: { data: DashboardDto; amount: (minor: strin
           ))}
         </Group>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -202,7 +285,7 @@ function OrderGroup({
         />
       ))}
       {hidden > 0 ? (
-        <li className="px-4 py-2 text-xs text-text-muted md:px-3">
+        <li className="px-4 py-2 text-xs text-text-muted md:px-5">
           {more ? (
             <Link href={more} className="text-accent-text">
               Mais {hidden} na lista de pedidos
@@ -226,13 +309,11 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-3">
-      <h3 className="flex items-center justify-between py-1.5 text-xs font-bold text-text-muted md:px-1">
+    <div>
+      <h3 className="flex items-center justify-between bg-surface-subtle px-4 py-2 text-xs font-semibold text-text-muted md:px-5">
         {title} <span className="font-mono font-normal">{count}</span>
       </h3>
-      <ul className="-mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
-        {children}
-      </ul>
+      <ul className="divide-y divide-border">{children}</ul>
     </div>
   );
 }
@@ -252,13 +333,13 @@ function Item({
     <li>
       <Link
         href={href}
-        className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-surface-subtle md:min-h-12 md:px-3"
+        className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-surface-subtle md:px-5"
       >
         <span className="min-w-0">
           <span className="block truncate font-semibold">{title}</span>
           <span className="block truncate text-xs text-text-muted">{detail}</span>
         </span>
-        <span className="shrink-0 text-[13px] font-semibold text-accent-text">{action}</span>
+        <span className={buttonClass('secondary', 'sm', 'pointer-events-none')}>{action}</span>
       </Link>
     </li>
   );

@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { type Browser, type Page, expect, test as base } from '@playwright/test';
+import { type Browser, type Locator, type Page, expect, test as base } from '@playwright/test';
 
 export const PASSWORD = 'uma-senha-de-teste-longa';
 
@@ -107,10 +107,29 @@ export async function createOrganization(page: Page, name: string): Promise<void
   await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
 }
 
-/** No celular, a conta fica no menu "Mais". */
+/** Escolhe numa lista suspensa: abre pelo nome e toca na opção. */
+export async function choose(scope: Page | Locator, label: string, option: string | RegExp) {
+  await scope.getByRole('combobox', { name: label, exact: true }).click();
+  const page = 'page' in scope ? scope.page() : scope;
+  await page.getByRole('option', { name: option }).click();
+}
+
+/** Responde a uma confirmação pelo botão da ação. */
+export async function confirmAction(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action }).click();
+}
+
+/** No celular, a conta fica no menu "Mais"; no desktop, no botão "Conta". */
 export async function signOut(page: Page): Promise<void> {
   const more = page.getByRole('button', { name: 'Mais', exact: true });
-  if (await more.isVisible()) await more.click();
-  await page.getByRole('button', { name: 'Sair' }).click();
+  const account = page.getByRole('button', { name: /^Conta e loja/ });
+  await expect(more.or(account).first()).toBeVisible();
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole('button', { name: 'Sair' }).click();
+  } else {
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
 }

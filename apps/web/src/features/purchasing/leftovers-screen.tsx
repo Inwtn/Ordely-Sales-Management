@@ -3,11 +3,11 @@
 import type { LeftoverDto, LeftoverListDto } from '@ordely/contracts';
 import type { CurrencyCode } from '@ordely/domain';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Plus } from 'lucide-react';
-import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input } from '@/components/ui/field';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { ListSkeleton } from '@/components/ui/record-list';
@@ -37,6 +37,7 @@ export function LeftoversScreen() {
 
 function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }) {
   const notify = useToast();
+  const ask = useConfirm();
   const refresh = useRefreshPurchasing();
   const [buying, setBuying] = useState(false);
   const [losing, setLosing] = useState<LeftoverDto>();
@@ -63,28 +64,24 @@ function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }
     <>
       <Summary
         title="Sobras"
+        back={{ href: '/compras', label: 'Compras' }}
         aside={
-          <Link href="/compras" className="inline-flex h-7 items-center gap-1">
-            <ArrowLeft size={14} aria-hidden /> Compras
-          </Link>
+          <Button variant="primary" onClick={() => setBuying(true)}>
+            <Plus size={16} aria-hidden /> Compra avulsa
+          </Button>
         }
         figure={total}
         caption={total === 1 ? 'unidade sem dono' : 'unidades sem dono'}
       />
-      <div className="mb-3 flex *:flex-1 md:justify-end md:*:flex-none">
-        <Button variant="primary" onClick={() => setBuying(true)}>
-          <Plus size={16} aria-hidden /> Compra avulsa
-        </Button>
-      </div>
       {data.items.length === 0 ? (
         <EmptyState>
           Compras a mais e pedidos cancelados deixam unidades aqui. O que você já tinha entra como
           compra avulsa.
         </EmptyState>
       ) : (
-        <ul className="-mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
+        <ul className="card divide-y divide-border overflow-hidden">
           {data.items.map((item) => (
-            <li key={item.productId} aria-label={item.name} className="px-4 py-3 md:px-3">
+            <li key={item.productId} aria-label={item.name} className="px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block font-semibold">{item.name}</span>
@@ -97,6 +94,7 @@ function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }
                 <span className="flex gap-1">
                   {item.pending > 0 ? (
                     <Button
+                      size="sm"
                       variant="primary"
                       disabled={allocate.isPending}
                       onClick={() => allocate.mutate(item.productId)}
@@ -104,7 +102,7 @@ function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }
                       Alocar
                     </Button>
                   ) : null}
-                  <Button variant="ghost" onClick={() => setLosing(item)}>
+                  <Button size="sm" onClick={() => setLosing(item)}>
                     Dar baixa
                   </Button>
                 </span>
@@ -120,12 +118,15 @@ function Leftovers({ data, base }: { data: LeftoverListDto; base: CurrencyCode }
                     </span>
                     {line.standalone ? (
                       <Button
-                        variant="ghost"
+                        size="sm"
+                        variant="danger"
                         disabled={remove.isPending}
-                        onClick={() => {
-                          if (window.confirm('Excluir esta compra avulsa?')) {
-                            remove.mutate(line.purchaseId);
-                          }
+                        onClick={async () => {
+                          const sure = await ask({
+                            title: 'Excluir esta compra avulsa?',
+                            confirm: 'Excluir compra',
+                          });
+                          if (sure) remove.mutate(line.purchaseId);
                         }}
                       >
                         Excluir
@@ -172,15 +173,27 @@ function WriteOff({ item, onClose }: { item: LeftoverDto; onClose: () => void })
     if (!found) writeOff.mutate();
   }
   return (
-    <Sheet open title={`Dar baixa: ${item.name}`} onClose={onClose}>
-      <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
+    <Sheet
+      open
+      title={`Dar baixa: ${item.name}`}
+      onClose={onClose}
+      footer={
+        <Button type="submit" form="write-off" variant="destructive" disabled={writeOff.isPending}>
+          Registrar baixa
+        </Button>
+      }
+    >
+      <form id="write-off" noValidate className="flex flex-col gap-4" onSubmit={submit}>
         <p className="text-text-muted">Para unidades perdidas ou estragadas. Reduz a sobra.</p>
-        <QuantityStepper
-          label="Unidades perdidas"
-          value={quantity}
-          max={item.available}
-          onChange={setQuantity}
-        />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-medium">Unidades perdidas</span>
+          <QuantityStepper
+            label="Unidades perdidas"
+            value={quantity}
+            max={item.available}
+            onChange={setQuantity}
+          />
+        </div>
         <Field label="Motivo">
           <Input
             maxLength={300}
@@ -189,9 +202,6 @@ function WriteOff({ item, onClose }: { item: LeftoverDto; onClose: () => void })
           />
         </Field>
         <FormError message={problem ?? writeOff.error?.message} />
-        <Button type="submit" variant="destructive" disabled={writeOff.isPending}>
-          Registrar baixa
-        </Button>
       </form>
     </Sheet>
   );

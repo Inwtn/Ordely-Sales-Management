@@ -24,8 +24,8 @@ Pedido → Lista de compras → Compra → Alocação → Entrega → Recebiment
 ### O que a Ordely não é
 
 - **Não é um ERP**, nem um ERP reduzido.
-- Não é sistema de estoque, logística, fiscal ou contábil.
-- Não é marketplace nem loja virtual. Cobrar um pedido por link e receber pedidos do site do vendedor (depois do piloto) não mudam isso: a Ordely não tem vitrine nem carrinho.
+- Não é sistema de logística, fiscal ou contábil, nem de controle de estoque completo. Tem um **estoque leve**: o saldo das unidades sem dono (seção 6.6).
+- Não é marketplace nem loja virtual. Cobrar um pedido por link e receber pedidos do site do vendedor não mudam isso: a Ordely não tem vitrine nem carrinho.
 
 O diferencial está na lista de compras, que consolida a demanda e a devolve aos pedidos. Clientes, produtos, financeiro e dashboard existem para apoiar esse fluxo, não como módulos com valor próprio.
 
@@ -58,7 +58,7 @@ Características que orientam o produto:
 
 ### Fora do público inicial
 
-- **Operações baseadas em estoque próprio** (compram antes de vender). A Ordely registra sobras (seção 6.6), mas não gerencia estoque. Esse público pode ser atendido depois, se a demanda se confirmar.
+- **Operações baseadas em estoque próprio** (compram antes de vender). A Ordely mantém o saldo das sobras (seção 6.6), mas não faz gestão completa de estoque. Esse público pode ser atendido depois, se a demanda se confirmar.
 - Negócios que precisam de emissão fiscal, múltiplos depósitos ou logística.
 
 ### Mercado e idioma
@@ -123,13 +123,17 @@ Uma funcionalidade só entra se resolver um problema observado no público inici
 | **Compartilhar** | Resumo do pedido e do saldo em texto pronto para enviar pelo WhatsApp (sem integração por API). |
 | **Painel** | Lista de atenção e poucos indicadores com definição clara (seção 8). |
 
-### Depois do piloto (não entra no MVP)
+### Próxima fase — [DECIDIDO] (28/11/2026)
 
-Assinaturas e cobrança automática, limites por plano, painel de administração da plataforma, permissões granulares, imagens de produto, histórico de preços, fornecedores como entidade, relatórios avançados, idioma espanhol, PWA instalável com cache offline, link de pagamento para o cliente final e recebimento de pedidos do site do vendedor (ROADMAP E9 e E10).
+Nesta ordem (ROADMAP E8 a E13): novo visual e navegação; equipe, permissões e configurações; financeiro, estoque leve e painel com gráficos; link de pagamento para o cliente final; planos, assinatura e administração da plataforma; pedidos vindos do site do vendedor.
+
+### Mais tarde, sem compromisso
+
+Imagens de produto, histórico de preços, fornecedores como entidade, relatórios avançados, idioma espanhol, PWA com cache offline.
 
 ### Fora do escopo — [DECIDIDO]
 
-Estoque com contagem, depósitos e inventário · recebimento ou conferência de mercadoria · módulo de entregas ou transportadoras · contabilidade · emissão fiscal · gestão de fornecedores · cadeia de suprimentos · integração com marketplaces · IA no produto · edição offline de dados financeiros.
+Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento ou conferência de mercadoria · módulo de entregas ou transportadoras · contabilidade · emissão fiscal · gestão de fornecedores · cadeia de suprimentos · integração com marketplaces · IA no produto · edição offline de dados financeiros.
 
 ---
 
@@ -143,6 +147,19 @@ Estoque com contagem, depósitos e inventário · recebimento ou conferência de
   - **Membro**: opera clientes, produtos, pedidos, compras e pagamentos.
 - **[DECIDIDO]** Toda organização tem pelo menos um Proprietário.
 - **[ABERTO · recomendação]** Membros podem estornar pagamentos e cancelar pedidos com pagamentos? **Recomendação:** sim no MVP, sempre com registro na auditoria. Restringir só se o piloto mostrar necessidade.
+- **[DECIDIDO]** (28/11/2026, E9) Cada pessoa tem um perfil, e **qualquer perfil pode ser dado a várias pessoas**, inclusive o de Proprietário (sócios com acesso total). O limite é o número de pessoas do plano (seção 6.12).
+- **[DECIDIDO]** (28/11/2026, E9) Quatro perfis no lugar de "Membro":
+
+| Permissão | Proprietário | Gerente | Vendedor | Comprador |
+|---|---|---|---|---|
+| Clientes, pedidos e pagamentos | sim | sim | sim | só consulta |
+| Entregas | sim | sim | sim | não |
+| Lista de compras, compras e despesas | sim | sim | não | sim |
+| Custo e lucro | sim | sim | não | só custo |
+| Financeiro | sim | sim | não | não |
+| Produtos | sim | sim | criar | criar |
+| Equipe e configurações da loja | sim | sim | não | não |
+| Assinatura e exclusão da organização | sim | não | não | não |
 
 ### 6.2 Clientes
 
@@ -344,6 +361,33 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **[DECIDIDO]** No cliente, "Enviar saldo" faz o mesmo com os pedidos em aberto.
 - Não há integração com a API do WhatsApp nem envio automático.
 
+### 6.12 Planos e assinatura
+
+**[DECIDIDO]** Há assinatura, com recursos e limites por plano (E12). Vencer a assinatura **nunca apaga dados**.
+
+**[DECIDIDO]** (28/11/2026) Planos abaixo. Os preços são uma hipótese a validar no piloto.
+
+| | Essencial | Profissional | Equipe |
+|---|---|---|---|
+| Preço por mês, por loja | R$ 29 | R$ 59 | R$ 119 |
+| Pessoas | 1 | 3 | 10 |
+| Pedidos por mês | 100 | sem limite | sem limite |
+| Pedidos, compras, entregas, clientes, produtos | sim | sim | sim |
+| Estoque leve e painel básico | sim | sim | sim |
+| Financeiro, lucro e gráficos | não | sim | sim |
+| Link de pagamento | não | sim | sim |
+| Perfis de acesso | não | sim | sim |
+| Pedidos do site | não | não | sim |
+
+- 14 dias de teste do Profissional, **com cartão cadastrado no início**. A primeira cobrança acontece ao fim do teste, se não houver cancelamento. Antes de cadastrar o cartão, a tela mostra o valor e a data da cobrança; um aviso por e-mail chega antes dela; cancelar é feito na própria tela.
+- O cartão é digitado e guardado no provedor de cobrança. A Ordely não recebe nem armazena os dados dele.
+- No plano anual, dois meses grátis.
+- Limite de pedidos: aviso ao chegar a 80%. Ao passar, o sistema pede a troca de plano; depois de 7 dias, deixa de criar pedidos novos.
+- Pagamento atrasado: 7 dias de tolerância; depois, somente leitura, com exportação disponível.
+- Troca para um plano menor com pessoas demais: o proprietário escolhe quem continua.
+- A Ordely não cobra percentual sobre as vendas do vendedor; as tarifas do provedor de pagamento são dele.
+- Participantes do piloto não pagam durante o piloto.
+
 ---
 
 ## 7. Casos de uso principais
@@ -367,7 +411,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 
 ## 8. Painel — indicadores e definições
 
-O painel serve para responder "o que precisa da minha atenção?". Ele não é uma vitrine de gráficos.
+O painel serve para responder "o que precisa da minha atenção?". Ele não é uma vitrine de gráficos: cada gráfico responde a uma pergunta definida aqui.
 
 **Lista de atenção** (topo, ordenada por urgência):
 - pedidos com previsão de atendimento vencida e ainda não entregues;
@@ -385,6 +429,10 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | **Sem ciclo de compra** | Contagem de pedidos confirmados com demanda pendente que não está em nenhum ciclo aberto. É diferente do status "Aguardando compra", que conta pedidos sem nenhuma unidade alocada. |
 | **Prontos para entrega** | Contagem de pedidos com esse status. |
 | **Lucro realizado** | Σ lucro realizado dos pedidos entregues no período, menos despesas gerais do período. |
+| **Pedidos do mês** | Contagem de pedidos confirmados no período. |
+| **Falta comprar** | Unidades de pedidos confirmados ainda sem unidade alocada, independentemente de período. |
+| **Vendido e recebido por semana** (gráfico) | Vendas e Recebido do período repartidos em dias 1 a 7, 8 a 14, 15 a 21 e 22 ao fim do mês. As partes somam os totais. |
+| **Quem mais deve** | Os cinco clientes com maior soma de saldos em pedidos confirmados pendentes ou parcialmente pagos, independentemente de período. |
 
 **[DECIDIDO]** Nenhum outro indicador entra no MVP sem uma definição nesta tabela.
 
@@ -421,5 +469,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | D8 | Estoque inicial | **Decidido:** compra avulsa sem ciclo | — |
 | D9 | Detecção de produtos duplicados | **Decidido:** sugestão ao digitar | — |
 | D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |
+| D11 | Planos, preços e limites | **Decidido** (seção 6.12); preços a validar no piloto | — |
+| D12 | Perfis de acesso | **Decidido** (seção 6.1) | — |
 
 Decisões técnicas em aberto estão em [ARCHITECTURE.md §11](ARCHITECTURE.md#11-decisões-técnicas-em-aberto).

@@ -2,11 +2,10 @@
 
 import type { CycleDto, CycleRowDto } from '@ordely/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ListSkeleton } from '@/components/ui/record-list';
@@ -62,6 +61,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
   const base = asCurrency(organization.baseCurrency);
   const amount = amountIn(base);
   const notify = useToast();
+  const ask = useConfirm();
   const refresh = useRefreshPurchasing();
   const { params, set, search, setSearch, term } = useFilters();
   const searchRef = useSearchShortcut();
@@ -102,10 +102,13 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
         <Button
           variant="ghost"
           disabled={close.isPending}
-          onClick={() => {
-            const question =
-              'Fechar a lista? O que faltar volta a ficar livre para a próxima, e esta não muda mais.';
-            if (window.confirm(question)) close.mutate();
+          onClick={async () => {
+            const sure = await ask({
+              title: 'Fechar a lista?',
+              text: 'O que faltar volta a ficar livre para a próxima, e esta não muda mais.',
+              confirm: 'Fechar lista',
+            });
+            if (sure) close.mutate();
           }}
         >
           Fechar lista
@@ -119,11 +122,8 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
       <div className="print:hidden">
         <Summary
           title={cycle.name}
-          aside={
-            <Link href="/compras" className="inline-flex h-7 items-center gap-1">
-              <ArrowLeft size={14} aria-hidden /> {open ? 'Aberta' : 'Fechada'}
-            </Link>
-          }
+          back={{ href: '/compras', label: 'Compras' }}
+          description={open ? 'Lista aberta' : 'Lista fechada'}
           figure={cycle.missingUnits}
           caption={cycle.missingUnits === 1 ? 'unidade falta' : 'unidades faltam'}
           stats={[
@@ -135,14 +135,14 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           {cycle.neededUnits > 0 ? (
             <progress
               aria-label={`${covered} de ${cycle.neededUnits} unidades compradas`}
-              className="cycle-progress mt-3"
+              className="cycle-progress mt-2.5 md:mt-4"
               max={cycle.neededUnits}
               value={covered}
             />
           ) : null}
         </Summary>
 
-        <div className="mb-3 flex flex-col gap-2">
+        <div className="mb-1 flex flex-col gap-2 md:mb-4">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <SearchField
               ref={searchRef}
@@ -165,7 +165,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
             }))}
           />
           {open && cycle.ordersOutside > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
               <p>
                 {cycle.ordersOutside === 1
                   ? '1 pedido esperando fora desta lista.'
@@ -200,10 +200,10 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
         ) : (
           byCategory(visible).map(([category, rows]) => (
             <Fragment key={category}>
-              <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">
+              <h2 className="px-1 py-1 text-[13px] font-semibold text-text-muted md:py-2">
                 {category} <span className="font-mono font-normal">{rows.length}</span>
               </h2>
-              <ul className="-mx-4 mb-2 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
+              <ul className="card mb-3 divide-y divide-border overflow-hidden">
                 {rows.map((row) => (
                   <li key={row.productId}>
                     <ProductLine
@@ -218,7 +218,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           ))
         )}
         <CycleResultSection cycleId={cycle.id} base={base} open={open} />
-        <div className="mt-3 flex flex-col gap-2 md:hidden">{actions}</div>
+        <div className="mt-4 flex flex-col gap-2 md:hidden">{actions}</div>
       </div>
 
       <PrintList cycle={cycle} />
@@ -259,7 +259,7 @@ function ProductLine({
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-subtle md:px-3"
+      className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-subtle"
     >
       <Tile
         state={row.unavailable ? 'unavailable' : row.missing === 0 ? 'done' : 'pending'}
@@ -273,7 +273,7 @@ function ProductLine({
         }
       />
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[13px]">
+        <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[14px]">
           {row.name}
         </span>
         <span className="block truncate text-xs text-text-muted">

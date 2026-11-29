@@ -4,10 +4,10 @@ import type { MemberDto, RoleDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { controlClass } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { ME_KEY } from '@/features/session/use-me';
-import { roleLabels, settingsApi } from './api';
+import { roleOptions, settingsApi } from './api';
 import { ConfirmSheet } from './confirm-sheet';
 import { QueryState, Section } from './section';
 
@@ -45,7 +45,7 @@ export function MembersSection({ currentUserId }: { currentUserId: string }) {
       {members.data ? (
         <ul className="divide-y divide-border">
           {members.data.map((member) => (
-            <li key={member.id} className="flex flex-wrap items-center gap-2 px-4 py-2 md:px-3">
+            <li key={member.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 md:px-5">
               <span className="min-w-0 flex-1 basis-48">
                 <span className="block truncate font-semibold">
                   {member.name}
@@ -53,23 +53,17 @@ export function MembersSection({ currentUserId }: { currentUserId: string }) {
                 </span>
                 <span className="block truncate text-xs text-text-muted">{member.email}</span>
               </span>
-              <select
-                aria-label={`Papel de ${member.name}`}
-                className={`${controlClass} w-40!`}
+              <Select
+                label={`Papel de ${member.name}`}
+                className="w-44!"
                 value={member.role}
                 disabled={changeRole.isPending}
-                onChange={(event) =>
-                  changeRole.mutate({ id: member.id, role: event.target.value as RoleDto })
-                }
-              >
-                {Object.entries(roleLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                options={roleOptions}
+                onChange={(role) => changeRole.mutate({ id: member.id, role })}
+              />
               <Button
-                variant="ghost"
+                size="sm"
+                variant="danger"
                 onClick={() => {
                   remove.reset();
                   setRemoving(member);

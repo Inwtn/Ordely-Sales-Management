@@ -15,8 +15,7 @@ export interface ComboboxOption {
 
 const MAX_RESULTS = 6;
 
-const itemClass =
-  'flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 data-[selected=true]:bg-accent-subtle md:min-h-8';
+const itemClass = 'menu-item justify-between data-[selected=true]:bg-accent-subtle';
 
 /** Escolha com busca; a última opção cria um registro com o texto digitado. */
 export function Combobox({
@@ -88,16 +87,16 @@ export function Combobox({
         align="start"
         sideOffset={0}
         // A lista abre por cima do botão: o campo de busca ocupa o lugar dele.
-        className="z-50 w-[var(--radix-popover-trigger-width)] data-[side=bottom]:-translate-y-[var(--radix-popover-trigger-height)] data-[side=top]:translate-y-[var(--radix-popover-trigger-height)] overflow-hidden rounded-md border border-border bg-surface shadow-[0_4px_16px_rgb(0_0_0/0.08)]"
+        className="menu z-50 w-[var(--radix-popover-trigger-width)] overflow-hidden data-[side=bottom]:-translate-y-[var(--radix-popover-trigger-height)] data-[side=top]:translate-y-[var(--radix-popover-trigger-height)]"
       >
         <Command shouldFilter={false} label={label} loop>
           <Command.Input
             value={query}
             onValueChange={type}
             placeholder={placeholder}
-            className={`${controlClass} rounded-none border-0 border-b`}
+            className={`${controlClass} rounded-none! border-0 border-b shadow-none!`}
           />
-          <Command.List className="max-h-60 overflow-y-auto py-1">
+          <Command.List className="max-h-64 overflow-y-auto p-1.5">
             {matches.length === 0 && !canCreate ? (
               // Como item desabilitado: uma lista de opções não pode ficar sem nenhuma.
               <Command.Item value="__hint" disabled className="px-3 py-2 text-text-muted">

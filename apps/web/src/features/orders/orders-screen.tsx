@@ -2,11 +2,12 @@
 
 import type { OrderFilter, OrderSummaryDto } from '@ordely/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { EmptyState, Summary } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
+import { EmptyState, PageHeader } from '@/components/page-header';
+import { Button, buttonClass } from '@/components/ui/button';
+import { Figures } from '@/components/ui/figures';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ListSkeleton, RecordList } from '@/components/ui/record-list';
@@ -70,35 +71,26 @@ export function OrdersScreen() {
 
   return (
     <>
-      <Summary
-        title={messages.nav.orders}
-        figure={overview.data ? amount(overview.data.receivableMinor) : '–'}
-        caption="a receber"
-        stats={
-          overview.data
-            ? [
-                { label: 'Vendido', value: amount(overview.data.purchasedMinor) },
-                { label: 'Aguardando compra', value: counts!.awaiting },
-                { label: 'Prontos', value: counts!.ready },
-              ]
-            : []
-        }
+      <PageHeader title={messages.nav.orders} />
+      <Figures
+        figures={[
+          {
+            label: 'A receber',
+            value: overview.data ? amount(overview.data.receivableMinor) : '–',
+            strong: true,
+          },
+          { label: 'Vendido', value: overview.data ? amount(overview.data.purchasedMinor) : '–' },
+          { label: 'Aguardando compra', value: counts?.awaiting ?? '–' },
+          { label: 'Prontos', value: counts?.ready ?? '–' },
+        ]}
       />
       <div className="mb-3 flex flex-col gap-2">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <SearchField
-            ref={searchRef}
-            label="Buscar por cliente ou número"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <Link
-            href="/pedidos/novo"
-            className="flex h-11 items-center justify-center gap-2 rounded-sm bg-accent px-3 text-[15px] font-medium text-on-accent hover:bg-accent-hover md:hidden"
-          >
-            <Plus size={16} aria-hidden /> {messages.nav.newOrder}
-          </Link>
-        </div>
+        <SearchField
+          ref={searchRef}
+          label="Buscar por cliente ou número"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
         <FilterTabs
           label="Filtro"
           value={filter}
@@ -140,7 +132,7 @@ export function OrdersScreen() {
           ) : (
             <>
               <p>{messages.empty.orders}</p>
-              <Link href="/pedidos/novo" className="mt-3 inline-block text-accent-text">
+              <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
                 Registrar o primeiro pedido
               </Link>
             </>

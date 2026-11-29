@@ -4,6 +4,7 @@ import type { CategoryDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { Input } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { FormError } from '@/features/auth/auth-shell';
@@ -66,6 +67,7 @@ function CategoryRow({
   category: CategoryDto;
   onChanged: () => Promise<unknown>;
 }) {
+  const ask = useConfirm();
   const [name, setName] = useState(category.name);
   const rename = useMutation({
     mutationFn: () => catalogApi.renameCategory(category.id, name.trim()),
@@ -98,11 +100,15 @@ function CategoryRow({
           </Button>
         ) : (
           <Button
-            variant="ghost"
+            variant="danger"
             disabled={remove.isPending}
-            onClick={() => {
-              const question = `Remover “${category.name}”? Os produtos ficam sem categoria.`;
-              if (window.confirm(question)) remove.mutate();
+            onClick={async () => {
+              const sure = await ask({
+                title: `Remover “${category.name}”?`,
+                text: 'Os produtos ficam sem categoria.',
+                confirm: 'Remover categoria',
+              });
+              if (sure) remove.mutate();
             }}
           >
             Remover

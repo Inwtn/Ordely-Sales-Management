@@ -43,7 +43,10 @@ export function MoneyInput({
 }) {
   return (
     <span className="relative flex items-center">
-      <span aria-hidden className="pointer-events-none absolute left-3 text-xs text-text-muted">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-3.5 text-[13px] text-text-muted"
+      >
         {SYMBOLS[currency]}
       </span>
       <input
@@ -52,7 +55,7 @@ export function MoneyInput({
         inputMode="numeric"
         autoComplete="off"
         name={label}
-        className={`${controlClass} pl-10 text-right`}
+        className={`${controlClass} pl-12 text-right font-mono`}
         value={formatAmount(money(value, currency))}
         onFocus={(event) => event.target.select()}
         onSelect={(event) => keepCaretAtEnd(event.currentTarget)}

@@ -21,7 +21,7 @@ export function FilterTabs<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 py-0.5 md:mx-0 md:px-0.5"
+      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 py-0.5 md:mx-0 md:max-w-full md:px-0.5"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -31,10 +31,10 @@ export function FilterTabs<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`flex h-11 shrink-0 items-center gap-2 rounded-sm px-3 text-[13px] font-medium md:h-8 ${
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium md:h-9 md:px-3.5 ${
               active
-                ? 'bg-ink text-white dark:bg-surface-subtle'
-                : 'bg-surface text-text-muted ring-1 ring-border hover:text-text'
+                ? 'border-ink bg-ink text-white dark:border-border-strong dark:bg-surface-subtle'
+                : 'border-border bg-surface text-text-muted hover:text-text'
             }`}
           >
             {option.label}

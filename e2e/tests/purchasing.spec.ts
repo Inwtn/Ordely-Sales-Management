@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { type Page, expect } from '@playwright/test';
 import {
+  confirmAction,
   createOrganization,
   expectAccessible,
   post,
@@ -88,8 +89,8 @@ test('do pedido à lista, da compra de volta ao pedido e até a entrega', async 
   await expect(page.getByText('Entregue', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0);
   await expectAccessible(page, 'pedido entregue');
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Desfazer' }).last().click();
+  await confirmAction(page, 'Desfazer entrega');
   await expect(page.getByText('2 de 3 entregues')).toBeVisible();
 });
 
@@ -108,6 +109,12 @@ test('remaneja, marca indisponível, imprime e fecha a lista', async ({ page }) 
   await row.click();
   await sheet.getByRole('button', { name: 'Mover' }).first().click();
   await expectAccessible(page, 'mover unidades');
+  // Numa etapa interna, o painel troca o "fechar" pelo "voltar": nunca os dois.
+  await expect(sheet.getByRole('button', { name: 'Voltar para Fone' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Fechar', exact: true })).toHaveCount(0);
+  await sheet.getByRole('combobox', { name: 'Passar para' }).click();
+  await expectAccessible(page, 'lista suspensa aberta');
+  await page.keyboard.press('Escape');
   await sheet.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByText('Unidades movidas.')).toBeVisible();
   await expect(sheet.getByRole('listitem').filter({ hasText: 'João' }).last()).toContainText(
@@ -128,8 +135,9 @@ test('remaneja, marca indisponível, imprime e fecha a lista', async ({ page }) 
   await expect(row).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Fechar lista' }).click();
+  await expectAccessible(page, 'confirmar fechamento');
+  await confirmAction(page, 'Fechar lista');
   await expect(page.getByText('Lista fechada.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Comprar outro produto' })).toHaveCount(0);
   await expectAccessible(page, 'lista fechada');

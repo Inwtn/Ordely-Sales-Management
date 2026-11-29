@@ -1,16 +1,19 @@
 'use client';
 
 import { type ProductDto, productInputSchema } from '@ordely/contracts';
-import { type CurrencyCode, SUPPORTED_CURRENCIES } from '@ordely/domain';
+import type { CurrencyCode } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Textarea, controlClass } from '@/components/ui/field';
+import { useConfirm } from '@/components/ui/confirm';
+import { Field, Input, Textarea } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
+import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { useDebounced } from '@/features/list/use-filters';
+import { currencyOptions } from '@/lib/currencies';
 import { catalogApi } from './api';
 import { CategoryField } from './category-field';
 import { type ProductValues, inputOf, valuesOf } from './product-values';
@@ -82,29 +85,36 @@ export function ProductForm({
   const costCurrency = useWatch({ control: form.control, name: 'costCurrency' });
 
   const title = product ? 'Editar produto' : template ? 'Duplicar produto' : 'Novo produto';
+  const ask = useConfirm();
+  /** Segue adiante se nada foi mudado, ou se a pessoa aceitar perder o que mudou. */
+  const discarding = async (then: () => void) => {
+    const sure =
+      !isDirty ||
+      (await ask({
+        title: 'Descartar as alterações?',
+        confirm: 'Descartar',
+        keep: 'Continuar editando',
+      }));
+    if (sure) then();
+  };
 
   return (
     <Sheet
       open
       title={title}
-      onClose={() => {
-        if (!isDirty || window.confirm('Descartar as alterações?')) onClose();
-      }}
+      onClose={() => void discarding(onClose)}
       footer={
         <>
           {product ? (
             <>
               <Button
+                variant="ghost"
                 disabled={toggle.isPending}
                 onClick={() => toggle.mutate({ id: product.id, active: !product.active })}
               >
                 {product.active ? 'Inativar' : 'Reativar'}
               </Button>
-              <Button
-                onClick={() => {
-                  if (!isDirty || window.confirm('Descartar as alterações?')) onDuplicate(product);
-                }}
-              >
+              <Button variant="ghost" onClick={() => void discarding(() => onDuplicate(product))}>
                 Duplicar
               </Button>
             </>
@@ -156,11 +166,7 @@ export function ProductForm({
           ) : null}
         </div>
         <Field label="SKU" hint={product ? undefined : 'Preenchido automaticamente.'}>
-          <Input
-            readOnly
-            className="bg-surface-subtle! font-mono"
-            value={product?.sku ?? nextSku.data?.sku ?? ''}
-          />
+          <Input readOnly className="font-mono" value={product?.sku ?? nextSku.data?.sku ?? ''} />
         </Field>
         <Controller
           control={form.control}
@@ -178,15 +184,19 @@ export function ProductForm({
         />
         <div className="flex gap-2">
           <div className="w-28 shrink-0">
-            <Field label="Moeda do custo">
-              <select className={controlClass} {...form.register('costCurrency')}>
-                {SUPPORTED_CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <Controller
+              control={form.control}
+              name="costCurrency"
+              render={({ field }) => (
+                <Select
+                  showLabel
+                  label="Moeda do custo"
+                  value={field.value}
+                  options={currencyOptions}
+                  onChange={field.onChange}
+                />
+              )}
+            />
           </div>
           <div className="min-w-0 flex-1">
             <Controller

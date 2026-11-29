@@ -23,7 +23,7 @@ export function RecordList<Row extends { id: string }>({
   onOpen: (row: Row) => void;
 }) {
   return (
-    <div className="-mx-4 border-y border-border bg-surface md:mx-0 md:rounded-md md:border">
+    <div className="card overflow-hidden">
       <ul aria-label={label} className="divide-y divide-border md:hidden">
         {rows.map((row) => {
           const { title, value, meta } = summary(row);
@@ -32,7 +32,7 @@ export function RecordList<Row extends { id: string }>({
               <button
                 type="button"
                 onClick={() => onOpen(row)}
-                className="flex min-h-14 w-full flex-col justify-center gap-0.5 px-4 py-2 text-left active:bg-surface-subtle"
+                className="flex min-h-16 w-full flex-col justify-center gap-1 px-4 py-2.5 text-left active:bg-surface-subtle"
               >
                 <span className="flex w-full items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate text-[15px] font-semibold">{title}</span>
@@ -52,7 +52,7 @@ export function RecordList<Row extends { id: string }>({
               <th
                 key={column.header}
                 scope="col"
-                className={`px-3 py-2 font-medium ${column.numeric ? 'text-right' : ''} ${
+                className={`px-4 py-3 font-medium ${column.numeric ? 'text-right' : ''} ${
                   index === 0 ? (columns.length > 5 ? 'w-1/5' : 'w-1/3') : ''
                 }`}
               >
@@ -71,7 +71,7 @@ export function RecordList<Row extends { id: string }>({
               {columns.map((column, index) => (
                 <td
                   key={column.header}
-                  className={`h-10 px-3 text-[13px] ${
+                  className={`h-13 px-4 text-[13px] ${
                     column.numeric ? 'whitespace-nowrap text-right font-mono' : 'truncate'
                   }`}
                 >
@@ -98,10 +98,10 @@ export function ListSkeleton() {
     <div
       role="status"
       aria-label="Carregando"
-      className="skeleton -mx-4 divide-y divide-border border-y border-border bg-surface md:mx-0 md:rounded-md md:border"
+      className="skeleton card divide-y divide-border overflow-hidden"
     >
       {[60, 45, 70, 50, 65].map((width) => (
-        <div key={width} className="flex h-14 flex-col justify-center gap-2 px-4 md:h-10 md:px-3">
+        <div key={width} className="flex h-16 flex-col justify-center gap-2 px-4 md:h-13">
           <span className="h-3 rounded-sm bg-surface-subtle" style={{ width: `${width}%` }} />
           <span className="h-2 w-1/4 rounded-sm bg-surface-subtle md:hidden" />
         </div>

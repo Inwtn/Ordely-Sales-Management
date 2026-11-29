@@ -4,7 +4,8 @@ import type { CustomerDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Summary } from '@/components/page-header';
+import { PageHeader } from '@/components/page-header';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
@@ -51,12 +52,16 @@ export function CustomersScreen() {
 
   return (
     <>
-      <Summary
+      <PageHeader
         title={messages.nav.customers}
-        figure={counts.data?.active ?? '–'}
-        caption={term ? 'encontrados' : 'clientes ativos'}
+        description={
+          counts.data
+            ? `${counts.data.active} ${term ? 'encontrados' : 'clientes ativos'}`
+            : undefined
+        }
+        actions={newCustomer}
       />
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center">
+      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <SearchField
           ref={searchRef}
           label="Buscar por nome ou telefone"
@@ -72,7 +77,6 @@ export function CustomersScreen() {
             { value: 'archived', label: 'Arquivados', count: counts.data?.archived ?? 0 },
           ]}
         />
-        <div className="flex *:flex-1 md:ml-auto">{newCustomer}</div>
       </div>
       <PagedList
         list={list}
@@ -97,7 +101,15 @@ export function CustomersScreen() {
             rows={items}
             onOpen={setEditing}
             columns={[
-              { header: 'Nome', cell: (customer) => customer.name },
+              {
+                header: 'Nome',
+                cell: (customer) => (
+                  <span className="flex items-center gap-3">
+                    <Avatar name={customer.name} />
+                    <span className="truncate">{customer.name}</span>
+                  </span>
+                ),
+              },
               { header: 'Contato', cell: contactOf },
               { header: 'E-mail', cell: (customer) => customer.email },
             ]}

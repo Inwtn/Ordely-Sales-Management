@@ -29,6 +29,15 @@ const periodFigures = z.object({
   realizedProfitMinor: signed,
 });
 
+/** Um quarto do mês, para o gráfico de vendido e recebido. */
+const weekFigures = z.object({
+  fromDay: z.number().int(),
+  toDay: z.number().int(),
+  salesMinor: amount,
+  receivedMinor: signed,
+});
+export type WeekFiguresDto = z.infer<typeof weekFigures>;
+
 export const dashboardSchema = z.object({
   month: z.string(),
   /** Zero antes do primeiro pedido, para a tela explicar por onde começar. */
@@ -50,6 +59,21 @@ export const dashboardSchema = z.object({
   period: periodFigures,
   previous: periodFigures,
   receivableMinor: amount,
+  /** Pedidos confirmados no mês consultado. */
+  periodOrders: z.number().int(),
+  weeks: z.array(weekFigures),
+  /** Quem mais deve, do maior saldo para o menor. */
+  debtors: z.array(
+    z.object({
+      customerId: z.uuid(),
+      customerName: z.string(),
+      balanceMinor: amount,
+      orders: z.number().int(),
+    }),
+  ),
+  ordersWithBalance: z.number().int(),
+  /** Unidades de pedidos confirmados ainda sem unidade alocada. */
+  unitsToBuy: z.number().int(),
   ordersWithoutCycle: z.number().int(),
   ordersReady: z.number().int(),
 });

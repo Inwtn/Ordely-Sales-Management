@@ -1,15 +1,18 @@
 'use client';
 
-import { type CurrencyCode, SUPPORTED_CURRENCIES } from '@ordely/domain';
+import type { CurrencyCode } from '@ordely/domain';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, Input, controlClass } from '@/components/ui/field';
+import { DateField } from '@/components/ui/date-field';
+import { Field, Input } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
+import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { parseRateInput } from '@/features/purchasing/list-logic';
+import { currencyOptions } from '@/lib/currencies';
 import type { Rates } from '@/features/purchasing/purchase-fields';
 import { useRefreshPurchasing } from '@/features/purchasing/refresh';
 import { resultsApi } from './api';
@@ -98,21 +101,16 @@ export function ExpenseSheet({
           />
         </Field>
         <div className="grid grid-cols-[96px_1fr] gap-2">
-          <Field label="Moeda">
-            <select
-              className={controlClass}
-              value={currency}
-              onChange={(event) => {
-                const next = event.target.value as CurrencyCode;
-                setCurrency(next);
-                setRate(rates[next]?.replace('.', ',') ?? '');
-              }}
-            >
-              {SUPPORTED_CURRENCIES.map((code) => (
-                <option key={code}>{code}</option>
-              ))}
-            </select>
-          </Field>
+          <Select
+            showLabel
+            label="Moeda"
+            value={currency}
+            options={currencyOptions}
+            onChange={(next) => {
+              setCurrency(next);
+              setRate(rates[next]?.replace('.', ',') ?? '');
+            }}
+          />
           <Field label="Valor">
             <MoneyInput label="Valor" currency={currency} value={value} onChange={setValue} />
           </Field>
@@ -122,9 +120,7 @@ export function ExpenseSheet({
             <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
           </Field>
         )}
-        <Field label="Data">
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </Field>
+        <DateField label="Data" value={date} onChange={setDate} />
         <FormError message={problem ?? save.error?.message} />
       </form>
     </Sheet>

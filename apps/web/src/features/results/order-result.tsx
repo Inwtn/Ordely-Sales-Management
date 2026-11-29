@@ -2,6 +2,8 @@
 
 import type { OrderDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { Panel } from '@/components/page-header';
+import { Disclosure } from '@/components/ui/disclosure';
 import { amountIn } from '@/features/orders/labels';
 import { QueryState } from '@/features/settings/section';
 import { orderResultKey, resultsApi } from './api';
@@ -20,51 +22,45 @@ export function OrderResultSection({ order }: { order: OrderDto }) {
     minor === null ? 'custo incompleto' : `${kind === 'estimado' ? '≈ ' : ''}${amount(minor)}`;
 
   return (
-    <section aria-label="Resultado" className="mt-3 min-w-0">
-      <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Resultado</h2>
-      <div className="-mx-4 border-y border-border bg-surface px-4 py-2 md:mx-0 md:rounded-md md:border md:px-3">
-        {result.data ? (
-          <>
-            <dl className="space-y-1 text-[13px]">
-              <Row
-                label={`Custo ${costFigure(result.data).kind}`}
-                value={show(costFigure(result.data))}
-              />
-              <Row label="Despesas rateadas" value={amount(result.data.expensesMinor)} />
-              <Row
-                label={`Lucro ${profitFigure(result.data).kind}`}
-                value={show(profitFigure(result.data))}
-                strong
-              />
+    <Panel title="Resultado">
+      {result.data ? (
+        <>
+          <dl className="space-y-1 text-[13px]">
+            <Row
+              label={`Custo ${costFigure(result.data).kind}`}
+              value={show(costFigure(result.data))}
+            />
+            <Row label="Despesas rateadas" value={amount(result.data.expensesMinor)} />
+            <Row
+              label={`Lucro ${profitFigure(result.data).kind}`}
+              value={show(profitFigure(result.data))}
+              strong
+            />
+          </dl>
+          {costFigure(result.data).minor === null ? (
+            <p className="mt-1 text-xs text-text-muted">
+              Falta o custo estimado de algum produto, ou a taxa da moeda dele.
+            </p>
+          ) : null}
+          <Disclosure title="Custo por item">
+            <dl className="space-y-1 pb-1 text-[13px]">
+              {result.data.items.map((item) => {
+                const figure = bestFigure(item.realizedCostMinor, item.estimatedCostMinor);
+                return (
+                  <Row
+                    key={item.itemId}
+                    label={`${item.productName} (${figure.kind})`}
+                    value={show(figure)}
+                  />
+                );
+              })}
             </dl>
-            {costFigure(result.data).minor === null ? (
-              <p className="mt-1 text-xs text-text-muted">
-                Falta o custo estimado de algum produto, ou a taxa da moeda dele.
-              </p>
-            ) : null}
-            <details className="mt-1">
-              <summary className="flex min-h-11 cursor-pointer items-center text-[13px] text-accent-text md:min-h-8">
-                Custo por item
-              </summary>
-              <dl className="space-y-1 pb-1 text-[13px]">
-                {result.data.items.map((item) => {
-                  const figure = bestFigure(item.realizedCostMinor, item.estimatedCostMinor);
-                  return (
-                    <Row
-                      key={item.itemId}
-                      label={`${item.productName} (${figure.kind})`}
-                      value={show(figure)}
-                    />
-                  );
-                })}
-              </dl>
-            </details>
-          </>
-        ) : (
-          <QueryState error={result.error} onRetry={() => result.refetch()} />
-        )}
-      </div>
-    </section>
+          </Disclosure>
+        </>
+      ) : (
+        <QueryState error={result.error} onRetry={() => result.refetch()} />
+      )}
+    </Panel>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ProposalDto } from '@ordely/contracts';
+import { CheckRow } from '@/components/ui/checkbox';
 
 type Order = ProposalDto['orders'][number];
 
@@ -16,13 +17,7 @@ export function OrderPicker({
     <ul className="divide-y divide-border">
       {orders.map((order) => (
         <li key={order.orderId}>
-          <label className="flex min-h-14 cursor-pointer items-start gap-3 py-2">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 accent-[var(--accent-text)]"
-              checked={!excluded.has(order.orderId)}
-              onChange={() => onToggle(order.orderId)}
-            />
+          <CheckRow checked={!excluded.has(order.orderId)} onChange={() => onToggle(order.orderId)}>
             <span className="min-w-0">
               <span className="block font-semibold">
                 {order.customerName} #{order.orderNumber}
@@ -31,7 +26,7 @@ export function OrderPicker({
                 {order.items.map((item) => `${item.pending}x ${item.productName}`).join(', ')}
               </span>
             </span>
-          </label>
+          </CheckRow>
         </li>
       ))}
     </ul>

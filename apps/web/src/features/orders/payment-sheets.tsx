@@ -4,12 +4,14 @@ import type { OrderDto, PaymentDto, PaymentMethodDto } from '@ordely/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, Input, controlClass } from '@/components/ui/field';
+import { ChoiceGroup } from '@/components/ui/choice';
+import { DateField } from '@/components/ui/date-field';
+import { Field, Input } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { FormError } from '@/features/auth/auth-shell';
 import { ordersApi } from './api';
-import { amountIn, asCurrency, balanceOf, paymentMethodLabels } from './labels';
+import { amountIn, asCurrency, balanceOf, paymentMethodOptions } from './labels';
 
 const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -114,27 +116,13 @@ export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
           onChange={setValue}
         />
       </Field>
-      <Field label="Forma">
-        <select
-          className={controlClass}
-          value={method}
-          onChange={(event) => setMethod(event.target.value as PaymentMethodDto)}
-        >
-          {Object.entries(paymentMethodLabels).map(([option, label]) => (
-            <option key={option} value={option}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Data">
-        <Input
-          type="date"
-          max={today()}
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-        />
-      </Field>
+      <ChoiceGroup
+        label="Forma"
+        value={method}
+        options={paymentMethodOptions}
+        onChange={setMethod}
+      />
+      <DateField label="Data" max={today()} value={date} onChange={setDate} />
       <Field label="Observação">
         <Input maxLength={300} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
@@ -227,29 +215,19 @@ export function CancelSheet({ order, onClose, onSaved }: SheetProps) {
     >
       <p className="text-text-muted">O pedido sai da lista de compras. Isso não se desfaz.</p>
       {paid > 0n ? (
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 font-semibold">Já foram pagos {amount(paid)}</legend>
-          {(
-            [
-              ['refund', `Estornar ${amount(paid)}`],
-              ['keep', 'Manter o valor recebido'],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="flex min-h-11 items-center gap-2 md:min-h-8">
-              <input
-                type="radio"
-                name="paid"
-                className="h-4 w-4 accent-[var(--accent-text)]"
-                checked={decision === value}
-                onChange={() => {
-                  setDecision(value);
-                  setProblem(undefined);
-                }}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <ChoiceGroup
+          stacked
+          label={`Já foram pagos ${amount(paid)}`}
+          value={decision}
+          options={[
+            { value: 'refund', label: `Estornar ${amount(paid)}` },
+            { value: 'keep', label: 'Manter o valor recebido' },
+          ]}
+          onChange={(value) => {
+            setDecision(value);
+            setProblem(undefined);
+          }}
+        />
       ) : null}
       <Field label={decision === 'keep' ? 'Motivo (obrigatório)' : 'Motivo'}>
         <Input maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />

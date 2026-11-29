@@ -27,8 +27,8 @@ export function CategoryField({
   const selected = categories.data?.find((category) => category.id === value)?.name;
 
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-text-muted">Categoria</span>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-text">Categoria</span>
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
           <Combobox
@@ -41,7 +41,12 @@ export function CategoryField({
           />
         </div>
         {value ? (
-          <Button variant="ghost" aria-label="Tirar a categoria" onClick={() => onChange(null)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Tirar a categoria"
+            onClick={() => onChange(null)}
+          >
             <X size={16} aria-hidden />
           </Button>
         ) : null}

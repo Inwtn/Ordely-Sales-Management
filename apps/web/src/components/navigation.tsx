@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { messages } from '@/messages/pt-BR';
-import { Brand } from './brand';
+import { BrandMark } from './brand';
 import { Sheet } from './ui/sheet';
 
 export interface NavItem {
@@ -47,12 +47,13 @@ function isActive(pathname: string, href: string): boolean {
 interface NavigationProps {
   items?: NavItem[];
   newOrderHref?: string;
-  /** Destinos secundários: rodapé da barra lateral no desktop, menu "Mais" no celular. */
+  /** Destinos secundários: rodapé do menu lateral no desktop, menu "Mais" no celular. */
   footerItems?: NavItem[];
   /** Conta e organização ativa, exibidas junto aos destinos secundários. */
   account?: ReactNode;
 }
 
+/** Menu lateral estreito, com o nome sob o ícone. */
 export function Sidebar({
   items = appItems,
   newOrderHref = '/pedidos/novo',
@@ -67,36 +68,34 @@ export function Sidebar({
         key={href}
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-[13px] ${
+        className={`flex min-h-[58px] flex-col items-center justify-center gap-1.5 rounded-sm px-1 text-[11px] leading-none ${
           active
             ? 'bg-surface-subtle font-semibold text-text'
             : 'text-text-muted hover:bg-surface hover:text-text'
         }`}
       >
-        <Icon size={16} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
+        <Icon size={20} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
       </Link>
     );
   };
   return (
-    <aside className="ink-surface sticky top-0 hidden h-dvh w-[208px] shrink-0 flex-col p-3 md:flex">
-      <div className="px-2 py-2">
-        <Brand />
-      </div>
+    <aside className="ink-surface sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-stretch gap-1 overflow-y-auto px-2 py-4 md:flex">
+      <Link href={items[0]?.href ?? '/'} aria-label={messages.brand} className="mx-auto mb-2">
+        <BrandMark size={34} />
+      </Link>
       <Link
         href={newOrderHref}
-        className="my-3 flex h-9 items-center justify-center gap-2 rounded-sm bg-accent text-[13px] font-semibold text-on-accent hover:bg-accent-hover"
+        className="mb-2 flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-sm bg-accent text-[11px] font-semibold leading-none text-on-accent hover:bg-accent-hover"
       >
-        <Plus size={16} aria-hidden /> {messages.nav.newOrder}
+        <Plus size={22} aria-hidden /> {messages.nav.newOrder}
       </Link>
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-0.5">
+      <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
         {items.map(renderLink)}
         {footerItems.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
-            {footerItems.map(renderLink)}
-          </div>
+          <div className="mt-auto flex flex-col gap-1">{footerItems.map(renderLink)}</div>
         ) : null}
       </nav>
-      {account ? <div className="mt-2 border-t border-border pt-2">{account}</div> : null}
+      {account ? <div className="border-t border-border pt-2">{account}</div> : null}
     </aside>
   );
 }
@@ -114,6 +113,10 @@ export function BottomNav({
   const [moreOpen, setMoreOpen] = useState(false);
   const middle = 2;
   const moreActive = footerItems.some((item) => isActive(pathname, item.href));
+  const itemClass = (active: boolean) =>
+    `flex h-16 flex-col items-center justify-center gap-1 text-[11px] ${
+      active ? 'font-semibold text-text' : 'text-text-muted'
+    }`;
   const renderLink = ({ href, label, icon: Icon }: NavItem) => {
     const active = isActive(pathname, href);
     return (
@@ -121,9 +124,7 @@ export function BottomNav({
         key={href}
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-          active ? 'font-semibold text-text' : 'text-text-muted'
-        }`}
+        className={itemClass(active)}
       >
         <Icon size={20} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
       </Link>
@@ -132,23 +133,21 @@ export function BottomNav({
   return (
     <>
       <Sheet open={moreOpen} title={messages.nav.more} onClose={() => setMoreOpen(false)}>
-        <ul className="-mx-4 -my-4 divide-y divide-border">
+        <ul className="flex flex-col gap-1">
           {footerItems.map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}
                 aria-current={isActive(pathname, href) ? 'page' : undefined}
                 onClick={() => setMoreOpen(false)}
-                className="flex h-14 items-center gap-3 px-4 text-[16px] hover:bg-surface-subtle aria-[current=page]:font-semibold"
+                className="flex h-13 items-center gap-3 rounded-sm px-3 text-[16px] hover:bg-surface-subtle aria-[current=page]:bg-surface-subtle aria-[current=page]:font-semibold"
               >
                 <Icon size={20} aria-hidden className="text-text-muted" /> {label}
               </Link>
             </li>
           ))}
         </ul>
-        {account ? (
-          <div className="-mx-4 mt-4 border-t border-border px-4 pt-4">{account}</div>
-        ) : null}
+        {account ? <div className="mt-4 border-t border-border pt-4">{account}</div> : null}
       </Sheet>
       <nav
         aria-label="Principal"
@@ -158,9 +157,11 @@ export function BottomNav({
         <Link
           href={newOrderHref}
           aria-label={messages.nav.newOrder}
-          className="flex h-14 items-center justify-center bg-accent text-on-accent"
+          className="flex h-16 items-center justify-center"
         >
-          <Plus size={24} aria-hidden />
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent">
+            <Plus size={24} aria-hidden />
+          </span>
         </Link>
         {items.slice(middle).map(renderLink)}
         {footerItems.length > 0 ? (
@@ -169,9 +170,7 @@ export function BottomNav({
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen(true)}
-            className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-              moreActive ? 'font-semibold text-text' : 'text-text-muted'
-            }`}
+            className={itemClass(moreActive)}
           >
             <Menu size={20} aria-hidden className={moreActive ? 'text-accent-text' : ''} />
             {messages.nav.more}

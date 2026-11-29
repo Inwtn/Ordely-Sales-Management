@@ -23,6 +23,25 @@ export function monthInstants(month: string): { gte: Date; lt: Date } {
   };
 }
 
+/** O mês em quatro partes: três semanas cheias a partir do dia 1º e o restante. */
+export function monthWeeks(month: string) {
+  const [year, index] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  const start = (day: number) =>
+    new Date(`${month}-${String(day).padStart(2, '0')}T00:00:00${OFFSET}`);
+  return [1, 8, 15, 22].map((fromDay) => {
+    const toDay = fromDay === 22 ? last : fromDay + 6;
+    return {
+      fromDay,
+      toDay,
+      range: {
+        gte: start(fromDay),
+        lt: toDay === last ? monthInstants(month).lt : start(toDay + 1),
+      },
+    };
+  });
+}
+
 /** O mesmo mês para colunas de data pura, que são gravadas à meia-noite UTC. */
 export function monthDates(month: string): { gte: Date; lt: Date } {
   return {

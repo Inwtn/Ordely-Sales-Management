@@ -33,11 +33,19 @@ export function matchesSearch(row: CycleRowDto, term: string): boolean {
   return searchKey(text).includes(key);
 }
 
-/** Quem espera o produto: "João 2, Maria 1". */
+/**
+ * Quem espera o produto: "João 2, Maria 1". Quando o mesmo primeiro nome se repete, o número
+ * do pedido separa um do outro: "Ana #1: 1, Ana #8: 2".
+ */
 export function waitingFor(row: CycleRowDto): string {
-  return row.demands
-    .filter((demand) => demand.inCycle && demand.pending > 0)
-    .map((demand) => `${demand.customerName.split(' ')[0]} ${demand.pending}`)
+  const waiting = row.demands.filter((demand) => demand.inCycle && demand.pending > 0);
+  const first = (demand: DemandDto) => demand.customerName.split(' ')[0]!;
+  return waiting
+    .map((demand) =>
+      waiting.filter((other) => first(other) === first(demand)).length > 1
+        ? `${first(demand)} #${demand.orderNumber}: ${demand.pending}`
+        : `${first(demand)} ${demand.pending}`,
+    )
     .join(', ');
 }
 

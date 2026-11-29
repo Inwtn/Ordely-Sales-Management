@@ -1,5 +1,13 @@
 import { expect } from '@playwright/test';
-import { createOrganization, expectAccessible, signUp, test, uniqueEmail } from '../support/app.js';
+import {
+  choose,
+  confirmAction,
+  createOrganization,
+  expectAccessible,
+  signUp,
+  test,
+  uniqueEmail,
+} from '../support/app.js';
 
 /**
  * Os casos de uso do PRODUCT §7 (UC1 a UC10) numa jornada só, pelas telas, como uma pessoa
@@ -66,7 +74,7 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
   await row.click();
   const maria = sheet.getByRole('listitem').filter({ hasText: 'Maria' }).last();
   await maria.getByRole('button', { name: 'Mover' }).click();
-  await sheet.getByLabel('Passar para').selectOption({ label: 'Pedro #3 (espera 2)' });
+  await choose(sheet, 'Passar para', 'Pedro #3 (espera 2)');
   await sheet.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByText('Unidades movidas.')).toBeVisible();
 
@@ -81,11 +89,11 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
 
   // UC7: fechar o ciclo libera a pendência para o próximo.
   await attention.getByRole('link', { name: /Fone.*Ver lista/ }).click();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Fechar lista' }).filter({ visible: true }).click();
+  await confirmAction(page, 'Fechar lista');
   await expect(page.getByText('Lista fechada.')).toBeVisible();
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Montar lista' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Comprar.*sem lista/ })).toBeVisible();
 
   // UC8: entregar.
   await page.goto(joao);
@@ -103,7 +111,7 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
   // UC10: cancelar com adiantamento; a unidade comprada vira sobra.
   await page.goto(pedro);
   await page.getByRole('button', { name: 'Cancelar pedido' }).click();
-  await sheet.getByLabel(/^Estornar R\$/).check();
+  await sheet.getByRole('radio', { name: /^Estornar R\$/ }).check();
   await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
   await expect(page.getByText('Estornado', { exact: true })).toBeVisible();
   await page.goto('/compras/sobras');

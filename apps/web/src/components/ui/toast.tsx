@@ -35,15 +35,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-36 z-50 flex justify-center md:bottom-4 md:left-56 md:right-auto"
+        className="pointer-events-none fixed inset-x-4 bottom-36 z-50 flex justify-center md:bottom-5 md:left-28 md:right-auto"
       >
         {toast ? (
-          <div className="ink-surface pointer-events-auto flex max-w-md items-center gap-3 rounded-md py-2 pl-4 pr-2 shadow-[0_4px_16px_rgb(0_0_0/0.24)]">
+          <div className="ink-surface pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-full py-1.5 pl-5 pr-2 shadow-[0_8px_24px_rgb(0_0_0/0.28)]">
             <p className="py-1 text-[13px]">{toast.message}</p>
             {toast.action ? (
               <button
                 type="button"
-                className="h-11 shrink-0 rounded-sm px-3 text-[13px] font-semibold text-accent-text hover:bg-surface md:h-8"
+                className="h-11 shrink-0 rounded-full px-3 text-[13px] font-semibold text-accent-text hover:bg-surface md:h-9"
                 onClick={() => {
                   toast.action?.run();
                   setToast(null);

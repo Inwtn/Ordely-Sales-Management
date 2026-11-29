@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 import {
+  confirmAction,
   createOrganization,
   expectAccessible,
   post,
@@ -80,6 +81,13 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await page.getByRole('button', { name: 'Registrar pagamento' }).click();
   await expect(sheet.getByLabel('Valor em BRL')).toHaveValue('200,00');
   await expectAccessible(page, 'registrar pagamento');
+  // O calendário abre dentro do painel, e Esc fecha só ele.
+  await sheet.getByRole('button', { name: /^Data:/ }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  await expectAccessible(page, 'calendário');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('grid')).toHaveCount(0);
+  await sheet.getByRole('radio', { name: 'Dinheiro' }).click();
   await sheet.getByLabel('Valor em BRL').fill('5000');
   await sheet.getByRole('button', { name: 'Registrar pagamento' }).click();
   await expect(page.getByText('Parcialmente pago')).toBeVisible();
@@ -97,6 +105,11 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await page.getByRole('link', { name: 'Editar' }).click();
   await expect(page.getByRole('heading', { name: 'Editar pedido #1' })).toBeVisible();
   await expectAccessible(page, 'editar pedido');
+  // O botão de voltar é um só, e pergunta antes de perder o que mudou.
+  await page.getByLabel('Observações').fill('Entregar à tarde');
+  await page.getByRole('button', { name: 'Voltar para o pedido #1' }).click();
+  await expectAccessible(page, 'descartar alterações');
+  await confirmAction(page, 'Continuar editando');
   await page.getByLabel('Preço de Fone em BRL').fill('1000');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByRole('alert').getByText(/abaixo do valor já pago/)).toBeVisible();
@@ -123,7 +136,7 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
   await expect(sheet.getByText('Escolha o que fazer com o valor pago.')).toBeVisible();
   await expectAccessible(page, 'cancelar pedido');
-  await sheet.getByLabel(/^Estornar R\$/).check();
+  await sheet.getByRole('radio', { name: /^Estornar R\$/ }).check();
   await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
   await expect(page.getByText('Estornado', { exact: true })).toBeVisible();
 

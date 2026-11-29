@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
+import { type Back, BackButton } from '@/components/ui/back-button';
 import { messages } from '@/messages/pt-BR';
 
 /**
@@ -9,10 +10,12 @@ import { messages } from '@/messages/pt-BR';
  */
 export function AuthShell({
   title,
+  back,
   description,
   children,
 }: {
   title: string;
+  back?: Back | undefined;
   description?: ReactNode;
   children: ReactNode;
 }) {
@@ -36,7 +39,12 @@ export function AuthShell({
         className="flex flex-1 justify-center px-4 py-8 lg:min-w-[440px] lg:flex-[2] lg:items-center"
       >
         <div className="w-full max-w-[400px]">
-          <h1 className="text-[22px] font-bold leading-7">{title}</h1>
+          {back ? (
+            <div className="mb-4">
+              <BackButton {...back} />
+            </div>
+          ) : null}
+          <h1 className="text-[24px] font-bold leading-8 tracking-tight">{title}</h1>
           {description ? <p className="mt-1 text-text-muted">{description}</p> : null}
           <div className="mt-6 flex flex-col gap-4">{children}</div>
         </div>

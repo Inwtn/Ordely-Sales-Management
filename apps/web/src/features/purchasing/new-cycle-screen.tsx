@@ -4,8 +4,11 @@ import type { ProposalDto } from '@ordely/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
-import { Summary } from '@/components/page-header';
+import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/checkbox';
+import { DateField } from '@/components/ui/date-field';
+import { Disclosure } from '@/components/ui/disclosure';
 import { Field, Input } from '@/components/ui/field';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { useToast } from '@/components/ui/toast';
@@ -81,60 +84,60 @@ function NewCycleForm({ proposal }: { proposal: ProposalDto }) {
   }
 
   return (
-    <form noValidate className="mx-auto max-w-[640px]" onSubmit={submit}>
-      <Summary title="Nova lista de compras" figure={units} caption="unidades a comprar" />
-      <div className="mb-4 grid grid-cols-[1fr_150px] gap-2">
-        <Field label="Nome da lista">
-          <Input maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
-        </Field>
-        <Field label="Data">
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </Field>
-      </div>
+    <form noValidate className="mx-auto max-w-[680px]" onSubmit={submit}>
+      <PageHeader
+        title="Nova lista de compras"
+        back={{ href: '/compras', label: 'Compras' }}
+        description={`${units} ${units === 1 ? 'unidade' : 'unidades'} a comprar`}
+      />
+      <div className="flex flex-col gap-4">
+        <div className="card grid grid-cols-[1fr_170px] gap-3 p-4 md:p-5">
+          <Field label="Nome da lista">
+            <Input maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <DateField label="Data" value={date} onChange={setDate} />
+        </div>
 
-      {proposal.orders.length === 0 ? (
-        <p className="mb-4 text-text-muted">
-          Nenhum pedido esperando compra fora de outra lista. Dá para criar a lista vazia e
-          registrar compras nela.
-        </p>
-      ) : (
-        <>
-          <section aria-label="Pedidos" className="mb-4">
-            <h2 className="mb-1 text-xs font-bold text-text-muted">Pedidos que entram</h2>
-            <OrderPicker
-              orders={proposal.orders}
-              excluded={skippedOrders}
-              onToggle={(id) => setSkippedOrders((current) => toggled(current, id))}
-            />
-          </section>
-          <details className="mb-4 border-y border-border">
-            <summary className="flex min-h-11 cursor-pointer items-center text-accent-text">
-              Tirar produtos ({products.size - skippedProducts.size} na lista)
-            </summary>
-            <ul className="pb-2">
-              {[...products].map(([id, product]) => (
-                <li key={id}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-[var(--accent-text)]"
-                      checked={!skippedProducts.has(id)}
-                      onChange={() => setSkippedProducts((current) => toggled(current, id))}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{product.name}</span>
-                    <span className="font-mono text-xs text-text-muted">{product.units} un.</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </>
-      )}
+        {proposal.orders.length === 0 ? (
+          <p className="text-text-muted">
+            Nenhum pedido esperando compra fora de outra lista. Dá para criar a lista vazia e
+            registrar compras nela.
+          </p>
+        ) : (
+          <>
+            <Panel title="Pedidos que entram" label="Pedidos">
+              <OrderPicker
+                orders={proposal.orders}
+                excluded={skippedOrders}
+                onToggle={(id) => setSkippedOrders((current) => toggled(current, id))}
+              />
+            </Panel>
+            <div className="card px-4 py-2 md:px-5">
+              <Disclosure
+                title={`Tirar produtos (${products.size - skippedProducts.size} na lista)`}
+              >
+                <ul className="pb-2">
+                  {[...products].map(([id, product]) => (
+                    <li key={id}>
+                      <CheckRow
+                        checked={!skippedProducts.has(id)}
+                        onChange={() => setSkippedProducts((current) => toggled(current, id))}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{product.name}</span>
+                        <span className="font-mono text-xs text-text-muted">
+                          {product.units} un.
+                        </span>
+                      </CheckRow>
+                    </li>
+                  ))}
+                </ul>
+              </Disclosure>
+            </div>
+          </>
+        )}
 
-      <FormError message={problem ?? create.error?.message} />
-      <div className="mt-2 flex gap-2">
-        <Button onClick={() => router.back()}>Cancelar</Button>
-        <Button type="submit" variant="primary" className="flex-1" disabled={create.isPending}>
+        <FormError message={problem ?? create.error?.message} />
+        <Button type="submit" variant="primary" disabled={create.isPending}>
           {create.isPending ? 'Criando…' : 'Criar lista'}
         </Button>
       </div>

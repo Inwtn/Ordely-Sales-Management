@@ -3,6 +3,7 @@
 import type { CurrencyCode } from '@ordely/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { amountIn } from '@/features/orders/labels';
 import { QueryState } from '@/features/settings/section';
@@ -29,9 +30,8 @@ export function CycleResultSection({
   const data = result.data;
 
   return (
-    <section aria-label="Resultado da lista" className="mt-4">
-      <h2 className="py-1.5 text-xs font-bold text-text-muted md:px-1">Resultado da lista</h2>
-      <div className="-mx-4 border-y border-border bg-surface px-4 py-2 md:mx-0 md:rounded-md md:border md:px-3">
+    <>
+      <Panel title="Resultado da lista" className="mt-4">
         {data ? (
           <div className="grid gap-x-8 lg:grid-cols-2">
             <div className="py-1">
@@ -62,7 +62,11 @@ export function CycleResultSection({
             <div className="border-t border-border pt-2 lg:border-0 lg:pt-1">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold">Despesas</h3>
-                {open ? <Button onClick={() => setAdding(true)}>Registrar despesa</Button> : null}
+                {open ? (
+                  <Button size="sm" onClick={() => setAdding(true)}>
+                    Registrar despesa
+                  </Button>
+                ) : null}
               </div>
               {data.expenses.length > 0 ? (
                 <ExpenseList expenses={data.expenses} base={base} editable={open} />
@@ -76,7 +80,7 @@ export function CycleResultSection({
         ) : (
           <QueryState error={result.error} onRetry={() => result.refetch()} />
         )}
-      </div>
+      </Panel>
       {adding && data ? (
         <ExpenseSheet
           cycleId={cycleId}
@@ -85,6 +89,6 @@ export function CycleResultSection({
           onClose={() => setAdding(false)}
         />
       ) : null}
-    </section>
+    </>
   );
 }

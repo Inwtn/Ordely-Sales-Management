@@ -20,3 +20,7 @@ export const settingsApi = {
   invite: (input: InvitationInput) => api.post('/invitations', input),
   revokeInvitation: (id: string) => api.delete(`/invitations/${id}`),
 };
+
+export const roleOptions = (Object.entries(roleLabels) as [RoleDto, string][]).map(
+  ([value, label]) => ({ value, label }),
+);

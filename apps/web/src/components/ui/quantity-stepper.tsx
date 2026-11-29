@@ -3,7 +3,7 @@
 import { Minus, Plus } from 'lucide-react';
 
 const stepClass =
-  'flex h-11 w-11 shrink-0 items-center justify-center border border-border bg-surface text-text-muted hover:bg-surface-subtle disabled:opacity-40 md:h-8 md:w-8';
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-surface-subtle disabled:opacity-30 md:h-8 md:w-8';
 
 export function QuantityStepper({
   value,
@@ -20,11 +20,11 @@ export function QuantityStepper({
 }) {
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   return (
-    <div className="inline-flex items-center">
+    <div className="inline-flex shrink-0 items-center rounded-full border border-border-strong bg-surface p-px md:p-[3px]">
       <button
         type="button"
         aria-label={`Diminuir ${label}`}
-        className={`${stepClass} rounded-l-sm`}
+        className={stepClass}
         disabled={value <= min}
         onClick={() => onChange(clamp(value - 1))}
       >
@@ -35,7 +35,7 @@ export function QuantityStepper({
         inputMode="numeric"
         autoComplete="off"
         name={label}
-        className="h-11 w-14 border-y border-border bg-surface text-center text-[16px] md:h-8 md:w-12 md:text-[14px]"
+        className="h-9 w-12 rounded-sm bg-transparent text-center font-mono text-[16px] md:h-8 md:w-11 md:text-[14px]"
         value={value}
         onFocus={(event) => event.target.select()}
         onChange={(event) => onChange(clamp(Number(event.target.value.replace(/\D/g, '')) || min))}
@@ -43,7 +43,7 @@ export function QuantityStepper({
       <button
         type="button"
         aria-label={`Aumentar ${label}`}
-        className={`${stepClass} rounded-r-sm`}
+        className={stepClass}
         disabled={value >= max}
         onClick={() => onChange(clamp(value + 1))}
       >

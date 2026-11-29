@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,11 @@ export default function ForgotPasswordPage() {
   const error = form.formState.errors.email?.message;
 
   return (
-    <AuthShell title="Recuperar senha" description="Enviamos um link para o seu e-mail.">
+    <AuthShell
+      title="Recuperar senha"
+      back={{ href: '/entrar', label: 'a entrada' }}
+      description="Enviamos um link para o seu e-mail."
+    >
       {request.isSuccess ? (
         <p role="status">
           Se existir uma conta para <strong>{request.variables.email}</strong>, o link chegará em
@@ -47,9 +50,6 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link href="/entrar" className="py-2 text-[13px] font-semibold text-accent-text">
-        Voltar para a entrada
-      </Link>
     </AuthShell>
   );
 }

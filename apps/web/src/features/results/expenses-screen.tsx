@@ -1,14 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Plus } from 'lucide-react';
-import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { amountIn, asCurrency } from '@/features/orders/labels';
+import { monthName, recentMonths } from '@/features/dashboard/months';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { expensesKey, resultsApi } from './api';
@@ -35,24 +35,25 @@ export function ExpensesScreen() {
     <>
       <Summary
         title="Despesas gerais"
+        back={{ href: '/compras', label: 'Compras' }}
         aside={
-          <Link href="/compras" className="inline-flex h-7 items-center gap-1">
-            <ArrowLeft size={14} aria-hidden /> Compras
-          </Link>
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus size={16} aria-hidden /> Nova despesa
+          </Button>
         }
         figure={expenses.data ? amountIn(base)(expenses.data.totalMinor) : '–'}
         caption={month ? 'no mês' : 'no total'}
       />
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-        <div className="md:w-56">
-          <Field label="Mês">
-            <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-          </Field>
-        </div>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <Plus size={16} aria-hidden /> Nova despesa
-        </Button>
-      </div>
+      <Select
+        label="Mês"
+        className="mb-4 md:w-60!"
+        value={month}
+        options={[
+          ...recentMonths(24).map((value) => ({ value, label: monthName(value) })),
+          { value: '', label: 'Todo o período' },
+        ]}
+        onChange={setMonth}
+      />
       {!expenses.data ? (
         expenses.error ? (
           <QueryState error={expenses.error} onRetry={() => expenses.refetch()} />
@@ -65,7 +66,7 @@ export function ExpensesScreen() {
           lista de compras.
         </EmptyState>
       ) : (
-        <div className="-mx-4 border-y border-border bg-surface px-4 md:mx-0 md:rounded-md md:border md:px-3">
+        <div className="card px-4 py-1">
           <ExpenseList expenses={expenses.data.items} base={base} editable />
         </div>
       )}

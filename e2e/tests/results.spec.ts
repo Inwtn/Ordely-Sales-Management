@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
 import {
+  choose,
+  confirmAction,
   createOrganization,
   expectAccessible,
   post,
@@ -68,13 +70,13 @@ test('mostra o custo e o lucro do estimado ao realizado, com despesas e taxas', 
   await page.getByRole('link', { name: 'Despesas gerais' }).click();
   await page.getByRole('button', { name: 'Nova despesa' }).click();
   await sheet.getByLabel('Descrição').fill('Internet');
-  await sheet.getByLabel('Moeda').selectOption('CNY');
+  await choose(sheet, 'Moeda', /^CNY/);
   await sheet.getByLabel('Valor em CNY').fill('10000');
   await sheet.getByLabel('Taxa: 1 CNY em BRL').fill('0,75');
   await sheet.getByRole('button', { name: 'Registrar despesa' }).click();
   await expect(page.getByText(/R\$\s75,00/).first()).toBeVisible();
   await expectAccessible(page, 'despesas gerais');
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Excluir Internet' }).click();
+  await confirmAction(page, 'Excluir despesa');
   await expect(page.getByText('Nenhuma despesa geral neste período.')).toBeVisible();
 });

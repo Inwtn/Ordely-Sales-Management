@@ -149,6 +149,41 @@ describe.skipIf(!databaseUrl)('dashboard', () => {
       await reference(`SELECT count(*)::bigint AS value FROM orders
         WHERE fulfillment_status = 'ready_for_delivery'`),
     );
+    // O gráfico reparte o mês sem perder nem repetir valor.
+    expect(dashboard.weeks.map((week) => [week.fromDay, week.toDay])).toEqual([
+      [1, 7],
+      [8, 14],
+      [15, 21],
+      [22, 30],
+    ]);
+    const total = (key: 'salesMinor' | 'receivedMinor') =>
+      String(dashboard.weeks.reduce((sum, week) => sum + BigInt(week[key]), 0n));
+    expect(total('salesMinor')).toBe(dashboard.period.salesMinor);
+    expect(total('receivedMinor')).toBe(dashboard.period.receivedMinor);
+    expect(dashboard.weeks[0]!.salesMinor).toBe(await sales(START, '2026-11-08T03:00:00Z'));
+    expect(String(dashboard.periodOrders)).toBe(
+      await reference(`SELECT count(*)::bigint AS value FROM orders
+        WHERE lifecycle = 'confirmed' AND confirmed_at >= '${START}' AND confirmed_at < '${END}'`),
+    );
+    expect(String(dashboard.unitsToBuy)).toBe(
+      await reference(`SELECT sum(i.quantity - i.allocated_quantity)::bigint AS value
+        FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.lifecycle = 'confirmed'`),
+    );
+    expect(String(dashboard.ordersWithBalance)).toBe(
+      await reference(`SELECT count(*)::bigint AS value FROM orders
+        WHERE lifecycle = 'confirmed' AND financial_status IN ('pending', 'partially_paid')`),
+    );
+    expect(dashboard.debtors.map((d) => [d.customerName, d.balanceMinor, d.orders])).toEqual(
+      (
+        await context.prisma.$queryRawUnsafe<{ name: string; balance: bigint; orders: bigint }[]>(
+          `SELECT c.name, sum(o.total_minor - o.paid_minor)::bigint AS balance,
+             count(*)::bigint AS orders
+           FROM orders o JOIN customers c ON c.id = o.customer_id
+           WHERE o.lifecycle = 'confirmed' AND o.financial_status IN ('pending', 'partially_paid')
+           GROUP BY c.id, c.name ORDER BY balance DESC LIMIT 5`,
+        )
+      ).map((row) => [row.name, String(row.balance), Number(row.orders)]),
+    );
     // Entregue: 20000 − custo 8000 − 600 de frete (2/3) − 1000 de despesa geral.
     expect(dashboard.period.realizedProfitMinor).toBe('10400');
     expect(dashboard.previous.realizedProfitMinor).toBe('0');

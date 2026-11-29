@@ -5,11 +5,12 @@ import { type CurrencyCode, isCurrencyCode, money } from '@ordely/domain';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Tags } from 'lucide-react';
 import { useState } from 'react';
-import { Summary } from '@/components/page-header';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { SearchField, controlClass } from '@/components/ui/field';
+import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { RecordList } from '@/components/ui/record-list';
+import { Select } from '@/components/ui/select';
 import { PagedList, usePagedList } from '@/features/list/paged-list';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
 import { useSession } from '@/features/session/session-gate';
@@ -63,53 +64,51 @@ export function ProductsScreen() {
 
   return (
     <>
-      <Summary
+      <PageHeader
         title={messages.nav.products}
-        figure={counts.data?.active ?? '–'}
-        caption={filtered ? 'encontrados' : 'produtos ativos'}
+        description={
+          counts.data
+            ? `${counts.data.active} ${filtered ? 'encontrados' : 'produtos ativos'}`
+            : undefined
+        }
+        actions={
+          <>
+            <Button aria-label="Gerenciar categorias" onClick={() => setCategoriesOpen(true)}>
+              <Tags size={16} aria-hidden /> Categorias
+            </Button>
+            <Button variant="primary" onClick={() => setEditing({ product: null })}>
+              <Plus size={16} aria-hidden /> Novo produto
+            </Button>
+          </>
+        }
       />
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         <SearchField
           ref={searchRef}
           label="Buscar por nome ou SKU"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <FilterTabs
-          label="Situação"
-          value={status}
-          onChange={(value) => set('situacao', value === 'inactive' ? 'inativos' : '')}
+        <Select
+          label="Categoria"
+          className="rounded-full! lg:w-56!"
+          value={categoryId}
           options={[
-            { value: 'active', label: 'Ativos', count: counts.data?.active ?? 0 },
-            { value: 'inactive', label: 'Inativos', count: counts.data?.inactive ?? 0 },
+            { value: '', label: 'Todas as categorias' },
+            ...(categories.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
           ]}
+          onChange={(value) => set('categoria', value)}
         />
-        <div className="flex gap-2">
-          <select
-            aria-label="Categoria"
-            className={`${controlClass} lg:w-48!`}
-            value={categoryId}
-            onChange={(event) => set('categoria', event.target.value)}
-          >
-            <option value="">Todas as categorias</option>
-            {categories.data?.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            variant="ghost"
-            aria-label="Gerenciar categorias"
-            onClick={() => setCategoriesOpen(true)}
-          >
-            <Tags size={16} aria-hidden />
-          </Button>
-        </div>
-        <div className="flex *:flex-1 lg:ml-auto">
-          <Button variant="primary" onClick={() => setEditing({ product: null })}>
-            <Plus size={16} aria-hidden /> Novo produto
-          </Button>
+        <div className="min-w-0 lg:ml-auto">
+          <FilterTabs
+            label="Situação"
+            value={status}
+            onChange={(value) => set('situacao', value === 'inactive' ? 'inativos' : '')}
+            options={[
+              { value: 'active', label: 'Ativos', count: counts.data?.active ?? 0 },
+              { value: 'inactive', label: 'Inativos', count: counts.data?.inactive ?? 0 },
+            ]}
+          />
         </div>
       </div>
       <PagedList

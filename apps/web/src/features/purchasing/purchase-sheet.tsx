@@ -39,7 +39,7 @@ export function ProductPurchaseSheet(props: Props) {
         <>
           <div className="mb-3 flex items-center justify-between gap-3">
             <span className="min-w-0 truncate font-semibold">{product.name}</span>
-            <Button variant="ghost" onClick={() => setProduct(undefined)}>
+            <Button size="sm" onClick={() => setProduct(undefined)}>
               Trocar
             </Button>
           </div>

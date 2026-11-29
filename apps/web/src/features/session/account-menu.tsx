@@ -1,22 +1,29 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LogOut } from 'lucide-react';
+import { Check, LogOut, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { controlClass } from '@/components/ui/field';
+import { DropdownMenu } from 'radix-ui';
+import { buttonClass, Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { auth } from '@/features/auth/api';
 import { api } from '@/lib/api';
 import { useSession } from './session-gate';
 
-/** Organização ativa, troca entre organizações e saída. */
-export function AccountMenu() {
-  const { me, organization } = useSession();
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]!.toUpperCase())
+    .join('');
+
+function useAccount() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const notify = useToast();
-
   const change = useMutation({
     mutationFn: (organizationId: string) => api.post('/session/organization', { organizationId }),
     // Recarregar a página garante que nada da organização anterior sobreviva na memória.
@@ -32,38 +39,96 @@ export function AccountMenu() {
     },
     onError: () => notify('Não foi possível sair. Tente novamente.'),
   });
+  return { ...useSession(), change, signOut };
+}
 
+/** No menu lateral: um botão que abre a troca de loja e a saída. */
+export function AccountButton() {
+  const { me, organization, change, signOut } = useAccount();
   return (
-    <div className="flex flex-col gap-1.5">
-      <select
-        aria-label="Organização ativa"
-        className={controlClass}
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger className="flex w-full flex-col items-center gap-1 rounded-sm py-1.5 text-[11px] text-text-muted hover:bg-surface hover:text-text data-[state=open]:bg-surface">
+        <span
+          aria-hidden
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-subtle text-[12px] font-bold text-text"
+        >
+          {initials(organization.name)}
+        </span>
+        <span>
+          Conta<span className="sr-only"> e loja: {organization.name}</span>
+        </span>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side="right"
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          className="menu z-50 w-64 p-1.5"
+        >
+          <DropdownMenu.Label className="px-2.5 py-1.5">
+            <span className="block truncate text-[14px] font-semibold">{me.user.name}</span>
+            <span className="block truncate text-xs text-text-muted">{me.user.email}</span>
+          </DropdownMenu.Label>
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.RadioGroup
+            aria-label="Organização ativa"
+            value={organization.id}
+            onValueChange={(id) => id !== organization.id && change.mutate(id)}
+          >
+            {me.organizations.map((option) => (
+              <DropdownMenu.RadioItem
+                key={option.id}
+                value={option.id}
+                disabled={change.isPending}
+                className="menu-item justify-between"
+              >
+                <span className="truncate">{option.name}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check size={16} aria-hidden className="text-accent-text" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Item asChild className="menu-item">
+            <Link href="/criar-organizacao">
+              <Plus size={16} aria-hidden /> Nova organização
+            </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Item
+            disabled={signOut.isPending}
+            onSelect={() => signOut.mutate()}
+            className="menu-item"
+          >
+            <LogOut size={16} aria-hidden /> Sair
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+/** No celular, dentro do menu "Mais". */
+export function AccountPanel() {
+  const { me, organization, change, signOut } = useAccount();
+  return (
+    <div className="flex flex-col gap-3">
+      <Select
+        label="Organização ativa"
         value={organization.id}
         disabled={change.isPending}
-        onChange={(event) => change.mutate(event.target.value)}
-      >
-        {me.organizations.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
-        ))}
-      </select>
-      <Link
-        href="/criar-organizacao"
-        className="flex min-h-11 items-center px-1 text-[13px] text-text-muted hover:text-text md:min-h-8"
-      >
-        Nova organização
+        options={me.organizations.map((option) => ({ value: option.id, label: option.name }))}
+        onChange={(id) => id !== organization.id && change.mutate(id)}
+      />
+      <Link href="/criar-organizacao" className={buttonClass('secondary')}>
+        <Plus size={16} aria-hidden /> Nova organização
       </Link>
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-[13px] text-text-muted">{me.user.name}</span>
-        <button
-          type="button"
-          disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-2 text-[13px] font-semibold md:h-8"
-        >
+        <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
           <LogOut size={16} aria-hidden /> Sair
-        </button>
+        </Button>
       </div>
     </div>
   );

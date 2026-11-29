@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { EmptyState, Summary } from '@/components/page-header';
+import { EmptyState, PageHeader } from '@/components/page-header';
+import { buttonClass } from '@/components/ui/button';
 import { ListSkeleton, RecordList } from '@/components/ui/record-list';
 import { amountIn } from '@/features/orders/labels';
 import { useSession } from '@/features/session/session-gate';
@@ -12,7 +13,6 @@ import { QueryState } from '@/features/settings/section';
 import { formatShortDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import { CYCLES_KEY, purchasingApi } from './api';
-import { linkClass, primaryLinkClass } from './links';
 
 const dayOf = (date: string) => formatShortDate(new Date(`${date}T12:00:00Z`));
 const units = (count: number) => (count === 1 ? '1 un.' : `${count} un.`);
@@ -27,24 +27,31 @@ export function CyclesScreen() {
 
   return (
     <>
-      <Summary
+      <PageHeader
         title={messages.nav.purchasing}
-        figure={cycles.data ? missing : '–'}
-        caption={
-          missing === 1 ? 'unidade falta nas listas abertas' : 'unidades faltam nas listas abertas'
+        description={
+          cycles.data
+            ? `${missing} ${
+                missing === 1
+                  ? 'unidade falta nas listas abertas'
+                  : 'unidades faltam nas listas abertas'
+              }`
+            : undefined
+        }
+        actions={
+          <>
+            <Link href="/compras/despesas" className={buttonClass()}>
+              Despesas gerais
+            </Link>
+            <Link href="/compras/sobras" className={buttonClass()}>
+              Sobras
+            </Link>
+            <Link href="/compras/nova" className={buttonClass('primary')}>
+              <Plus size={16} aria-hidden /> Nova lista
+            </Link>
+          </>
         }
       />
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:justify-end">
-        <Link href="/compras/despesas" className={linkClass}>
-          Despesas gerais
-        </Link>
-        <Link href="/compras/sobras" className={linkClass}>
-          Sobras
-        </Link>
-        <Link href="/compras/nova" className={primaryLinkClass}>
-          <Plus size={16} aria-hidden /> Nova lista
-        </Link>
-      </div>
       {!cycles.data ? (
         cycles.error ? (
           <QueryState error={cycles.error} onRetry={() => cycles.refetch()} />
@@ -54,7 +61,7 @@ export function CyclesScreen() {
       ) : cycles.data.length === 0 ? (
         <EmptyState>
           <p>{messages.empty.purchasing}</p>
-          <Link href="/compras/nova" className="mt-3 inline-block text-accent-text">
+          <Link href="/compras/nova" className={buttonClass('primary', 'md', 'mt-4')}>
             Montar a primeira lista
           </Link>
         </EmptyState>

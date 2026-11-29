@@ -13,7 +13,7 @@
 
 /* Marca Ordely (docs/brand) na direção "Operacional". Tokens documentados em docs/DESIGN.md. */
 :root {
-  --bg: #f0f1f3;
+  --bg: #f3f4f6;
   --surface: #ffffff;
   --surface-subtle: #f7f8f9;
   --border: #dde1e7;
@@ -31,6 +31,8 @@
   --danger: #b42318;
   --on-danger: #ffffff;
   --ink: #11151b;
+  --chart-sold: #e4621f;
+  --chart-received: #2f5fc4;
   color-scheme: light;
 }
 
@@ -54,6 +56,7 @@
     --danger: #ff7a6e;
     --on-danger: #11151b;
     --ink: #06080a;
+    --chart-received: #4c7fe0;
     color-scheme: dark;
   }
 }
@@ -77,6 +80,7 @@
   --danger: #ff7a6e;
   --on-danger: #11151b;
   --ink: #06080a;
+  --chart-received: #4c7fe0;
   color-scheme: dark;
 }
 
@@ -125,9 +129,9 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
 }
 
 html {
@@ -196,10 +200,10 @@ a {
   left: 8px;
   z-index: 50;
   transform: translateY(-200%);
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  padding: 8px 12px;
+  padding: 8px 16px;
   font-weight: 600;
 }
 
@@ -212,11 +216,168 @@ a {
   overscroll-behavior: contain;
 }
 
-.sheet {
+/*
+ * Contorno do campo: o mesmo no foco, no erro e quando não se pode editar. Sem transição:
+ * dentro de um bloco recolhido ela fica parada e nunca termina.
+ */
+.control:hover:not(:disabled) {
+  border-color: var(--text-faint);
+}
+
+.control:focus-visible,
+.control[data-state='open'] {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  outline: none;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.control:disabled,
+.control:read-only:is(input, textarea) {
+  background: var(--surface-subtle);
+}
+
+.control:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.control[type='search']::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* Listas suspensas, calendários e menus. */
+.menu {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
   box-shadow:
-    0 4px 16px rgb(0 0 0 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.06);
-  animation: sheet-in 150ms ease-out;
+    0 12px 32px rgb(0 0 0 / 0.16),
+    0 2px 6px rgb(0 0 0 / 0.08);
+  animation: menu-in 120ms ease-out;
+}
+
+.menu-item {
+  display: flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  outline: none;
+  user-select: none;
+}
+
+@media (min-width: 768px) {
+  .menu-item {
+    min-height: 36px;
+  }
+}
+
+.menu-item[data-highlighted] {
+  background: var(--accent-subtle);
+}
+
+.menu-item[data-disabled]:not([data-disabled='false']) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.overlay {
+  background: rgb(8 10 14 / 0.5);
+  animation: fade-in 150ms ease-out;
+}
+
+.dialog {
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  animation: fade-in 150ms ease-out;
+}
+
+.sheet {
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.22);
+  animation: sheet-in 180ms ease-out;
+}
+
+/* Calendário. O seletor mais específico vence a folha da biblioteca, carregada depois. */
+.menu .rdp-root {
+  --rdp-accent-color: var(--accent-text);
+  --rdp-accent-background-color: var(--accent-subtle);
+  --rdp-today-color: var(--accent-text);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-nav_button-height: 36px;
+  --rdp-nav_button-width: 36px;
+}
+
+.menu .rdp-chevron {
+  fill: var(--text);
+}
+
+.rdp-caption_label {
+  font-size: 14px;
+  text-transform: capitalize;
+}
+
+.rdp-root .rdp-weekday {
+  color: var(--text-muted);
+  font-size: 12px;
+  opacity: 1;
+}
+
+.menu .rdp-selected .rdp-day_button {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.rdp-selected {
+  font-size: inherit;
+}
+
+/* Faixa de etapas do painel: cada etapa aponta para a seguinte. */
+@media (min-width: 1024px) {
+  .flow > * {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 20px) 0,
+      100% 50%,
+      calc(100% - 20px) 100%,
+      0 100%,
+      20px 50%
+    );
+    padding-left: 36px;
+    padding-right: 32px;
+  }
+
+  .flow > :first-child {
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
+    padding-left: 22px;
+  }
+
+  .flow > :last-child {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 20px 50%);
+  }
+
+  /* O recorte esconderia o contorno de foco: ele vai para dentro. */
+  .flow > :focus-visible {
+    outline-offset: -6px;
+    text-decoration: underline;
+  }
 }
 
 .skeleton {
@@ -229,20 +390,32 @@ a {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
 }
 
 .cycle-progress {
   display: block;
   width: 100%;
-  height: 6px;
+  height: 8px;
   appearance: none;
   border: 0;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-strong);
   overflow: hidden;
 }

@@ -3,7 +3,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type OrganizationInput, organizationInputSchema } from '@ordely/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -37,6 +36,7 @@ export default function NewOrganizationPage() {
   return (
     <AuthShell
       title="Sua organização"
+      back={me.data?.activeOrganizationId ? { href: '/', label: 'o painel' } : undefined}
       description="É o seu negócio na Ordely: clientes, pedidos e compras ficam nela."
     >
       <form
@@ -50,11 +50,6 @@ export default function NewOrganizationPage() {
           {create.isPending ? 'Criando…' : 'Criar organização'}
         </Button>
       </form>
-      {me.data?.activeOrganizationId ? (
-        <Link href="/" className="py-2 text-[13px] font-semibold text-accent-text">
-          Cancelar
-        </Link>
-      ) : null}
     </AuthShell>
   );
 }

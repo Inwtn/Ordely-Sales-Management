@@ -15,7 +15,7 @@ export function Tile({ state, count, label }: { state: TileState; count: number;
     <span
       role="img"
       aria-label={label}
-      className={`flex h-9 w-11 shrink-0 items-center justify-center rounded-sm font-mono text-[18px] font-semibold ${styles[state]}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-sm font-mono text-[18px] font-semibold ${styles[state]}`}
     >
       {state === 'done' ? (
         <Check size={20} strokeWidth={2.5} aria-hidden />
