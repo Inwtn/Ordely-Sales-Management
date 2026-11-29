@@ -38,12 +38,14 @@ import {
 import { requireKey } from '../../infrastructure/idempotency.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
+import { Requires } from '../identity/access.js';
 import { CyclesService } from './cycles.service.js';
 import { ExpensesService } from './expenses.service.js';
 import { LeftoversService } from './leftovers.service.js';
 import { PurchasesService } from './purchases.service.js';
 
 @Controller('purchase-cycles')
+@Requires('purchasing')
 export class CyclesController {
   constructor(
     private readonly cycles: CyclesService,
@@ -113,6 +115,7 @@ export class CyclesController {
 }
 
 @Controller()
+@Requires('purchasing')
 export class PurchasesController {
   constructor(private readonly purchases: PurchasesService) {}
 
@@ -151,6 +154,7 @@ export class PurchasesController {
 }
 
 @Controller('leftovers')
+@Requires('purchasing')
 export class LeftoversController {
   constructor(private readonly leftovers: LeftoversService) {}
 
@@ -176,6 +180,7 @@ export class LeftoversController {
 }
 
 @Controller('expenses')
+@Requires('purchasing')
 export class ExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 
@@ -204,11 +209,13 @@ export class CurrencyRatesController {
   constructor(private readonly expenses: ExpensesService) {}
 
   @Get()
+  @Requires('cost.read')
   list() {
     return this.expenses.rates();
   }
 
   @Put()
+  @Requires('store.manage')
   set(@Body(new ZodPipe(currencyRateInputSchema)) input: CurrencyRateInput) {
     return this.expenses.setRate(input);
   }

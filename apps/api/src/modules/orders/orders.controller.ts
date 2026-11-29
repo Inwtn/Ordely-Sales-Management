@@ -34,6 +34,7 @@ import {
 import { readKey, requireKey } from '../../infrastructure/idempotency.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
+import { Requires } from '../identity/access.js';
 import { DeliveriesService } from './deliveries.service.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
@@ -46,27 +47,32 @@ export class OrdersController {
     private readonly deliveries: DeliveriesService,
   ) {}
 
+  @Requires('sales.read')
   @Get()
   list(@Query(new ZodPipe(orderQuerySchema)) query: OrderQuery) {
     return this.orders.list(query);
   }
 
   // Antes de ':orderId', para o caminho fixo não ser lido como identificador.
+  @Requires('sales.read')
   @Get('overview')
   overview(@Query(new ZodPipe(orderTotalsQuerySchema)) query: OrderTotalsQuery) {
     return this.orders.overview(query);
   }
 
+  @Requires('sales.read')
   @Get(':orderId')
   get(@Param('orderId', resourceId) id: string) {
     return this.orders.get(id);
   }
 
+  @Requires('sales.read')
   @Get(':orderId/history')
   history(@Param('orderId', resourceId) id: string) {
     return this.orders.history(id);
   }
 
+  @Requires('sales.write')
   @Post()
   create(
     @Body(new ZodPipe(orderInputSchema)) input: OrderData,
@@ -75,6 +81,7 @@ export class OrdersController {
     return this.orders.create(input, readKey(key));
   }
 
+  @Requires('sales.write')
   @Patch(':orderId')
   update(
     @Param('orderId', resourceId) id: string,
@@ -84,12 +91,14 @@ export class OrdersController {
     return this.orders.update(id, input, version);
   }
 
+  @Requires('sales.write')
   @Post(':orderId/confirm')
   @HttpCode(HttpStatus.OK)
   confirm(@Param('orderId', resourceId) id: string) {
     return this.orders.confirm(id);
   }
 
+  @Requires('sales.write')
   @Post(':orderId/cancel')
   @HttpCode(HttpStatus.OK)
   cancel(
@@ -99,6 +108,7 @@ export class OrdersController {
     return this.orders.cancel(id, input);
   }
 
+  @Requires('sales.write')
   @Post(':orderId/payments')
   pay(
     @Param('orderId', resourceId) id: string,
@@ -108,6 +118,7 @@ export class OrdersController {
     return this.payments.record(id, input, requireKey(key));
   }
 
+  @Requires('sales.write')
   @Post(':orderId/payments/:paymentId/refund')
   refund(
     @Param('orderId', resourceId) id: string,
@@ -118,6 +129,7 @@ export class OrdersController {
     return this.payments.refund(id, paymentId, input, requireKey(key));
   }
 
+  @Requires('delivery.write')
   @Post(':orderId/deliveries')
   deliver(
     @Param('orderId', resourceId) id: string,
@@ -127,6 +139,7 @@ export class OrdersController {
     return this.deliveries.confirm(id, input, requireKey(key));
   }
 
+  @Requires('delivery.write')
   @Post(':orderId/deliveries/:deliveryId/revert')
   @HttpCode(HttpStatus.OK)
   revert(
@@ -136,6 +149,7 @@ export class OrdersController {
     return this.deliveries.revert(id, deliveryId);
   }
 
+  @Requires('delivery.write', 'purchasing')
   @Post(':orderId/items/:itemId/release')
   @HttpCode(HttpStatus.OK)
   release(
@@ -146,12 +160,14 @@ export class OrdersController {
     return this.deliveries.release(id, itemId, input);
   }
 
+  @Requires('delivery.write', 'purchasing')
   @Post(':orderId/use-leftovers')
   @HttpCode(HttpStatus.OK)
   useLeftovers(@Param('orderId', resourceId) id: string) {
     return this.deliveries.useLeftovers(id);
   }
 
+  @Requires('sales.write')
   @Delete(':orderId/payments/:paymentId')
   removePayment(
     @Param('orderId', resourceId) id: string,

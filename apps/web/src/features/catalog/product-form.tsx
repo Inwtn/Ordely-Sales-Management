@@ -13,6 +13,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { useDebounced } from '@/features/list/use-filters';
+import { useSession } from '@/features/session/session-gate';
 import { currencyOptions } from '@/lib/currencies';
 import { catalogApi } from './api';
 import { CategoryField } from './category-field';
@@ -84,7 +85,17 @@ export function ProductForm({
   const suggestions = product ? [] : (similar.data?.items ?? []);
   const costCurrency = useWatch({ control: form.control, name: 'costCurrency' });
 
-  const title = product ? 'Editar produto' : template ? 'Duplicar produto' : 'Novo produto';
+  const { can } = useSession();
+  const seesCost = can('cost.read');
+  // Criar é de mais perfis que editar.
+  const editable = product ? can('products.manage') : true;
+  const title = !editable
+    ? 'Produto'
+    : product
+      ? 'Editar produto'
+      : template
+        ? 'Duplicar produto'
+        : 'Novo produto';
   const ask = useConfirm();
   /** Segue adiante se nada foi mudado, ou se a pessoa aceitar perder o que mudou. */
   const discarding = async (then: () => void) => {
@@ -104,25 +115,27 @@ export function ProductForm({
       title={title}
       onClose={() => void discarding(onClose)}
       footer={
-        <>
-          {product ? (
-            <>
-              <Button
-                variant="ghost"
-                disabled={toggle.isPending}
-                onClick={() => toggle.mutate({ id: product.id, active: !product.active })}
-              >
-                {product.active ? 'Inativar' : 'Reativar'}
-              </Button>
-              <Button variant="ghost" onClick={() => void discarding(() => onDuplicate(product))}>
-                Duplicar
-              </Button>
-            </>
-          ) : null}
-          <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Salvando…' : 'Salvar'}
-          </Button>
-        </>
+        !editable ? null : (
+          <>
+            {product ? (
+              <>
+                <Button
+                  variant="ghost"
+                  disabled={toggle.isPending}
+                  onClick={() => toggle.mutate({ id: product.id, active: !product.active })}
+                >
+                  {product.active ? 'Inativar' : 'Reativar'}
+                </Button>
+                <Button variant="ghost" onClick={() => void discarding(() => onDuplicate(product))}>
+                  Duplicar
+                </Button>
+              </>
+            ) : null}
+            <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
+              {save.isPending ? 'Salvando…' : 'Salvar'}
+            </Button>
+          </>
+        )
       }
     >
       <form
@@ -131,101 +144,103 @@ export function ProductForm({
         className="flex flex-col gap-3"
         onSubmit={form.handleSubmit((values) => save.mutate(values))}
       >
-        <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
-          <Input
-            autoComplete="off"
-            aria-invalid={Boolean(errors.name)}
-            {...form.register('name', {
-              maxLength: { value: 160, message: 'Use no máximo 160 caracteres.' },
-              validate: (value) => value.trim() !== '' || 'Informe um nome.',
-            })}
-          />
-        </Field>
-        <div role="status" className="empty:hidden">
-          {suggestions.length > 0 ? (
-            <div className="rounded-sm border border-border bg-surface-subtle p-2">
-              <p className="px-1 text-xs text-text-muted">Já existem parecidos:</p>
-              <ul>
-                {suggestions.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-1 text-left hover:bg-surface md:min-h-8"
-                      onClick={() => onOpen(item)}
-                    >
-                      <span className="truncate">{item.name}</span>
-                      <span className="shrink-0 font-mono text-xs text-text-muted">
-                        {item.sku}
-                        {item.active ? '' : ' (inativo)'}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-        <Field label="SKU" hint={product ? undefined : 'Preenchido automaticamente.'}>
-          <Input readOnly className="font-mono" value={product?.sku ?? nextSku.data?.sku ?? ''} />
-        </Field>
-        <Controller
-          control={form.control}
-          name="price"
-          render={({ field }) => (
-            <Field label="Preço de venda sugerido">
-              <MoneyInput
-                label="Preço de venda sugerido"
-                currency={baseCurrency}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            </Field>
-          )}
-        />
-        <div className="flex gap-2">
-          <div className="w-28 shrink-0">
-            <Controller
-              control={form.control}
-              name="costCurrency"
-              render={({ field }) => (
-                <Select
-                  showLabel
-                  label="Moeda do custo"
+        <fieldset disabled={!editable} className="contents">
+          <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
+            <Input
+              autoComplete="off"
+              aria-invalid={Boolean(errors.name)}
+              {...form.register('name', {
+                maxLength: { value: 160, message: 'Use no máximo 160 caracteres.' },
+                validate: (value) => value.trim() !== '' || 'Informe um nome.',
+              })}
+            />
+          </Field>
+          <div role="status" className="empty:hidden">
+            {suggestions.length > 0 ? (
+              <div className="rounded-sm border border-border bg-surface-subtle p-2">
+                <p className="px-1 text-xs text-text-muted">Já existem parecidos:</p>
+                <ul>
+                  {suggestions.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-1 text-left hover:bg-surface md:min-h-8"
+                        onClick={() => onOpen(item)}
+                      >
+                        <span className="truncate">{item.name}</span>
+                        <span className="shrink-0 font-mono text-xs text-text-muted">
+                          {item.sku}
+                          {item.active ? '' : ' (inativo)'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+          <Field label="SKU" hint={product ? undefined : 'Preenchido automaticamente.'}>
+            <Input readOnly className="font-mono" value={product?.sku ?? nextSku.data?.sku ?? ''} />
+          </Field>
+          <Controller
+            control={form.control}
+            name="price"
+            render={({ field }) => (
+              <Field label="Preço de venda sugerido">
+                <MoneyInput
+                  label="Preço de venda sugerido"
+                  currency={baseCurrency}
                   value={field.value}
-                  options={currencyOptions}
                   onChange={field.onChange}
                 />
-              )}
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <Controller
-              control={form.control}
-              name="cost"
-              render={({ field }) => (
-                <Field label="Custo estimado">
-                  <MoneyInput
-                    label="Custo estimado"
-                    currency={costCurrency}
+              </Field>
+            )}
+          />
+          <div className={seesCost ? 'flex gap-2' : 'hidden'}>
+            <div className="w-28 shrink-0">
+              <Controller
+                control={form.control}
+                name="costCurrency"
+                render={({ field }) => (
+                  <Select
+                    showLabel
+                    label="Moeda do custo"
                     value={field.value}
+                    options={currencyOptions}
                     onChange={field.onChange}
                   />
-                </Field>
-              )}
-            />
+                )}
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Controller
+                control={form.control}
+                name="cost"
+                render={({ field }) => (
+                  <Field label="Custo estimado">
+                    <MoneyInput
+                      label="Custo estimado"
+                      currency={costCurrency}
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </Field>
+                )}
+              />
+            </div>
           </div>
-        </div>
-        <Controller
-          control={form.control}
-          name="categoryId"
-          render={({ field }) => <CategoryField value={field.value} onChange={field.onChange} />}
-        />
-        <Field label="Marca">
-          <Input autoComplete="off" maxLength={60} {...form.register('brand')} />
-        </Field>
-        <Field label="Descrição">
-          <Textarea maxLength={1000} {...form.register('description')} />
-        </Field>
+          <Controller
+            control={form.control}
+            name="categoryId"
+            render={({ field }) => <CategoryField value={field.value} onChange={field.onChange} />}
+          />
+          <Field label="Marca">
+            <Input autoComplete="off" maxLength={60} {...form.register('brand')} />
+          </Field>
+          <Field label="Descrição">
+            <Textarea maxLength={1000} {...form.register('description')} />
+          </Field>
+        </fieldset>
         <FormError message={save.error?.message ?? toggle.error?.message} />
       </form>
     </Sheet>

@@ -10,6 +10,8 @@ import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { auth } from '@/features/auth/api';
 import { api } from '@/lib/api';
+import { StoreLogo } from './store-logo';
+import { roleLabels } from './roles';
 import { useSession } from './session-gate';
 
 const initials = (name: string) =>
@@ -48,12 +50,17 @@ export function AccountButton() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className="flex w-full flex-col items-center gap-1 rounded-sm py-1.5 text-[11px] text-text-muted hover:bg-surface hover:text-text data-[state=open]:bg-surface">
-        <span
-          aria-hidden
-          className="flex h-9 w-9 items-center justify-center rounded-sm bg-surface-subtle text-[12px] font-bold text-text"
-        >
-          {initials(organization.name)}
-        </span>
+        <StoreLogo
+          organization={organization}
+          fallback={
+            <span
+              aria-hidden
+              className="flex h-9 w-9 items-center justify-center rounded-sm bg-surface-subtle text-[12px] font-bold text-text"
+            >
+              {initials(organization.name)}
+            </span>
+          }
+        />
         <span>
           Conta<span className="sr-only"> e loja: {organization.name}</span>
         </span>
@@ -69,6 +76,7 @@ export function AccountButton() {
           <DropdownMenu.Label className="px-2.5 py-1.5">
             <span className="block truncate text-[14px] font-semibold">{me.user.name}</span>
             <span className="block truncate text-xs text-text-muted">{me.user.email}</span>
+            <span className="block text-xs text-text-muted">{roleLabels[organization.role]}</span>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.RadioGroup
@@ -125,7 +133,9 @@ export function AccountPanel() {
         <Plus size={16} aria-hidden /> Nova organização
       </Link>
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[13px] text-text-muted">{me.user.name}</span>
+        <span className="min-w-0 truncate text-[13px] text-text-muted">
+          {me.user.name} · {roleLabels[organization.role]}
+        </span>
         <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
           <LogOut size={16} aria-hidden /> Sair
         </Button>

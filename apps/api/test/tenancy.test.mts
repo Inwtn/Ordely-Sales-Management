@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
-import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
-import { DiscoveryModule } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
 import { TenantContext } from '../src/infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../src/infrastructure/tenant-prisma.js';
-import { IS_PUBLIC, ROLES } from '../src/modules/identity/access.js';
 import {
   type Client,
   type TestApp,
@@ -21,59 +14,11 @@ import {
   invite,
   membershipIdOf,
   resetDatabase,
-  setTestEnv,
   signUp,
 } from './support/app.js';
-
-interface Route {
-  method: 'get' | 'post' | 'patch' | 'put' | 'delete';
-  path: string;
-  isPublic: boolean;
-  ownerOnly: boolean;
-}
-
-/** Todas as rotas registradas, lidas dos metadados: uma rota nova entra sozinha na suíte. */
-async function discoverRoutes(): Promise<Route[]> {
-  setTestEnv();
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule, DiscoveryModule],
-  }).compile();
-  const discovery = moduleRef.get(DiscoveryService);
-  const scanner = new MetadataScanner();
-  const reflector = new Reflector();
-  const routes = discovery.getControllers().flatMap(({ instance, metatype }) => {
-    if (!instance || !metatype) return [];
-    const prototype = Object.getPrototypeOf(instance) as Record<string, () => unknown>;
-    return scanner.getAllMethodNames(prototype).flatMap((name) => {
-      const handler = prototype[name]!;
-      const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
-      if (method === undefined) return [];
-      const parts = [
-        Reflect.getMetadata(PATH_METADATA, metatype),
-        Reflect.getMetadata(PATH_METADATA, handler),
-      ];
-      const path = parts
-        .join('/')
-        .replace(/\/+/g, '/')
-        .replace(/^\/|\/$/g, '');
-      const targets = [handler, metatype];
-      return [
-        {
-          method: RequestMethod[method].toLowerCase() as Route['method'],
-          path: `/api/v1/${path}`,
-          isPublic: reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets) ?? false,
-          ownerOnly:
-            reflector.getAllAndOverride<string[]>(ROLES, targets)?.includes('owner') ?? false,
-        },
-      ];
-    });
-  });
-  await moduleRef.close();
-  return routes;
-}
+import { discoverRoutes, label } from './support/routes.js';
 
 const routes = databaseUrl ? await discoverRoutes() : [];
-const label = (route: Route) => `${route.method.toUpperCase()} ${route.path}`;
 const fill = (path: string, ids: Record<string, string>) =>
   path.replace(/:(\w+)/g, (_, name: string) => {
     const id = ids[name];
@@ -84,7 +29,7 @@ const fill = (path: string, ids: Record<string, string>) =>
 
 // Corpo válido para cada escrita com parâmetro, para a recusa vir do isolamento e não da validação.
 const bodies: Record<string, object> = {
-  'PATCH /api/v1/members/:membershipId': { role: 'member' },
+  'PATCH /api/v1/members/:membershipId': { role: 'seller' },
   'PATCH /api/v1/customers/:customerId': { name: 'Invadido' },
   'PATCH /api/v1/products/:productId': { name: 'Invadido' },
   'PATCH /api/v1/categories/:categoryId': { name: 'Invadida' },
@@ -115,7 +60,6 @@ const searches: Record<string, object> = {
 describe.skipIf(!databaseUrl)('tenant isolation', () => {
   let context: TestApp;
   let ana: Client;
-  let anaMember: Client;
   let foreignIds: Record<string, string>;
   let foreignValues: string[];
   let anaOrganization: string;
@@ -126,7 +70,7 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     await resetDatabase(context.prisma);
     ana = await signUp(context, 'ana@teste.dev');
     anaOrganization = await createOrganization(ana, 'Loja da Ana');
-    anaMember = await addMember(context, ana, 'membro-da-ana@teste.dev');
+    await addMember(context, ana, 'membro-da-ana@teste.dev');
 
     const beto = await signUp(context, 'beto@teste.dev');
     betoOrganization = await createOrganization(beto, 'Loja do Beto');
@@ -219,14 +163,6 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     async (route) => {
       const response = await createClient(context)[route.method](fill(route.path, foreignIds));
       expect(response.status).toBe(401);
-    },
-  );
-
-  it.each(routes.filter((route) => route.ownerOnly))(
-    'rejects members: $method $path',
-    async (route) => {
-      const response = await anaMember[route.method](fill(route.path, foreignIds)).send({});
-      expect(response.status).toBe(403);
     },
   );
 

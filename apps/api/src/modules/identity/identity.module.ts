@@ -12,7 +12,7 @@ import {
   MembersController,
   OrganizationController,
 } from './controllers.js';
-import { OriginGuard, RolesGuard, SessionGuard, TenantGuard } from './guards.js';
+import { OriginGuard, PermissionsGuard, SessionGuard, TenantGuard } from './guards.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
 import { OrganizationService } from './organization.service.js';
@@ -31,11 +31,11 @@ import { OrganizationService } from './organization.service.js';
     OrganizationService,
     MembersService,
     InvitationsService,
-    // A ordem importa: origem, sessão, organização e, por fim, papel.
+    // A ordem importa: origem, sessão, organização e, por fim, permissão.
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: TenantGuard },
-    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
   exports: [AUTH],
 })

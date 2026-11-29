@@ -3,10 +3,12 @@ import type { CycleResultDto, OrderResultDto } from '@ordely/contracts';
 import {
   apportion,
   costInBase,
+  can,
   divideRoundHalfAwayFromZero,
   itemCost,
   orderResult,
 } from '@ordely/domain';
+import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { baseCurrencyOf, suggestedRates } from '../purchasing/currency.js';
 import { asCurrency, toExpense, totalOf } from '../purchasing/expense-view.js';
@@ -31,7 +33,14 @@ interface Line {
  */
 @Injectable()
 export class ResultsService {
-  constructor(@Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma) {}
+  constructor(
+    @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
+    private readonly tenant: TenantContext,
+  ) {}
+
+  private seesProfit(): boolean {
+    return can(this.tenant.require().role, 'profit.read');
+  }
 
   async order(orderId: string): Promise<OrderResultDto> {
     const order = await this.prisma.order.findUnique({
@@ -114,8 +123,8 @@ export class ResultsService {
       estimatedCostMinor: text(result.estimatedCostMinor),
       realizedCostMinor: text(result.realizedCostMinor),
       expensesMinor: String(expenses),
-      estimatedProfitMinor: text(result.estimatedProfitMinor),
-      realizedProfitMinor: text(result.realizedProfitMinor),
+      estimatedProfitMinor: this.seesProfit() ? text(result.estimatedProfitMinor) : null,
+      realizedProfitMinor: this.seesProfit() ? text(result.realizedProfitMinor) : null,
       items: items.map((item) => ({
         itemId: item.itemId,
         productName: item.productName,
@@ -172,9 +181,9 @@ export class ResultsService {
       spentMinor: String(spent),
       allocatedCostMinor: String(allocatedCost),
       unallocatedCostMinor: String(unallocated),
-      revenueMinor: String(revenue),
+      revenueMinor: this.seesProfit() ? String(revenue) : null,
       expensesMinor: String(spentOnExpenses),
-      marginMinor: String(revenue - allocatedCost - spentOnExpenses),
+      marginMinor: this.seesProfit() ? String(revenue - allocatedCost - spentOnExpenses) : null,
       expenses,
       suggestedRates: await suggestedRates(this.prisma),
     };

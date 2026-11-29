@@ -119,10 +119,12 @@ export function ReleaseSheet({ order, item, onClose, onSaved }: Props & { item: 
 export function Deliveries({
   deliveries,
   pending,
+  editable,
   onRevert,
 }: {
   deliveries: DeliveryDto[];
   pending: boolean;
+  editable: boolean;
   onRevert: (deliveryId: string) => void;
 }) {
   if (deliveries.length === 0) return null;
@@ -143,11 +145,11 @@ export function Deliveries({
             </span>
             {delivery.revertedAt ? (
               <span className="shrink-0 text-xs text-text-muted">desfeita</span>
-            ) : (
+            ) : editable ? (
               <Button size="sm" disabled={pending} onClick={() => onRevert(delivery.id)}>
                 Desfazer
               </Button>
-            )}
+            ) : null}
           </li>
         ))}
       </ul>

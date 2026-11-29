@@ -88,15 +88,27 @@ model RateLimit {
 // Organizações (DOMAIN_MODEL.md §4.1)
 
 model Organization {
-  id              String   @id @default(uuid(7)) @db.Uuid
+  id              String          @id @default(uuid(7)) @db.Uuid
   name            String
-  baseCurrency    String   @map("base_currency") @db.Char(3)
-  skuPrefix       String   @default("P") @map("sku_prefix")
+  baseCurrency    String          @map("base_currency") @db.Char(3)
+  skuPrefix       String          @default("P") @map("sku_prefix")
   /// Próximo número da sequência de SKU: só cresce, para nunca reutilizar um código.
-  nextSkuNumber   Int      @default(1) @map("next_sku_number")
-  nextOrderNumber Int      @default(1) @map("next_order_number")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  nextSkuNumber   Int             @default(1) @map("next_sku_number")
+  nextOrderNumber Int             @default(1) @map("next_order_number")
+  /// Dados da loja, usados nas mensagens e nas listas.
+  contactPhone    String?         @map("contact_phone")
+  contactEmail    String?         @map("contact_email")
+  address         String?
+  /// Formas de pagamento que a loja aceita; ao menos uma.
+  paymentMethods  PaymentMethod[] @default([pix, cash, card, transfer, other]) @map("payment_methods")
+  /// Dias sugeridos até a entrega de um pedido novo.
+  defaultLeadDays Int?            @map("default_lead_days")
+  /// Primeira linha das mensagens ao cliente; "{nome}" vira o primeiro nome dele.
+  messageGreeting String?         @map("message_greeting")
+  /// Rodapé das mensagens, por exemplo a chave Pix.
+  messageFooter   String?         @map("message_footer")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   memberships   Membership[]
   invitations   Invitation[]
@@ -116,24 +128,42 @@ model Organization {
   deliveryItems DeliveryItem[]
   expenses      Expense[]
   currencyRates CurrencyRate[]
+  logo          OrganizationLogo?
 
   @@map("organizations")
 }
 
+/// Numa tabela própria para os bytes não virem junto em cada consulta da organização.
+model OrganizationLogo {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  contentType    String   @map("content_type")
+  data           Bytes
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_logos")
+}
+
+/// Perfis de acesso (PRODUCT §6.1); as permissões de cada um estão em `@ordely/domain`.
 enum Role {
   owner
-  member
+  manager
+  seller
+  buyer
 
   @@map("role")
 }
 
 model Membership {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
   role           Role
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  /// Pessoa desativada não acessa, mas o histórico continua com o nome dela.
+  deactivatedAt  DateTime? @map("deactivated_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)

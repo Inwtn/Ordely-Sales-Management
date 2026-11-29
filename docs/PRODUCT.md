@@ -111,7 +111,7 @@ Uma funcionalidade só entra se resolver um problema observado no público inici
 
 | Área | Inclui |
 |---|---|
-| **Conta e equipe** | Cadastro, login, organização, convite de membros, dois papéis (Proprietário, Membro). |
+| **Conta e equipe** | Cadastro, login, organização, convite de pessoas, quatro perfis de acesso (seção 6.1), dados da loja e da conta. |
 | **Clientes** | Cadastro enxuto, busca, histórico de pedidos, total comprado, saldo devedor. |
 | **Produtos** | Catálogo enxuto, criação rápida durante o pedido, ativo/inativo. |
 | **Pedidos** | Criação, itens, preço negociado, desconto, observações, previsão de atendimento, status derivado, edição com regras, cancelamento, histórico. |
@@ -142,11 +142,9 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 ### 6.1 Organização e equipe
 
 - **[DECIDIDO]** Um usuário pode pertencer a várias organizações e escolhe a ativa. Todo dado comercial pertence a exatamente uma organização.
-- **[DECIDIDO]** Papéis no MVP:
-  - **Proprietário**: tudo, incluindo membros, configurações e exclusão da organização.
-  - **Membro**: opera clientes, produtos, pedidos, compras e pagamentos.
-- **[DECIDIDO]** Toda organização tem pelo menos um Proprietário.
-- **[ABERTO · recomendação]** Membros podem estornar pagamentos e cancelar pedidos com pagamentos? **Recomendação:** sim no MVP, sempre com registro na auditoria. Restringir só se o piloto mostrar necessidade.
+- **[DECIDIDO]** Toda organização tem pelo menos um Proprietário ativo.
+- **[DECIDIDO]** (29/11/2026) Só um Proprietário dá ou tira o perfil de Proprietário, ou mexe em quem o tem. Um Gerente cuida das demais pessoas.
+- **[DECIDIDO]** (29/11/2026) **Desativar** tira o acesso na hora e mantém o histórico com o nome da pessoa; dá para reativar, ou convidar de novo.
 - **[DECIDIDO]** (28/11/2026, E9) Cada pessoa tem um perfil, e **qualquer perfil pode ser dado a várias pessoas**, inclusive o de Proprietário (sócios com acesso total). O limite é o número de pessoas do plano (seção 6.12).
 - **[DECIDIDO]** (28/11/2026, E9) Quatro perfis no lugar de "Membro":
 
@@ -160,6 +158,14 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 | Produtos | sim | sim | criar | criar |
 | Equipe e configurações da loja | sim | sim | não | não |
 | Assinatura e exclusão da organização | sim | não | não | não |
+
+- **[DECIDIDO]** (29/11/2026) O que cada linha quer dizer:
+  - quem registra pagamentos também estorna e cancela pedidos com pagamento, sempre com registro na auditoria;
+  - o Vendedor libera unidades e usa sobras num pedido, porque fazem parte da entrega; o Comprador faz o mesmo pelas sobras;
+  - o Vendedor cadastra produto sem custo; editar, inativar e cuidar das categorias é de Gerente e Proprietário;
+  - "Financeiro" são os totais do negócio: vendido, recebido, a receber e quem deve. Quem atende continua vendo o total e o saldo de cada pedido e de cada cliente;
+  - o que o perfil não permite **não sai na resposta do servidor**, além de não aparecer na tela.
+- **[DECIDIDO]** (29/11/2026) Quem era "Membro" antes desta mudança passou a Vendedor.
 
 ### 6.2 Clientes
 
@@ -328,6 +334,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 | **Estornado** | Pedido cancelado com tudo estornado. |
 
 - **[DECIDIDO]** Não é permitido pagar mais que o saldo no MVP (sem crédito de cliente).
+- **[DECIDIDO]** (29/11/2026, E9) A loja escolhe as formas de pagamento que aceita, ao menos uma. As outras deixam de ser oferecidas e são recusadas; o que já foi registrado não muda.
 - **[DECIDIDO]** (E4) Só pedidos confirmados recebem pagamento: um rascunho precisa ser confirmado antes. Um pedido cancelado aceita estorno, não pagamento.
 - **[DECIDIDO]** Um pagamento registrado não é editado. Para corrigir, registra-se um estorno, o que preserva a trilha financeira. Excluir um pagamento só é permitido nos primeiros 10 minutos depois do registro (erro de digitação), e a exclusão vai para a auditoria.
 - **[DECIDIDO]** A criação de pagamento é idempotente: um duplo clique ou uma rede instável não registram dois pagamentos.
@@ -359,7 +366,10 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 
 - **[DECIDIDO]** No pedido, "Enviar resumo" gera um texto com os itens, o total, os valores pagos e o saldo, e abre o WhatsApp com o texto pronto (link `wa.me`) ou copia para a área de transferência.
 - **[DECIDIDO]** No cliente, "Enviar saldo" faz o mesmo com os pedidos em aberto.
+- **[DECIDIDO]** (29/11/2026, E9) A loja pode trocar a saudação das mensagens (`{nome}` é o primeiro nome do cliente) e acrescentar um rodapé, por exemplo a chave Pix.
 - Não há integração com a API do WhatsApp nem envio automático.
+
+**Dados da loja** (E9): nome, telefone, e-mail, endereço, logo (PNG, JPEG ou WebP até 256 KB), prazo de entrega sugerido, que preenche a previsão de um pedido novo. A logo aparece no menu e, com o telefone e o endereço, na lista de compras impressa.
 
 ### 6.12 Planos e assinatura
 
@@ -405,7 +415,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 | UC9 | Vendedor | Receber pagamento final | Pedido "Pago" |
 | UC10 | Vendedor | Cancelar pedido com adiantamento | Alocações viram sobras, estorno ou valor mantido com motivo |
 | UC11 | Vendedor | Ver o que cada cliente deve e enviar o saldo | Saldo consolidado, texto pronto para o WhatsApp |
-| UC12 | Proprietário | Convidar membro | Membro acessa só a organização convidada |
+| UC12 | Proprietário ou Gerente | Convidar uma pessoa com um perfil | Ela acessa só a organização convidada, e só o que o perfil permite |
 
 ---
 
@@ -448,7 +458,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | **Mobile** | Todas as telas do MVP funcionam em 360 px de largura. Criar pedido e registrar compra são desenhados primeiro para o celular. |
 | **Acessibilidade** | WCAG 2.1 AA: contraste, navegação por teclado, foco visível, rótulos. |
 | **Segurança** | Senhas com hash forte, sessões httpOnly, rate limiting em autenticação, validação de toda entrada no servidor. |
-| **Auditoria** | Pagamentos, estornos, cancelamentos, alocações, entregas e mudanças de membros são registrados de forma imutável. |
+| **Auditoria** | Pagamentos, estornos, cancelamentos, alocações, entregas e mudanças de pessoas e da loja são registrados de forma imutável. |
 | **Dados** | Backup diário com retenção de 7 dias no mínimo e restauração testada antes do lançamento. |
 | **Privacidade** | Dados de clientes finais tratados conforme a LGPD: exportação e exclusão da organização sob solicitação. |
 | **Idioma** | pt-BR, com textos centralizados. |
@@ -465,7 +475,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | D4 | Variações de produto | **Decidido:** cada variação é um produto no MVP | — |
 | D5 | Venda em várias moedas | Não no MVP | — |
 | D6 | Devolução após entrega | Fora do MVP | — |
-| D7 | Permissões de Membro para estorno e cancelamento | Permitido, com auditoria | E2 |
+| D7 | Quem estorna e cancela pedido com pagamento | **Decidido:** quem registra pagamentos, com auditoria (seção 6.1) | — |
 | D8 | Estoque inicial | **Decidido:** compra avulsa sem ciclo | — |
 | D9 | Detecção de produtos duplicados | **Decidido:** sugestão ao digitar | — |
 | D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |

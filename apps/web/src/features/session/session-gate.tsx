@@ -1,6 +1,7 @@
 'use client';
 
 import type { MeDto } from '@ordely/contracts';
+import { type Permission, can } from '@ordely/domain';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ type Organization = MeDto['organizations'][number];
 interface Session {
   me: MeDto;
   organization: Organization;
+  /** O que o perfil na organização ativa permite. A API confere de novo. */
+  can: (permission: Permission) => boolean;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -40,7 +43,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   if (me && organization) {
     return (
-      <SessionContext.Provider value={{ me, organization }}>{children}</SessionContext.Provider>
+      <SessionContext.Provider
+        value={{ me, organization, can: (permission) => can(organization.role, permission) }}
+      >
+        {children}
+      </SessionContext.Provider>
     );
   }
   if (error && !signedOut) {

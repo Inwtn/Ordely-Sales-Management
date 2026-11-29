@@ -1,25 +1,66 @@
 'use client';
 
+import type { Permission } from '@ordely/domain';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { BottomNav, Sidebar } from '@/components/navigation';
+import { BottomNav, Sidebar, appItems, settingsItem } from '@/components/navigation';
+import { EmptyState } from '@/components/page-header';
+import { buttonClass } from '@/components/ui/button';
 import { AccountButton, AccountPanel } from './account-menu';
-import { SessionGate } from './session-gate';
+import { SessionGate, useSession } from './session-gate';
 
 /** Telas de preenchimento, em que o rodapé do celular é do botão de salvar. */
 const FORM_ROUTES = /^\/pedidos\/(novo|[^/]+\/editar)$/;
 
+/** Telas que pedem mais do que consultar. O que elas mostram, a API também protege. */
+const ROUTE_PERMISSIONS: [RegExp, Permission][] = [
+  [FORM_ROUTES, 'sales.write'],
+  [/^\/compras(\/|$)/, 'purchasing'],
+  [/^\/configuracoes\/equipe/, 'team.manage'],
+];
+
 export function AppFrame({ children }: { children: ReactNode }) {
-  const filling = FORM_ROUTES.test(usePathname());
   return (
     <SessionGate>
-      <div className="flex min-h-dvh">
-        <Sidebar account={<AccountButton />} />
-        <main id="conteudo" className="min-w-0 flex-1 px-4 pb-24 md:px-6 md:pb-10 md:pt-4">
-          <div className="mx-auto max-w-[1240px]">{children}</div>
-        </main>
-        {filling ? null : <BottomNav account={<AccountPanel />} />}
-      </div>
+      <Frame>{children}</Frame>
     </SessionGate>
+  );
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { can } = useSession();
+  const needed = ROUTE_PERMISSIONS.find(([route]) => route.test(pathname))?.[1];
+  const items = appItems.filter((item) => item.href !== '/compras' || can('purchasing'));
+
+  return (
+    <div className="flex min-h-dvh">
+      <Sidebar items={items} account={<AccountButton />} />
+      <main id="conteudo" className="min-w-0 flex-1 px-4 pb-24 md:px-6 md:pb-10 md:pt-4">
+        <div className="mx-auto max-w-[1240px]">
+          {needed && !can(needed) ? (
+            <div className="pt-6">
+              <EmptyState>
+                <p>Seu perfil não permite acessar esta tela.</p>
+                <Link href="/" className={buttonClass('secondary', 'md', 'mt-4')}>
+                  Ir para o painel
+                </Link>
+              </EmptyState>
+            </div>
+          ) : (
+            children
+          )}
+        </div>
+      </main>
+      {FORM_ROUTES.test(pathname) ? null : (
+        <BottomNav
+          items={items.slice(0, 3)}
+          footerItems={[...items.slice(3), settingsItem]}
+          {...(can('sales.write') ? { newOrderHref: '/pedidos/novo' } : {})}
+          account={<AccountPanel />}
+        />
+      )}
+    </div>
   );
 }

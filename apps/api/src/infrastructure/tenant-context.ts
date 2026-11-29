@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
+import type { Role } from '@ordely/domain';
 
-export type Role = 'owner' | 'member';
+export type { Role };
 
 export interface Tenant {
   readonly organizationId: string;

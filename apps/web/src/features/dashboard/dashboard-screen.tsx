@@ -21,7 +21,7 @@ const MONTHS = 12;
 
 export function DashboardScreen() {
   const [month, setMonth] = useState(() => currentMonth());
-  const { organization } = useSession();
+  const { organization, can } = useSession();
   const dashboard = useQuery({
     // Começa por "purchasing" para ser relido quando compras e pedidos mudam.
     queryKey: ['purchasing', 'dashboard', month],
@@ -31,6 +31,7 @@ export function DashboardScreen() {
   });
   const amount = amountIn(organization.baseCurrency);
   const data = dashboard.data;
+  const finance = can('finance.read');
 
   return (
     <>
@@ -38,7 +39,7 @@ export function DashboardScreen() {
         title={messages.nav.dashboard}
         description={<span className="hidden md:inline">{organization.name}</span>}
         actions={
-          data && data.orders > 0 ? (
+          finance && data && data.orders > 0 ? (
             <Select
               label="Mês dos indicadores"
               className="w-52!"
@@ -58,44 +59,60 @@ export function DashboardScreen() {
       ) : data.orders === 0 ? (
         <EmptyState>
           <p>O painel começa a falar quando houver pedidos.</p>
-          <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
-            Registrar o primeiro pedido
-          </Link>
+          {can('sales.write') ? (
+            <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
+              Registrar o primeiro pedido
+            </Link>
+          ) : null}
         </EmptyState>
       ) : (
         <div className="flex flex-col gap-4">
           <Flow data={data} amount={amount} />
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div
+            className={`grid items-start gap-4 ${
+              finance ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''
+            }`}
+          >
             <div className="flex min-w-0 flex-col gap-4">
               <Attention data={data} amount={amount} />
-              <Panel title="Vendido e recebido por semana">
-                <WeekChart weeks={data.weeks} amount={amount} />
-              </Panel>
+              {finance ? (
+                <Panel title="Vendido e recebido por semana">
+                  <WeekChart weeks={data.weeks} amount={amount} />
+                </Panel>
+              ) : null}
             </div>
-            <div className="flex min-w-0 flex-col gap-4">
-              <Panel title="No mês" label="Período">
-                <dl className="divide-y divide-border">
-                  <Indicator
-                    label="Vendas"
-                    value={amount(data.period.salesMinor)}
-                    note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.salesMinor)}`}
-                  />
-                  <Indicator
-                    label="Recebido"
-                    value={amount(data.period.receivedMinor)}
-                    note={`${monthName(shiftMonth(data.month, -1))}: ${amount(data.previous.receivedMinor)}`}
-                  />
-                  <Indicator
-                    label="Lucro realizado"
-                    value={amount(data.period.realizedProfitMinor)}
-                    note={`Pedidos entregues, menos despesas gerais. ${monthName(
-                      shiftMonth(data.month, -1),
-                    )}: ${amount(data.previous.realizedProfitMinor)}`}
-                  />
-                </dl>
-              </Panel>
-              <Debtors data={data} amount={amount} />
-            </div>
+            {finance ? (
+              <div className="flex min-w-0 flex-col gap-4">
+                <Panel title="No mês" label="Período">
+                  <dl className="divide-y divide-border">
+                    {(
+                      [
+                        ['Vendas', 'salesMinor', ''],
+                        ['Recebido', 'receivedMinor', ''],
+                        [
+                          'Lucro realizado',
+                          'realizedProfitMinor',
+                          'Pedidos entregues, menos despesas gerais. ',
+                        ],
+                      ] as const
+                    ).map(([label, key, explanation]) => {
+                      const value = data.period[key];
+                      const before = data.previous[key];
+                      if (value === null || before === null) return null;
+                      return (
+                        <Indicator
+                          key={key}
+                          label={label}
+                          value={amount(value)}
+                          note={`${explanation}${monthName(shiftMonth(data.month, -1))}: ${amount(before)}`}
+                        />
+                      );
+                    })}
+                  </dl>
+                </Panel>
+                <Debtors data={data} amount={amount} />
+              </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -107,17 +124,24 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 
 /** O caminho de um pedido, da venda ao recebimento, com o que há em cada etapa. */
 function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
+  const { can } = useSession();
+  const purchasing = can('purchasing');
+  const sold = data.period.salesMinor;
   const steps = [
     {
       title: 'Pedidos do mês',
       href: '/pedidos',
       figure: data.periodOrders,
-      note: `${amount(data.period.salesMinor)} vendidos`,
+      note: sold === null ? 'confirmados' : `${amount(sold)} vendidos`,
       tone: 'ink-surface',
     },
     {
       title: 'Comprar',
-      href: data.ordersWithoutCycle > 0 ? '/compras/nova' : '/compras',
+      href: !purchasing
+        ? '/pedidos?filtro=aguardando'
+        : data.ordersWithoutCycle > 0
+          ? '/compras/nova'
+          : '/compras',
       figure: `${data.unitsToBuy} un.`,
       note:
         data.ordersWithoutCycle > 0
@@ -135,8 +159,12 @@ function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) =>
     {
       title: 'Receber',
       href: '/pedidos?filtro=saldo',
-      figure: amount(data.receivableMinor),
-      note: `em ${data.ordersWithBalance} ${plural(data.ordersWithBalance, 'pedido', 'pedidos')}`,
+      // Sem ver o financeiro, a etapa conta os pedidos em vez de somar o dinheiro.
+      figure: data.receivableMinor === null ? data.ordersWithBalance : amount(data.receivableMinor),
+      note:
+        data.receivableMinor === null
+          ? plural(data.ordersWithBalance, 'pedido com saldo', 'pedidos com saldo')
+          : `em ${data.ordersWithBalance} ${plural(data.ordersWithBalance, 'pedido', 'pedidos')}`,
       tone: 'bg-surface',
     },
   ];
@@ -205,6 +233,7 @@ function Indicator({ label, value, note }: { label: string; value: string; note:
 
 /** Primeiro o que pede ação, cada item com o caminho direto (PRODUCT §8). */
 function Attention({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
+  const purchasing = useSession().can('purchasing');
   const { late, ready, unpaid, unavailable } = data.attention;
   const nothing = late.total + ready.total + unpaid.total + unavailable.length === 0;
   const due = (order: AttentionOrderDto) => {
@@ -239,10 +268,10 @@ function Attention({ data, amount }: { data: DashboardDto; amount: (minor: strin
           {unavailable.map((item) => (
             <Item
               key={`${item.cycleId}-${item.productId}`}
-              href={`/compras/${item.cycleId}?filtro=indisponivel`}
+              href={purchasing ? `/compras/${item.cycleId}?filtro=indisponivel` : '/pedidos'}
               title={item.productName}
               detail={`${item.cycleName}${item.waiting > 0 ? ` · pedidos esperam ${item.waiting}` : ''}`}
-              action="Ver lista"
+              action={purchasing ? 'Ver lista' : 'Ver pedidos'}
             />
           ))}
         </Group>

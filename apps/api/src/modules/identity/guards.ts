@@ -8,12 +8,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { type Permission, canAny } from '@ordely/domain';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Response } from 'express';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
-import { type Role, TenantContext } from '../../infrastructure/tenant-context.js';
-import { type AuthenticatedRequest, IS_PUBLIC, NO_TENANT, ROLES } from './access.js';
+import { TenantContext } from '../../infrastructure/tenant-context.js';
+import { type AuthenticatedRequest, IS_PUBLIC, NO_TENANT, PERMISSIONS } from './access.js';
 import { AUTH, type Auth } from './auth.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -91,7 +92,7 @@ export class TenantGuard implements CanActivate {
             where: { organizationId_userId: { organizationId, userId: auth.user.id } },
           })
         : null;
-    if (!membership) {
+    if (!membership || membership.deactivatedAt) {
       throw new ConflictException({
         code: 'NO_ACTIVE_ORGANIZATION',
         message: 'Escolha ou crie uma organização.',
@@ -107,18 +108,21 @@ export class TenantGuard implements CanActivate {
 }
 
 @Injectable()
-export class RolesGuard implements CanActivate {
+export class PermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly tenant: TenantContext,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const roles = metadata<Role[]>(this.reflector, ROLES, context);
-    if (!roles || roles.includes(this.tenant.require().role)) return true;
+    if (metadata<boolean>(this.reflector, IS_PUBLIC, context)) return true;
+    if (metadata<boolean>(this.reflector, NO_TENANT, context)) return true;
+    const needed = metadata<Permission[]>(this.reflector, PERMISSIONS, context);
+    // Falha fechada: uma rota sem declaração não é liberada por esquecimento.
+    if (needed && canAny(this.tenant.require().role, needed)) return true;
     throw new ForbiddenException({
-      code: 'OWNER_ONLY',
-      message: 'Só um proprietário pode fazer isso.',
+      code: 'FORBIDDEN',
+      message: 'Seu perfil não permite fazer isso.',
     });
   }
 }

@@ -57,9 +57,11 @@ const order = {
 // A moeda é separada do número por um espaço inquebrável.
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
 
+const store = { name: 'Loja da Ana', messageGreeting: null, messageFooter: null };
+
 describe('sharing', () => {
   it('writes the order summary', () => {
-    expect(plain(orderSummaryText(order, 'Loja da Ana'))).toBe(
+    expect(plain(orderSummaryText(order, store))).toBe(
       [
         'Olá, João. Pedido #12 na Loja da Ana:',
         '',
@@ -74,11 +76,19 @@ describe('sharing', () => {
   });
 
   it('lists the open orders of a customer', () => {
-    const text = plain(
-      balanceText('João Silva', [{ ...order, itemCount: 1 }], 'Loja da Ana', '6000'),
-    );
+    const text = plain(balanceText('João Silva', [{ ...order, itemCount: 1 }], store, '6000'));
     expect(text).toContain('#12: total R$ 90,00, saldo R$ 60,00');
     expect(text).toContain('Saldo total: R$ 60,00');
+  });
+
+  it('uses the greeting and the footer of the store', () => {
+    const text = orderSummaryText(order, {
+      ...store,
+      messageGreeting: 'Oi, {nome}!',
+      messageFooter: 'Pix: loja@teste.dev',
+    });
+    expect(text.startsWith('Oi, João! Pedido #12 na Loja da Ana:')).toBe(true);
+    expect(text.endsWith('\n\nPix: loja@teste.dev')).toBe(true);
   });
 
   it('opens WhatsApp with the number when it is international', () => {

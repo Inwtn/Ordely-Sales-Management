@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Panel } from '@/components/page-header';
 import { Disclosure } from '@/components/ui/disclosure';
 import { amountIn } from '@/features/orders/labels';
+import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { orderResultKey, resultsApi } from './api';
 import { type Figure, bestFigure, costFigure, profitFigure } from './profit';
@@ -16,6 +17,7 @@ export function OrderResultSection({ order }: { order: OrderDto }) {
     queryFn: () => resultsApi.order(order.id),
   });
   const amount = amountIn(order.currency);
+  const profit = useSession().can('profit.read');
   if (result.data && !result.data.applies) return null;
 
   const show = ({ minor, kind }: Figure) =>
@@ -31,11 +33,13 @@ export function OrderResultSection({ order }: { order: OrderDto }) {
               value={show(costFigure(result.data))}
             />
             <Row label="Despesas rateadas" value={amount(result.data.expensesMinor)} />
-            <Row
-              label={`Lucro ${profitFigure(result.data).kind}`}
-              value={show(profitFigure(result.data))}
-              strong
-            />
+            {profit ? (
+              <Row
+                label={`Lucro ${profitFigure(result.data).kind}`}
+                value={show(profitFigure(result.data))}
+                strong
+              />
+            ) : null}
           </dl>
           {costFigure(result.data).minor === null ? (
             <p className="mt-1 text-xs text-text-muted">

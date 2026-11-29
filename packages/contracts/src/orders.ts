@@ -219,8 +219,9 @@ export type OrderTotalsQuery = z.infer<typeof orderTotalsQuerySchema>;
 export const orderOverviewSchema = z.object({
   counts: z.record(orderFilterSchema, z.number().int()),
   /** Pedidos confirmados: quanto foi comprado e quanto falta receber. */
-  purchasedMinor: sumAmount,
-  receivableMinor: sumAmount,
+  /** Nulos para quem não vê o financeiro, quando não é o saldo de um cliente. */
+  purchasedMinor: sumAmount.nullable(),
+  receivableMinor: sumAmount.nullable(),
 });
 export type OrderOverviewDto = z.infer<typeof orderOverviewSchema>;
 

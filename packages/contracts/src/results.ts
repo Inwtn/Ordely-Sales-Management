@@ -78,10 +78,10 @@ export const cycleResultSchema = z.object({
   allocatedCostMinor: amount,
   /** Custo do que sobrou ou teve baixa. */
   unallocatedCostMinor: amount,
-  /** Parte do total dos pedidos que corresponde às unidades desta lista. */
-  revenueMinor: amount,
+  /** Parte do total dos pedidos que corresponde às unidades desta lista. Nulo sem ver lucro. */
+  revenueMinor: amount.nullable(),
   expensesMinor: amount,
-  marginMinor: signed,
+  marginMinor: signed.nullable(),
   expenses: z.array(expenseSchema),
   suggestedRates: z.partialRecord(currencySchema, z.string()),
 });

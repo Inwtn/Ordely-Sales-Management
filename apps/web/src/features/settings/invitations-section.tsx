@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type InvitationDto, type InvitationInput, invitationInputSchema } from '@ordely/contracts';
+import { canAssignRole } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -11,18 +12,22 @@ import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { formatShortDate } from '@/lib/format';
-import { roleLabels, roleOptions, settingsApi } from './api';
+import { roleLabels, roleOptions } from '@/features/session/roles';
+import { useSession } from '@/features/session/session-gate';
+import { settingsApi } from './api';
 import { ConfirmSheet } from './confirm-sheet';
 import { QueryState, Section } from './section';
 
 export function InvitationsSection() {
   const queryClient = useQueryClient();
   const notify = useToast();
+  const { organization } = useSession();
+  const options = roleOptions.filter((option) => canAssignRole(organization.role, option.value));
   const invitations = useQuery({ queryKey: ['invitations'], queryFn: settingsApi.invitations });
   const [revoking, setRevoking] = useState<InvitationDto | null>(null);
   const form = useForm<InvitationInput>({
     resolver: zodResolver(invitationInputSchema),
-    defaultValues: { email: '', role: 'member' },
+    defaultValues: { email: '', role: 'seller' },
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['invitations'] });
   const invite = useMutation({
@@ -70,9 +75,9 @@ export function InvitationsSection() {
             render={({ field }) => (
               <Select
                 showLabel
-                label="Papel"
+                label="Perfil"
                 value={field.value}
-                options={roleOptions}
+                options={options}
                 onChange={field.onChange}
               />
             )}
@@ -101,16 +106,18 @@ export function InvitationsSection() {
                   {formatShortDate(new Date(invitation.expiresAt))}
                 </span>
               </span>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  revoke.reset();
-                  setRevoking(invitation);
-                }}
-              >
-                Cancelar convite
-              </Button>
+              {canAssignRole(organization.role, invitation.role) ? (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    revoke.reset();
+                    setRevoking(invitation);
+                  }}
+                >
+                  Cancelar convite
+                </Button>
+              ) : null}
             </li>
           ))}
           {invitations.data.length === 0 ? (

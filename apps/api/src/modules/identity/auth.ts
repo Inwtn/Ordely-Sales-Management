@@ -82,7 +82,7 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
         create: {
           before: async (session) => {
             const membership = await prisma.membership.findFirst({
-              where: { userId: session.userId },
+              where: { userId: session.userId, deactivatedAt: null },
               orderBy: { createdAt: 'asc' },
             });
             return { data: { ...session, activeOrganizationId: membership?.organizationId } };
@@ -101,6 +101,7 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
         '/sign-up/email': { window: 60, max: 5 },
         '/request-password-reset': { window: 300, max: 3 },
         '/send-verification-email': { window: 300, max: 3 },
+        '/change-password': { window: 300, max: 5 },
       },
     },
   });

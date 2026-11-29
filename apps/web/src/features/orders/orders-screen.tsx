@@ -33,7 +33,8 @@ const FILTERS: [OrderFilter, string, string][] = [
 
 export function OrdersScreen() {
   const router = useRouter();
-  const { organization } = useSession();
+  const { organization, can } = useSession();
+  const selling = can('sales.write');
   const amount = amountIn(organization.baseCurrency);
   const { params, set, search, setSearch, term } = useFilters();
   const searchRef = useSearchShortcut();
@@ -75,19 +76,31 @@ export function OrdersScreen() {
         title={messages.nav.orders}
         // No celular, o botão "+" da barra inferior já faz isso.
         actions={
-          <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
-            <Plus size={16} aria-hidden /> {messages.nav.newOrder}
-          </Link>
+          selling ? (
+            <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
+              <Plus size={16} aria-hidden /> {messages.nav.newOrder}
+            </Link>
+          ) : null
         }
       />
       <Figures
         figures={[
-          {
-            label: 'A receber',
-            value: overview.data ? amount(overview.data.receivableMinor) : '–',
-            strong: true,
-          },
-          { label: 'Vendido', value: overview.data ? amount(overview.data.purchasedMinor) : '–' },
+          // Os totais do negócio são do financeiro; o saldo de um cliente filtrado, de todos.
+          ...(can('finance.read') || customerId
+            ? [
+                {
+                  label: 'A receber',
+                  value: overview.data?.receivableMinor
+                    ? amount(overview.data.receivableMinor)
+                    : '–',
+                  strong: true,
+                },
+                {
+                  label: 'Vendido',
+                  value: overview.data?.purchasedMinor ? amount(overview.data.purchasedMinor) : '–',
+                },
+              ]
+            : []),
           { label: 'Aguardando compra', value: counts?.awaiting ?? '–' },
           { label: 'Prontos', value: counts?.ready ?? '–' },
         ]}
@@ -140,9 +153,11 @@ export function OrdersScreen() {
           ) : (
             <>
               <p>{messages.empty.orders}</p>
-              <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
-                Registrar o primeiro pedido
-              </Link>
+              {selling ? (
+                <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
+                  Registrar o primeiro pedido
+                </Link>
+              ) : null}
             </>
           )}
         </EmptyState>

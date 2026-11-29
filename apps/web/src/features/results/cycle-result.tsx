@@ -44,20 +44,26 @@ export function CycleResultSection({
                     ['Custo do que foi para pedidos', data.allocatedCostMinor],
                     ['Despesas', data.expensesMinor],
                   ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-3">
-                    <dt className="text-text-muted">{label}</dt>
-                    <dd className="font-mono text-xs">{amount(value)}</dd>
+                ).map(([label, value]) =>
+                  value === null ? null : (
+                    <div key={label} className="flex justify-between gap-3">
+                      <dt className="text-text-muted">{label}</dt>
+                      <dd className="font-mono text-xs">{amount(value)}</dd>
+                    </div>
+                  ),
+                )}
+                {data.marginMinor === null ? null : (
+                  <div className="flex justify-between gap-3 border-t border-border pt-1 font-semibold">
+                    <dt>Margem</dt>
+                    <dd className="font-mono text-xs">{amount(data.marginMinor)}</dd>
                   </div>
-                ))}
-                <div className="flex justify-between gap-3 border-t border-border pt-1 font-semibold">
-                  <dt>Margem</dt>
-                  <dd className="font-mono text-xs">{amount(data.marginMinor)}</dd>
-                </div>
+                )}
               </dl>
-              <p className="mt-1 text-xs text-text-muted">
-                Receita menos custo e despesas. Sobras ficam fora até irem para um pedido.
-              </p>
+              {data.marginMinor === null ? null : (
+                <p className="mt-1 text-xs text-text-muted">
+                  Receita menos custo e despesas. Sobras ficam fora até irem para um pedido.
+                </p>
+              )}
             </div>
             <div className="border-t border-border pt-2 lg:border-0 lg:pt-1">
               <div className="flex items-center justify-between gap-2">

@@ -273,6 +273,15 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Cliente: saldo devedor em destaque, "Enviar saldo", pedidos e pagamentos.
 - Produtos: lista simples; detalhe com pedidos e compras recentes.
 
+### Configurações
+- Três abas: **Loja** (organização, contato, vendas, mensagens, logo e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
+- Cada bloco salva o que é dele, com o botão no próprio bloco.
+
+### O que o perfil não permite
+- A ação some, em vez de aparecer desabilitada. O item de menu também (sem "Compras" para o Vendedor, sem "+" para o Comprador).
+- Quem só consulta abre o registro com os campos travados.
+- Uma tela aberta pelo endereço, sem permissão, diz isso e leva ao painel.
+
 ### Painel
 - **Faixa de etapas** no topo: pedidos do mês, unidades a comprar (com os pedidos sem lista), pedidos prontos e valor a receber.
 - **Lista de atenção** (PRODUCT §8), cada item com o que se deve e a ação direta.

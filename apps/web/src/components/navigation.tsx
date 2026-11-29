@@ -103,13 +103,10 @@ export function Sidebar({
   );
 }
 
-const mobileItems = appItems.slice(0, 3);
-const mobileMoreItems = [...appItems.slice(3), settingsItem];
-
 export function BottomNav({
-  items = mobileItems,
-  newOrderHref = '/pedidos/novo',
-  footerItems = mobileMoreItems,
+  items = appItems.slice(0, 3),
+  newOrderHref,
+  footerItems = [...appItems.slice(3), settingsItem],
   account,
 }: NavigationProps) {
   const pathname = usePathname();
@@ -157,15 +154,17 @@ export function BottomNav({
         className="ink-surface fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {items.slice(0, middle).map(renderLink)}
-        <Link
-          href={newOrderHref}
-          aria-label={messages.nav.newOrder}
-          className="flex h-16 items-center justify-center"
-        >
-          <span className="flex h-12 w-12 items-center justify-center rounded-sm bg-accent text-on-accent">
-            <Plus size={24} aria-hidden />
-          </span>
-        </Link>
+        {newOrderHref ? (
+          <Link
+            href={newOrderHref}
+            aria-label={messages.nav.newOrder}
+            className="flex h-16 items-center justify-center"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-sm bg-accent text-on-accent">
+              <Plus size={24} aria-hidden />
+            </span>
+          </Link>
+        ) : null}
         {items.slice(middle).map(renderLink)}
         {footerItems.length > 0 ? (
           <button

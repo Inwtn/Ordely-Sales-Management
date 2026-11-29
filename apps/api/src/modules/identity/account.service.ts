@@ -3,6 +3,7 @@ import type { MeDto, OrganizationDto, OrganizationInput } from '@ordely/contract
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import type { AuthenticatedSession } from './access.js';
+import { organizationSelect, toOrganizationDto } from './organization-view.js';
 
 /** Operações do próprio usuário, antes de existir uma organização ativa. */
 @Injectable()
@@ -14,15 +15,12 @@ export class AccountService {
 
   async me({ user, activeOrganizationId }: AuthenticatedSession): Promise<MeDto> {
     const memberships = await this.prisma.membership.findMany({
-      where: { userId: user.id },
-      include: { organization: true },
+      where: { userId: user.id, deactivatedAt: null },
+      include: { organization: { select: organizationSelect } },
       orderBy: { createdAt: 'asc' },
     });
     const organizations = memberships.map(({ role, organization }) => ({
-      id: organization.id,
-      name: organization.name,
-      baseCurrency: organization.baseCurrency,
-      skuPrefix: organization.skuPrefix,
+      ...toOrganizationDto(organization),
       role,
     }));
     return {
@@ -39,7 +37,10 @@ export class AccountService {
     input: OrganizationInput,
   ): Promise<OrganizationDto> {
     return this.prisma.$transaction(async (tx) => {
-      const organization = await tx.organization.create({ data: input });
+      const organization = await tx.organization.create({
+        data: input,
+        select: organizationSelect,
+      });
       await tx.membership.create({
         data: { organizationId: organization.id, userId: session.user.id, role: 'owner' },
       });
@@ -54,12 +55,7 @@ export class AccountService {
         entityType: 'organization',
         entityId: organization.id,
       });
-      return {
-        id: organization.id,
-        name: organization.name,
-        baseCurrency: organization.baseCurrency,
-        skuPrefix: organization.skuPrefix,
-      };
+      return toOrganizationDto(organization);
     });
   }
 
@@ -68,7 +64,7 @@ export class AccountService {
       where: { organizationId_userId: { organizationId, userId: session.user.id } },
     });
     // 404, e não 403: quem não é membro não descobre se a organização existe.
-    if (!membership) throw new NotFoundException();
+    if (!membership || membership.deactivatedAt) throw new NotFoundException();
     await this.prisma.session.update({
       where: { id: session.sessionId },
       data: { activeOrganizationId: organizationId },

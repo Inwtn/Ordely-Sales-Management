@@ -2,7 +2,7 @@
 
 Plataforma de gestão comercial orientada à demanda: registre os pedidos primeiro e organize as compras depois.
 
-> Fase atual: **E7 — Painel e preparo do piloto** (parte técnica publicada). E8 (visual e navegação) publicada. Pendências no [ROADMAP](docs/ROADMAP.md).
+> Fase atual: **E7 — Painel e preparo do piloto** (parte técnica publicada). E8 (visual e navegação) publicada. E9 (equipe, permissões e configurações) publicada. Pendências no [ROADMAP](docs/ROADMAP.md).
 >
 > Publicado: <https://ordely-app.vercel.app> · protótipo em <https://ordely-app.vercel.app/prototipo>
 

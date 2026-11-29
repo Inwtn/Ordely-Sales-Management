@@ -4,6 +4,13 @@ import { ApiError, api } from '@/lib/api';
 
 const redirectSchema = z.object({ url: z.url() });
 
+const deviceSchema = z.object({
+  token: z.string(),
+  userAgent: z.string().nullish(),
+  updatedAt: z.coerce.date(),
+});
+export type Device = z.output<typeof deviceSchema>;
+
 export const auth = {
   options: () => api.get('/auth-options', authOptionsSchema),
   signIn: (email: string, password: string, callbackURL: string) =>
@@ -11,6 +18,19 @@ export const auth = {
   signUp: (input: { name: string; email: string; password: string; callbackURL: string }) =>
     api.post('/auth/sign-up/email', input),
   signOut: () => api.post('/auth/sign-out'),
+  updateName: (name: string) => api.post('/auth/update-user', { name }),
+  /** Trocar a senha encerra as outras sessões. */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post('/auth/change-password', {
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
+    }),
+  devices: () => api.get('/auth/list-sessions', z.array(deviceSchema)),
+  currentDevice: () =>
+    api.get('/auth/get-session', z.object({ session: z.object({ token: z.string() }) })),
+  endDevice: (token: string) => api.post('/auth/revoke-session', { token }),
+  endOtherDevices: () => api.post('/auth/revoke-other-sessions'),
   requestPasswordReset: (email: string) =>
     api.post('/auth/request-password-reset', { email, redirectTo: '/redefinir-senha' }),
   resetPassword: (token: string, newPassword: string) =>
@@ -31,6 +51,10 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: 'A senha precisa de pelo menos 10 caracteres.',
   PASSWORD_TOO_LONG: 'A senha é longa demais.',
   INVALID_TOKEN: 'Este link expirou. Peça um novo.',
+  INVALID_PASSWORD: 'A senha atual não confere.',
+  CREDENTIAL_ACCOUNT_NOT_FOUND:
+    'Sua conta entra com o Google e não tem senha. Para criar uma, use "Esqueci a senha".',
+  SESSION_NOT_FRESH: 'Entre de novo para fazer isto.',
 };
 
 /** Mensagens em português para os erros de acesso. */

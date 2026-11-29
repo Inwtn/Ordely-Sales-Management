@@ -136,7 +136,7 @@ Banco compartilhado, isolamento lógico por `organization_id`, com **quatro cama
 1. **Contexto resolvido no servidor.** A organização ativa fica na sessão (no banco). Trocar de organização chama `POST /api/v1/session/organization`, que valida a participação. Nenhuma rota recebe `organization_id` do cliente. O `TenantGuard` preenche o `TenantContext` (`AsyncLocalStorage`) a cada requisição.
 2. **Client Prisma com tenant** (`TENANT_PRISMA`). Uma extensão acrescenta a organização em todo `where` e `data` dos modelos isolados, remove a coluna das atualizações e **recusa operações que não conhece**. Todo modelo comercial novo precisa entrar em `TENANT_FIELDS`. Uma regra de lint impede os módulos, exceto `identity` e `platform`, de importar o client sem escopo. Escritas aninhadas não passam pela extensão: aí valem as chaves compostas.
 3. **Integridade no banco.** Chaves estrangeiras compostas `(organization_id, id)` entre tabelas comerciais, a partir da E3.
-4. **Testes de isolamento** (`test/tenancy.test.mts`). A suíte lê as rotas registradas no Nest e, para cada uma, verifica: anônimo recebe `401`; membro recebe `403` nas rotas de proprietário; recurso de outra organização responde `404`; listagens não trazem dados alheios. Uma rota nova com parâmetro desconhecido **quebra o teste** até que ele aprenda a criar o recurso.
+4. **Testes de isolamento** (`test/tenancy.test.mts`). A suíte lê as rotas registradas no Nest e, para cada uma, verifica: anônimo recebe `401`; recurso de outra organização responde `404`; listagens não trazem dados alheios. Uma rota nova com parâmetro desconhecido **quebra o teste** até que ele aprenda a criar o recurso.
 
 SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a organização explicitamente.
 
@@ -158,13 +158,17 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 - `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF);
 - `SessionGuard`: exige sessão, salvo `@Public()`;
 - `TenantGuard`: exige organização ativa e participação válida, salvo `@NoTenant()`; sem ela, `409 NO_ACTIVE_ORGANIZATION`;
-- `RolesGuard`: `@Roles('owner')`.
+- `PermissionsGuard`: cada rota de organização declara `@Requires(...)` com as permissões de `@ordely/domain` (PRODUCT §6.1); basta uma. **Falha fechada:** rota sem declaração responde `403`.
+
+**Permissões.** A tabela de perfis fica em `packages/domain/src/access.ts` e é a mesma que a interface usa. Onde a rota é de todos mas parte do dado não é (custo, lucro, totais do negócio), o serviço devolve `null`. `test/permissions.test.mts` percorre todas as rotas com os quatro perfis e confere o que vem escondido.
 
 Um recurso de outra organização responde `404`, nunca `403`.
 
+**Arquivos enviados.** Só a logo da loja. Chega como o próprio arquivo (teto de 256 KB, reduzido antes no navegador), tem o tipo conferido pela assinatura dos bytes (SVG recusado) e é servida por uma rota com sessão, com `nosniff`. Fica no banco; um armazenamento de arquivos entra quando houver imagens de produto.
+
 **Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor.
 
-**Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos). Convites: 20 por hora por organização. Sem Redis.
+**Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos; troca de senha: 5 a cada 5 minutos). Convites: 20 por hora por organização. Sem Redis.
 O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalho, todos dividem o mesmo contador, e se um intermediário não o sobrescrever, ele pode ser falsificado. **Conferir no ambiente publicado antes de abrir a API** (DEPLOYMENT).
 
 ---

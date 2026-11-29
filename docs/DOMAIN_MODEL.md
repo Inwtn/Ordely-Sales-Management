@@ -38,6 +38,7 @@
 ```mermaid
 erDiagram
     organizations ||--o{ memberships : has
+    organizations ||--o| organization_logos : has
     users ||--o{ memberships : has
     organizations ||--o{ invitations : has
 
@@ -85,12 +86,18 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 | next_order_number | integer | Incrementado com `UPDATE … RETURNING` na criação do pedido. Entra na E4. |
 | sku_prefix | text | padrão `P`; até 6 caracteres alfanuméricos. Entra na E3. |
 | next_sku_number | integer | Incrementado com `UPDATE … RETURNING` na criação do produto. Entra na E3. |
+| contact_phone, contact_email, address | text null | Dados da loja (E9). |
+| payment_methods | payment_method[] | Formas aceitas; `CHECK` de ao menos uma (E9). |
+| default_lead_days | integer null | 0 a 365; sugere a previsão de um pedido novo (E9). |
+| message_greeting, message_footer | text null | Mensagens ao cliente (E9). |
+
+**organization_logos** (E9) · organization_id (chave), content_type (`image/png`, `image/jpeg` ou `image/webp`), data (até 256 KB), updated_at. Tabela à parte para os bytes não virem em cada consulta.
 
 **users** · email (único, gravado em minúsculas pela biblioteca), name, email_verified, image.
 
 **sessions**, **accounts**, **verifications**, **rate_limits** · tabelas usadas pela Better Auth (ARCHITECTURE §6). `sessions.active_organization_id` guarda a organização ativa. `accounts.password` é um hash.
 
-**memberships** · user_id, role (`owner` \| `member`). `UNIQUE (organization_id, user_id)`.
+**memberships** · user_id, role (`owner` \| `manager` \| `seller` \| `buyer`), deactivated_at (preenchido tira o acesso; o registro fica). `UNIQUE (organization_id, user_id)`.
 
 **invitations** · email (`CHECK` em minúsculas), role, token_hash (único), invited_by_id, expires_at, accepted_at, revoked_at.
 

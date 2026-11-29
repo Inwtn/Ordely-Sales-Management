@@ -3,6 +3,7 @@ import type { OrderDto, PaymentInput, RefundInput } from '@ordely/contracts';
 import { canStillDeletePayment } from '@ordely/domain';
 import { type Tenant, TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
+import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { conflict } from './errors.js';
 import { refundableOf } from './mappers.js';
@@ -28,6 +29,14 @@ export async function insertPayment(
 ): Promise<void> {
   const amountMinor = BigInt(input.amountMinor);
   if (amountMinor > balanceMinor) throw conflict('PAYMENT_ABOVE_BALANCE');
+  const { paymentMethods } = await tx.organization.findFirstOrThrow({
+    select: { paymentMethods: true },
+  });
+  if (!paymentMethods.includes(input.method)) {
+    throw new ValidationFailed([
+      { path: 'method', message: 'A loja não aceita esta forma de pagamento.' },
+    ]);
+  }
   const payment = await tx.payment.create({
     data: {
       organizationId,

@@ -14,6 +14,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { CustomerOrders } from '@/features/orders/customer-orders';
+import { useSession } from '@/features/session/session-gate';
 import { formatPhone } from '@/lib/format';
 import { customersApi } from './api';
 
@@ -74,6 +75,7 @@ export function CustomerForm({
   const others = sameNumber.data?.items.filter((item) => item.id !== customer?.id) ?? [];
 
   const ask = useConfirm();
+  const editable = useSession().can('sales.write');
   const phoneField = (name: 'phone' | 'whatsapp', label: string) => (
     <Field label={label} hint={<FormError message={errors[name]?.message} />}>
       <Input
@@ -99,23 +101,25 @@ export function CustomerForm({
   return (
     <Sheet
       open
-      title={customer ? 'Editar cliente' : 'Novo cliente'}
+      title={!customer ? 'Novo cliente' : editable ? 'Editar cliente' : 'Cliente'}
       onClose={leave}
       footer={
-        <>
-          {customer ? (
-            <Button
-              variant="ghost"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate({ id: customer.id, archived: !customer.archived })}
-            >
-              {customer.archived ? 'Restaurar' : 'Arquivar'}
+        !editable ? null : (
+          <>
+            {customer ? (
+              <Button
+                variant="ghost"
+                disabled={archive.isPending}
+                onClick={() => archive.mutate({ id: customer.id, archived: !customer.archived })}
+              >
+                {customer.archived ? 'Restaurar' : 'Arquivar'}
+              </Button>
+            ) : null}
+            <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
+              {save.isPending ? 'Salvando…' : 'Salvar cliente'}
             </Button>
-          ) : null}
-          <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Salvando…' : 'Salvar cliente'}
-          </Button>
-        </>
+          </>
+        )
       }
     >
       <form
@@ -125,29 +129,32 @@ export function CustomerForm({
         onSubmit={form.handleSubmit((values) => save.mutate(values))}
       >
         {customer ? <CustomerOrders customer={customer} /> : null}
-        <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
-          <Input
-            autoComplete="off"
-            aria-invalid={Boolean(errors.name)}
-            {...form.register('name')}
-          />
-        </Field>
-        {phoneField('whatsapp', 'WhatsApp')}
-        {phoneField('phone', 'Telefone')}
-        <p role="status" className="text-[13px] text-warning empty:hidden">
-          {others.length > 0
-            ? `Este número já está em: ${others.map((item) => item.name).join(', ')}. Dá para salvar mesmo assim.`
-            : null}
-        </p>
-        <Field label="E-mail" hint={<FormError message={errors.email?.message} />}>
-          <Input type="email" autoComplete="off" {...form.register('email')} />
-        </Field>
-        <Field label="Endereço" hint={<FormError message={errors.address?.message} />}>
-          <Textarea {...form.register('address')} />
-        </Field>
-        <Field label="Observações" hint={<FormError message={errors.notes?.message} />}>
-          <Textarea {...form.register('notes')} />
-        </Field>
+        {/* Quem só consulta vê os mesmos campos, sem poder mudá-los. */}
+        <fieldset disabled={!editable} className="contents">
+          <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
+            <Input
+              autoComplete="off"
+              aria-invalid={Boolean(errors.name)}
+              {...form.register('name')}
+            />
+          </Field>
+          {phoneField('whatsapp', 'WhatsApp')}
+          {phoneField('phone', 'Telefone')}
+          <p role="status" className="text-[13px] text-warning empty:hidden">
+            {others.length > 0
+              ? `Este número já está em: ${others.map((item) => item.name).join(', ')}. Dá para salvar mesmo assim.`
+              : null}
+          </p>
+          <Field label="E-mail" hint={<FormError message={errors.email?.message} />}>
+            <Input type="email" autoComplete="off" {...form.register('email')} />
+          </Field>
+          <Field label="Endereço" hint={<FormError message={errors.address?.message} />}>
+            <Textarea {...form.register('address')} />
+          </Field>
+          <Field label="Observações" hint={<FormError message={errors.notes?.message} />}>
+            <Textarea {...form.register('notes')} />
+          </Field>
+        </fieldset>
         <FormError message={save.error?.message ?? archive.error?.message} />
       </form>
     </Sheet>

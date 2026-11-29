@@ -256,7 +256,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - Confirmar quais provedores de pagamento e plataformas de site os vendedores usam (E11 e E13).
 - Medir: tempo para criar um pedido; pedidos registrados por semana; ciclos fechados; retorno na semana seguinte; pontos de abandono.
 - Coletar: o que ainda é feito fora da Ordely e por quê.
-- **Saída:** uma lista priorizada para a etapa em curso e as respostas às decisões abertas que o uso real responder (D4, D6, D7, preços dos planos, multimoeda na venda).
+- **Saída:** uma lista priorizada para a etapa em curso e as respostas às decisões abertas que o uso real responder (D4, D6, preços dos planos, multimoeda na venda).
 
 ---
 
@@ -281,6 +281,8 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 ## E9 — Equipe, permissões e configurações
 
 **Objetivo:** o proprietário monta a equipe e decide o que cada pessoa vê e faz.
+
+**Estado:** publicada em 29/11/2026. Falta o domínio de e-mail para os convites chegarem a outras pessoas.
 
 **Escopo**
 - Perfis de acesso (PRODUCT §6.1), com custo e lucro visíveis só para quem tiver permissão.

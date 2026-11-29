@@ -4,6 +4,7 @@ import type { TenantContext } from './tenant-context.js';
 /** Campo que identifica a organização em cada modelo isolado. Todo modelo comercial entra aqui. */
 const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Organization: 'id',
+  OrganizationLogo: 'organizationId',
   Membership: 'organizationId',
   Invitation: 'organizationId',
   AuditEvent: 'organizationId',

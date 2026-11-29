@@ -1,4 +1,10 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {
   NextSkuDto,
   ProductDto,
@@ -6,7 +12,7 @@ import type {
   ProductQuery,
   ProductUpdate,
 } from '@ordely/contracts';
-import { formatSku, searchKey } from '@ordely/domain';
+import { can, formatSku, searchKey } from '@ordely/domain';
 import { isUniqueViolation } from '../../infrastructure/database-errors.js';
 import { inOrderOf, searchByName, sql } from '../../infrastructure/search.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
@@ -78,6 +84,12 @@ export class ProductsService {
     private readonly tenant: TenantContext,
   ) {}
 
+  /** Sem a permissão, o custo não sai na resposta. */
+  private view(row: ProductRow): ProductDto {
+    const dto = toDto(row);
+    return can(this.tenant.require().role, 'cost.read') ? dto : { ...dto, estimatedCost: null };
+  }
+
   async list(query: ProductQuery): Promise<{ items: ProductDto[]; total: number }> {
     const { search, status, categoryId, limit, offset } = query;
     const active = status === 'all' ? undefined : status === 'active';
@@ -97,7 +109,7 @@ export class ProductsService {
         }),
         this.prisma.product.count({ where }),
       ]);
-      return { items: rows.map(toDto), total };
+      return { items: rows.map((row) => this.view(row)), total };
     }
 
     const { ids, total } = await searchByName(this.prisma, {
@@ -114,13 +126,13 @@ export class ProductsService {
       offset,
     });
     const rows = await this.prisma.product.findMany({ where: { id: { in: ids } }, include });
-    return { items: inOrderOf(ids, rows).map(toDto), total };
+    return { items: inOrderOf(ids, rows).map((row) => this.view(row)), total };
   }
 
   async get(id: string): Promise<ProductDto> {
     const product = await this.prisma.product.findUnique({ where: { id }, include });
     if (!product) throw new NotFoundException();
-    return toDto(product);
+    return this.view(product);
   }
 
   /** Prévia para o formulário: não reserva o número. */
@@ -133,7 +145,13 @@ export class ProductsService {
 
   /** O SKU é sempre do sistema: não vem do cliente e não muda depois. */
   async create(input: ProductInput): Promise<ProductDto> {
-    const { organizationId } = this.tenant.require();
+    const { organizationId, role } = this.tenant.require();
+    if (input.estimatedCost && !can(role, 'cost.read')) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Seu perfil não informa custo.',
+      });
+    }
     await this.assertCategory(input.categoryId);
     const data = {
       ...toData(input),
@@ -145,7 +163,7 @@ export class ProductsService {
     for (let attempt = 0; attempt < SKU_ATTEMPTS; attempt += 1) {
       const sku = await this.takeNextSku(organizationId);
       try {
-        return toDto(await this.prisma.product.create({ data: { ...data, sku }, include }));
+        return this.view(await this.prisma.product.create({ data: { ...data, sku }, include }));
       } catch (error) {
         // O código já existe: o próximo é tentado.
         if (!isUniqueViolation(error)) throw error;
@@ -165,7 +183,7 @@ export class ProductsService {
       data: { ...toData(input), ...(active === undefined ? {} : { active }) },
       include,
     });
-    return toDto(product);
+    return this.view(product);
   }
 
   /**

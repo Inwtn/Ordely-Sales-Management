@@ -29,6 +29,8 @@ export function isAdvance(
     .every((delivery) => Date.parse(payment.paidAt) < Date.parse(delivery.deliveredAt));
 }
 
-export const paymentMethodOptions = (
-  Object.entries(paymentMethodLabels) as [PaymentMethodDto, string][]
-).map(([value, label]) => ({ value, label }));
+/** Só o que a loja aceita, na ordem de sempre. */
+export const acceptedMethods = (accepted: readonly PaymentMethodDto[]) =>
+  (Object.entries(paymentMethodLabels) as [PaymentMethodDto, string][])
+    .filter(([value]) => accepted.includes(value))
+    .map(([value, label]) => ({ value, label }));

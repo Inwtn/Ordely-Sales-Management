@@ -17,7 +17,7 @@ import { settingsApi } from './api';
 import { OrganizationFields } from './organization-fields';
 import { QueryState, Section } from './section';
 
-export function OrganizationSection({ canEdit }: { canEdit: boolean }) {
+export function OrganizationSection() {
   const organization = useQuery({
     queryKey: ['organization'],
     queryFn: settingsApi.organization,
@@ -25,7 +25,7 @@ export function OrganizationSection({ canEdit }: { canEdit: boolean }) {
   return (
     <Section title="Organização">
       {organization.data ? (
-        <OrganizationForm organization={organization.data} canEdit={canEdit} />
+        <OrganizationForm organization={organization.data} />
       ) : (
         <QueryState error={organization.error} onRetry={() => organization.refetch()} />
       )}
@@ -33,13 +33,7 @@ export function OrganizationSection({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function OrganizationForm({
-  organization,
-  canEdit,
-}: {
-  organization: OrganizationDto;
-  canEdit: boolean;
-}) {
+function OrganizationForm({ organization }: { organization: OrganizationDto }) {
   const queryClient = useQueryClient();
   const notify = useToast();
   const form = useForm<OrganizationInput>({
@@ -66,7 +60,7 @@ function OrganizationForm({
       className="flex flex-col gap-4 pt-2 pb-4"
       onSubmit={form.handleSubmit((values) => save.mutate(values))}
     >
-      <OrganizationFields form={form} disabled={!canEdit} />
+      <OrganizationFields form={form} />
       <Field
         label="Prefixo do SKU"
         hint={
@@ -82,22 +76,17 @@ function OrganizationForm({
           spellCheck={false}
           maxLength={6}
           className="font-mono"
-          disabled={!canEdit}
           {...form.register('skuPrefix')}
         />
       </Field>
       <FormError message={save.error?.message} />
-      {canEdit ? (
-        <Button
-          type="submit"
-          className="self-start"
-          disabled={save.isPending || !form.formState.isDirty}
-        >
-          {save.isPending ? 'Salvando…' : 'Salvar alterações'}
-        </Button>
-      ) : (
-        <p className="text-xs text-text-muted">Só um proprietário pode alterar estes dados.</p>
-      )}
+      <Button
+        type="submit"
+        className="self-start"
+        disabled={save.isPending || !form.formState.isDirty}
+      >
+        {save.isPending ? 'Salvando…' : 'Salvar alterações'}
+      </Button>
     </form>
   );
 }

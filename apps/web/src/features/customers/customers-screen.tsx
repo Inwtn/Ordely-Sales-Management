@@ -11,6 +11,7 @@ import { FilterTabs } from '@/components/ui/filter-tabs';
 import { RecordList } from '@/components/ui/record-list';
 import { PagedList, usePagedList } from '@/features/list/paged-list';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
+import { useSession } from '@/features/session/session-gate';
 import { formatPhone } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import { type CustomerStatus, customersApi } from './api';
@@ -23,6 +24,7 @@ const contactOf = (customer: CustomerDto) => {
 
 export function CustomersScreen() {
   const { params, set, search, setSearch, term } = useFilters();
+  const editable = useSession().can('sales.write');
   const searchRef = useSearchShortcut();
   const status: CustomerStatus = params.get('situacao') === 'arquivados' ? 'archived' : 'active';
   // `null` é um cadastro novo; `undefined`, folha fechada.
@@ -43,11 +45,11 @@ export function CustomersScreen() {
     },
   });
 
-  const newCustomer = (
+  const newCustomer = editable ? (
     <Button variant="primary" onClick={() => setEditing(null)}>
       <Plus size={16} aria-hidden /> Novo cliente
     </Button>
-  );
+  ) : null;
 
   return (
     <>

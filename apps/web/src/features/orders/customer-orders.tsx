@@ -28,6 +28,7 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
   });
   const [sharing, setSharing] = useState(false);
   if (!overview.data || overview.data.counts.all === 0) return null;
+  // O saldo de um cliente vem para todo perfil que atende.
   const owes = overview.data.receivableMinor !== '0';
 
   return (
@@ -36,12 +37,12 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
         <div>
           <dt className="text-xs text-text-muted">Saldo devedor</dt>
           <dd className="font-mono text-[20px] font-semibold text-accent-text">
-            {amount(overview.data.receivableMinor)}
+            {amount(overview.data.receivableMinor ?? '0')}
           </dd>
         </div>
         <div>
           <dt className="text-xs text-text-muted">Total comprado</dt>
-          <dd className="font-mono text-[20px]">{amount(overview.data.purchasedMinor)}</dd>
+          <dd className="font-mono text-[20px]">{amount(overview.data.purchasedMinor ?? '0')}</dd>
         </div>
       </dl>
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -60,8 +61,8 @@ export function CustomerOrders({ customer }: { customer: CustomerDto }) {
           text={balanceText(
             customer.name,
             open.data.items,
-            organization.name,
-            overview.data.receivableMinor,
+            organization,
+            overview.data.receivableMinor!,
           )}
           phone={customer.whatsapp ?? customer.phone}
           onClose={() => setSharing(false)}

@@ -22,11 +22,12 @@ const attentionOrder = z.object({
 export type AttentionOrderDto = z.infer<typeof attentionOrder>;
 const attentionGroup = z.object({ total: z.number().int(), orders: z.array(attentionOrder) });
 
+/** Cada número vem nulo para quem não tem a permissão de vê-lo. */
 const periodFigures = z.object({
-  salesMinor: amount,
+  salesMinor: amount.nullable(),
   /** Pagamentos menos estornos; negativo quando se devolveu mais do que se recebeu. */
-  receivedMinor: signed,
-  realizedProfitMinor: signed,
+  receivedMinor: signed.nullable(),
+  realizedProfitMinor: signed.nullable(),
 });
 
 /** Um quarto do mês, para o gráfico de vendido e recebido. */
@@ -58,7 +59,8 @@ export const dashboardSchema = z.object({
   }),
   period: periodFigures,
   previous: periodFigures,
-  receivableMinor: amount,
+  /** Nulo sem ver o financeiro; as semanas e quem deve vêm vazios. */
+  receivableMinor: amount.nullable(),
   /** Pedidos confirmados no mês consultado. */
   periodOrders: z.number().int(),
   weeks: z.array(weekFigures),

@@ -9,24 +9,28 @@ import {
   Param,
   Patch,
   Post,
+  Put,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   type AuthOptionsDto,
   type InvitationInput,
   type InvitationTokenInput,
-  type MemberRoleInput,
+  type MemberUpdateInput,
+  type OrganizationChanges,
   type OrganizationInput,
   type SwitchOrganizationInput,
   invitationInputSchema,
   invitationTokenSchema,
-  memberRoleSchema,
+  memberUpdateSchema,
   organizationInputSchema,
+  organizationUpdateSchema,
   switchOrganizationSchema,
 } from '@ordely/contracts';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
-import { type AuthenticatedSession, CurrentSession, NoTenant, Public, Roles } from './access.js';
+import { type AuthenticatedSession, CurrentSession, NoTenant, Public, Requires } from './access.js';
 import { AccountService } from './account.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
@@ -78,19 +82,41 @@ export class OrganizationController {
   constructor(private readonly organization: OrganizationService) {}
 
   @Get()
+  @Requires('sales.read')
   current() {
     return this.organization.current();
   }
 
   @Patch()
-  @Roles('owner')
-  update(@Body(new ZodPipe(organizationInputSchema)) input: OrganizationInput) {
+  @Requires('store.manage')
+  update(@Body(new ZodPipe(organizationUpdateSchema)) input: OrganizationChanges) {
     return this.organization.update(input);
+  }
+
+  @Get('logo')
+  @Requires('sales.read')
+  async logo(): Promise<StreamableFile> {
+    const { contentType, data } = await this.organization.logo();
+    return new StreamableFile(data, { type: contentType });
+  }
+
+  @Put('logo')
+  @Requires('store.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  saveLogo(@Body() body: unknown) {
+    return this.organization.saveLogo(body);
+  }
+
+  @Delete('logo')
+  @Requires('store.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeLogo() {
+    return this.organization.removeLogo();
   }
 }
 
 @Controller('members')
-@Roles('owner')
+@Requires('team.manage')
 export class MembersController {
   constructor(private readonly members: MembersService) {}
 
@@ -101,17 +127,13 @@ export class MembersController {
 
   @Patch(':membershipId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  changeRole(
+  update(
     @Param('membershipId', resourceId) id: string,
-    @Body(new ZodPipe(memberRoleSchema)) input: MemberRoleInput,
+    @Body(new ZodPipe(memberUpdateSchema)) input: MemberUpdateInput,
   ) {
-    return this.members.changeRole(id, input.role);
-  }
-
-  @Delete(':membershipId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('membershipId', resourceId) id: string) {
-    return this.members.remove(id);
+    return 'role' in input
+      ? this.members.changeRole(id, input.role)
+      : this.members.setActive(id, input.active);
   }
 }
 
@@ -120,19 +142,19 @@ export class InvitationsController {
   constructor(private readonly invitations: InvitationsService) {}
 
   @Get()
-  @Roles('owner')
+  @Requires('team.manage')
   list() {
     return this.invitations.list();
   }
 
   @Post()
-  @Roles('owner')
+  @Requires('team.manage')
   invite(@Body(new ZodPipe(invitationInputSchema)) input: InvitationInput) {
     return this.invitations.invite(input);
   }
 
   @Delete(':invitationId')
-  @Roles('owner')
+  @Requires('team.manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   revoke(@Param('invitationId', resourceId) id: string) {
     return this.invitations.revoke(id);

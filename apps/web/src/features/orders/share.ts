@@ -1,13 +1,20 @@
-import type { OrderDto, OrderSummaryDto } from '@ordely/contracts';
+import type { OrderDto, OrderSummaryDto, OrganizationDto } from '@ordely/contracts';
 import { amountIn, balanceOf } from './labels';
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
+type Store = Pick<OrganizationDto, 'name' | 'messageGreeting' | 'messageFooter'>;
+
+const greeting = (store: Store, customer: string) =>
+  (store.messageGreeting ?? 'Olá, {nome}.').replaceAll('{nome}', firstName(customer));
+
+const footer = (store: Store) => (store.messageFooter ? ['', store.messageFooter] : []);
+
 /** Texto de "Enviar resumo" (PRODUCT §6.11). */
-export function orderSummaryText(order: OrderDto, business: string): string {
+export function orderSummaryText(order: OrderDto, store: Store): string {
   const amount = amountIn(order.currency);
   const lines = [
-    `Olá, ${firstName(order.customer.name)}. Pedido #${order.number} na ${business}:`,
+    `${greeting(store, order.customer.name)} Pedido #${order.number} na ${store.name}:`,
     '',
     ...order.items.map(
       (item) => `${item.quantity}x ${item.productName}: ${amount(item.subtotalMinor)}`,
@@ -18,19 +25,19 @@ export function orderSummaryText(order: OrderDto, business: string): string {
   lines.push(`Total: ${amount(order.totalMinor)}`, `Pago: ${amount(order.paidMinor)}`);
   if (order.lifecycle === 'confirmed') lines.push(`Saldo: ${amount(balanceOf(order))}`);
   if (order.lifecycle === 'cancelled') lines.push('Pedido cancelado.');
-  return lines.join('\n');
+  return [...lines, ...footer(store)].join('\n');
 }
 
 /** Texto de "Enviar saldo": os pedidos confirmados que ainda têm o que receber. */
 export function balanceText(
   customerName: string,
   orders: readonly OrderSummaryDto[],
-  business: string,
+  store: Store,
   totalMinor: string,
 ): string {
   const amount = amountIn(orders[0]?.currency ?? 'BRL');
   return [
-    `Olá, ${firstName(customerName)}. Seus pedidos em aberto na ${business}:`,
+    `${greeting(store, customerName)} Seus pedidos em aberto na ${store.name}:`,
     '',
     ...orders.map(
       (order) =>
@@ -38,6 +45,7 @@ export function balanceText(
     ),
     '',
     `Saldo total: ${amount(totalMinor)}`,
+    ...footer(store),
   ].join('\n');
 }
 

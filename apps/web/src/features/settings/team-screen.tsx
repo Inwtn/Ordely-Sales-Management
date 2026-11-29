@@ -1,0 +1,34 @@
+'use client';
+
+import { useSession } from '@/features/session/session-gate';
+import { roleDescriptions, roleLabels } from '@/features/session/roles';
+import { ROLES } from '@ordely/domain';
+import { InvitationsSection } from './invitations-section';
+import { MembersSection } from './members-section';
+import { Section } from './section';
+import { SettingsHeader } from './settings-header';
+
+export function TeamScreen() {
+  const { me } = useSession();
+  return (
+    <>
+      <SettingsHeader />
+      <div className="grid items-start gap-x-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <MembersSection currentUserId={me.user.id} />
+          <InvitationsSection />
+        </div>
+        <Section title="O que cada perfil faz">
+          <dl className="divide-y divide-border">
+            {ROLES.map((role) => (
+              <div key={role} className="py-2.5">
+                <dt className="font-semibold">{roleLabels[role]}</dt>
+                <dd className="text-[13px] text-text-muted">{roleDescriptions[role]}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      </div>
+    </>
+  );
+}

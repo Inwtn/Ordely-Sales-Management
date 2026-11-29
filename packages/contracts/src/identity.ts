@@ -1,8 +1,10 @@
-import { SKU_PREFIX_PATTERN } from '@ordely/domain';
+import { ROLES, SKU_PREFIX_PATTERN } from '@ordely/domain';
 import { z } from 'zod';
+import { optionalText } from './fields.js';
 import { currencySchema } from './money.js';
+import { paymentMethodSchema } from './orders.js';
 
-export const roleSchema = z.enum(['owner', 'member']);
+export const roleSchema = z.enum(ROLES);
 export type RoleDto = z.infer<typeof roleSchema>;
 
 const nameSchema = z
@@ -22,11 +24,51 @@ export const organizationInputSchema = z.object({
 });
 export type OrganizationInput = z.infer<typeof organizationInputSchema>;
 
+const contactEmail = z
+  .union([z.literal(''), z.email('Informe um e-mail válido.').max(254)])
+  .nullable()
+  .transform((value) => value || null);
+
+/** Dados da loja: o que não vem não muda; texto vazio apaga. */
+export const organizationUpdateSchema = organizationInputSchema.partial().extend({
+  contactPhone: optionalText(30),
+  contactEmail: contactEmail.optional(),
+  address: optionalText(200),
+  paymentMethods: z
+    .array(paymentMethodSchema)
+    .min(1, 'Aceite ao menos uma forma de pagamento.')
+    .transform((methods) => [...new Set(methods)])
+    .optional(),
+  defaultLeadDays: z
+    .number()
+    .int('Use um número inteiro de dias.')
+    .min(0, 'Use um número de dias igual ou maior que zero.')
+    .max(365, 'Use no máximo 365 dias.')
+    .nullable()
+    .optional(),
+  messageGreeting: optionalText(200),
+  messageFooter: optionalText(500),
+});
+export type OrganizationUpdate = z.input<typeof organizationUpdateSchema>;
+export type OrganizationChanges = z.output<typeof organizationUpdateSchema>;
+
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const LOGO_MAX_BYTES = 256 * 1024;
+
 export const organizationSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   baseCurrency: currencySchema,
   skuPrefix: z.string(),
+  contactPhone: z.string().nullable(),
+  contactEmail: z.string().nullable(),
+  address: z.string().nullable(),
+  paymentMethods: z.array(paymentMethodSchema),
+  defaultLeadDays: z.number().int().nullable(),
+  messageGreeting: z.string().nullable(),
+  messageFooter: z.string().nullable(),
+  /** Muda a cada troca de logo; nulo sem logo. */
+  logoVersion: z.string().nullable(),
 });
 export type OrganizationDto = z.infer<typeof organizationSchema>;
 
@@ -46,12 +88,17 @@ export const memberSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: roleSchema,
+  active: z.boolean(),
 });
 export const memberListSchema = z.array(memberSchema);
 export type MemberDto = z.infer<typeof memberSchema>;
 
-export const memberRoleSchema = z.object({ role: roleSchema });
-export type MemberRoleInput = z.infer<typeof memberRoleSchema>;
+/** Muda o perfil ou o acesso, um de cada vez. */
+export const memberUpdateSchema = z.union([
+  z.strictObject({ role: roleSchema }),
+  z.strictObject({ active: z.boolean() }),
+]);
+export type MemberUpdateInput = z.infer<typeof memberUpdateSchema>;
 
 const emailSchema = z
   .string()

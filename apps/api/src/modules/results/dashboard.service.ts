@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { DashboardDto, DashboardQuery } from '@ordely/contracts';
+import { can } from '@ordely/domain';
+import { TenantContext } from '../../infrastructure/tenant-context.js';
 import {
   businessDay,
   businessMonth,
@@ -37,6 +39,7 @@ export class DashboardService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
     private readonly results: ResultsService,
+    private readonly tenant: TenantContext,
   ) {}
 
   async read(query: DashboardQuery): Promise<DashboardDto> {
@@ -66,12 +69,14 @@ export class DashboardService {
     });
 
     // Independentes entre si: em paralelo, para o painel não somar as esperas.
+    const { role } = this.tenant.require();
+    const finance = can(role, 'finance.read');
     const [periodOrders, weeks, debtors, ordersWithBalance, unitsToBuy] = await Promise.all([
       this.prisma.order.count({
         where: { lifecycle: 'confirmed', confirmedAt: monthInstants(month) },
       }),
-      this.weeks(month),
-      this.debtors(),
+      finance ? this.weeks(month) : [],
+      finance ? this.debtors() : [],
       this.prisma.order.count({ where: WITH_BALANCE }),
       this.unitsToBuy(),
     ]);
@@ -82,9 +87,9 @@ export class DashboardService {
       attention: { late, ready, unpaid, unavailable: await this.unavailable() },
       period: await this.figures(month),
       previous: await this.figures(shiftMonth(month, -1)),
-      receivableMinor: String(
-        (receivable._sum.totalMinor ?? 0n) - (receivable._sum.paidMinor ?? 0n),
-      ),
+      receivableMinor: finance
+        ? String((receivable._sum.totalMinor ?? 0n) - (receivable._sum.paidMinor ?? 0n))
+        : null,
       periodOrders,
       weeks,
       debtors,
@@ -225,9 +230,12 @@ export class DashboardService {
   }
 
   private async figures(month: string): Promise<DashboardDto['period']> {
+    const { role } = this.tenant.require();
+    const finance = can(role, 'finance.read');
     const range = monthInstants(month);
-    const salesMinor = await this.sales(range);
-    const receivedMinor = await this.received(range);
+    const salesMinor = finance ? await this.sales(range) : null;
+    const receivedMinor = finance ? await this.received(range) : null;
+    if (!can(role, 'profit.read')) return { salesMinor, receivedMinor, realizedProfitMinor: null };
     // Entregue no mês: totalmente entregue, com a última entrega válida dentro dele.
     const delivered = await this.prisma.order.findMany({
       where: {

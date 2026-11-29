@@ -11,7 +11,8 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { FormError } from '@/features/auth/auth-shell';
 import { ordersApi } from './api';
-import { amountIn, asCurrency, balanceOf, paymentMethodOptions } from './labels';
+import { useSession } from '@/features/session/session-gate';
+import { acceptedMethods, amountIn, asCurrency, balanceOf } from './labels';
 
 const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -72,7 +73,9 @@ function ActionSheet({
 export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
   const balance = balanceOf(order);
   const [value, setValue] = useState(balance);
-  const [method, setMethod] = useState<PaymentMethodDto>('pix');
+  const { organization } = useSession();
+  const methods = acceptedMethods(organization.paymentMethods);
+  const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState('');
   // Vale para esta folha: repetir o envio não registra o pagamento duas vezes.
@@ -116,12 +119,7 @@ export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
           onChange={setValue}
         />
       </Field>
-      <ChoiceGroup
-        label="Forma"
-        value={method}
-        options={paymentMethodOptions}
-        onChange={setMethod}
-      />
+      <ChoiceGroup label="Forma" value={method} options={methods} onChange={setMethod} />
       <DateField label="Data" max={today()} value={date} onChange={setDate} />
       <Field label="Observação">
         <Input maxLength={300} value={notes} onChange={(event) => setNotes(event.target.value)} />

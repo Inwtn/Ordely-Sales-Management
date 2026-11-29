@@ -29,7 +29,9 @@ interface Editing {
 }
 
 export function ProductsScreen() {
-  const { organization } = useSession();
+  const { organization, can } = useSession();
+  const creating = can('products.create');
+  const managing = can('products.manage');
   const baseCurrency = organization.baseCurrency as CurrencyCode;
   const { params, set, search, setSearch, term } = useFilters();
   const searchRef = useSearchShortcut();
@@ -73,12 +75,16 @@ export function ProductsScreen() {
         }
         actions={
           <>
-            <Button aria-label="Gerenciar categorias" onClick={() => setCategoriesOpen(true)}>
-              <Tags size={16} aria-hidden /> Categorias
-            </Button>
-            <Button variant="primary" onClick={() => setEditing({ product: null })}>
-              <Plus size={16} aria-hidden /> Novo produto
-            </Button>
+            {managing ? (
+              <Button aria-label="Gerenciar categorias" onClick={() => setCategoriesOpen(true)}>
+                <Tags size={16} aria-hidden /> Categorias
+              </Button>
+            ) : null}
+            {creating ? (
+              <Button variant="primary" onClick={() => setEditing({ product: null })}>
+                <Plus size={16} aria-hidden /> Novo produto
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -146,7 +152,9 @@ export function ProductsScreen() {
                 cell: (product) => <span className="font-mono">{product.sku}</span>,
               },
               { header: 'Categoria', cell: (product) => product.category?.name },
-              { header: 'Custo estimado', cell: cost, numeric: true },
+              ...(can('cost.read')
+                ? [{ header: 'Custo estimado', cell: cost, numeric: true }]
+                : []),
               { header: 'Preço sugerido', cell: price, numeric: true },
             ]}
             summary={(product) => ({

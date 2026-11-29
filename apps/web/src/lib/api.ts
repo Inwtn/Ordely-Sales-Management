@@ -21,12 +21,17 @@ async function send(
   body?: unknown,
   headers: Headers = {},
 ): Promise<unknown> {
+  // Um arquivo segue como está, com o próprio tipo; o resto vai como JSON.
+  const file = body instanceof Blob ? body : undefined;
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
-      headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers:
+        body === undefined
+          ? headers
+          : { ...headers, 'Content-Type': file ? file.type : 'application/json' },
+      body: body === undefined ? undefined : (file ?? JSON.stringify(body)),
     });
   } catch {
     throw new ApiError(0, 'NETWORK', 'Sem conexão. Verifique a internet e tente novamente.');
@@ -54,5 +59,6 @@ export const api = {
   post: (path: string, body: unknown = {}, headers?: Headers) => send('POST', path, body, headers),
   patch: (path: string, body: unknown, headers?: Headers) => send('PATCH', path, body, headers),
   put: (path: string, body: unknown) => send('PUT', path, body),
+  putFile: (path: string, file: Blob) => send('PUT', path, file),
   delete: (path: string) => send('DELETE', path),
 };

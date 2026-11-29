@@ -12,7 +12,7 @@ import type {
   OrderTotalsQuery,
   OrderUpdate,
 } from '@ordely/contracts';
-import { type Discount, orderTotals, searchKey } from '@ordely/domain';
+import { type Discount, can, orderTotals, searchKey } from '@ordely/domain';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -106,10 +106,12 @@ export class OrdersService {
       _sum: { totalMinor: true, paidMinor: true },
     });
     const purchased = _sum.totalMinor ?? 0n;
+    // O saldo de um cliente faz parte do atendimento; o total do negócio é do financeiro.
+    const shown = Boolean(customerId) || can(this.tenant.require().role, 'finance.read');
     return {
       counts: Object.fromEntries(counts) as OrderOverviewDto['counts'],
-      purchasedMinor: String(purchased),
-      receivableMinor: String(purchased - (_sum.paidMinor ?? 0n)),
+      purchasedMinor: shown ? String(purchased) : null,
+      receivableMinor: shown ? String(purchased - (_sum.paidMinor ?? 0n)) : null,
     };
   }
 

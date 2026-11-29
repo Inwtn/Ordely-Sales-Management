@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import type { Role } from '@ordely/domain';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
@@ -99,7 +100,7 @@ export async function invite(
   context: TestApp,
   owner: Client,
   email: string,
-  role: 'owner' | 'member' = 'member',
+  role: Role = 'seller',
 ): Promise<{ id: string; token: string }> {
   const response = await owner.post('/api/v1/invitations').send({ email, role }).expect(201);
   return { id: response.body.id, token: context.mailer.linkFor(email).hash.slice(1) };
@@ -110,7 +111,7 @@ export async function addMember(
   context: TestApp,
   owner: Client,
   email: string,
-  role: 'owner' | 'member' = 'member',
+  role: Role = 'seller',
 ): Promise<Client> {
   const { token } = await invite(context, owner, email, role);
   const client = await signUp(context, email);

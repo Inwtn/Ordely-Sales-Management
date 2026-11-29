@@ -36,12 +36,12 @@ test('cria a conta, a organização, sai e entra de novo', async ({ page }) => {
   await expectAccessible(page, 'configurações');
 });
 
-test('convida uma pessoa, que entra como membro', async ({ page, browser }) => {
+test('convida uma pessoa, que entra como vendedora', async ({ page, browser }) => {
   const owner = uniqueEmail('dona');
   const invited = uniqueEmail('membro');
   await signUp(page, 'Ana', owner);
   await createOrganization(page, 'Loja da Ana');
-  await page.goto('/configuracoes');
+  await page.goto('/configuracoes/equipe');
   await page.getByLabel('E-mail da pessoa').fill(invited);
   await page.getByRole('button', { name: 'Convidar' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: invited })).toBeVisible();
@@ -57,8 +57,10 @@ test('convida uma pessoa, que entra como membro', async ({ page, browser }) => {
   await expect(member.getByRole('heading', { name: 'Painel' })).toBeVisible();
 
   await member.goto('/configuracoes');
-  await expect(member.getByRole('heading', { name: 'Organização' })).toBeVisible();
-  await expect(member.getByRole('heading', { name: /Pessoas/ })).toHaveCount(0);
+  await expect(member.getByRole('heading', { name: 'Seus dados' })).toBeVisible();
+  await expect(member.getByRole('heading', { name: 'Organização' })).toHaveCount(0);
+  await member.goto('/configuracoes/equipe');
+  await expect(member.getByText('Seu perfil não permite acessar esta tela.')).toBeVisible();
   await member.context().close();
 });
 

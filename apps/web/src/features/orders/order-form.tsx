@@ -29,11 +29,22 @@ import {
   problemWith,
   totalsOf,
 } from './form-values';
-import { amountIn, asCurrency, paymentMethodOptions } from './labels';
+import { acceptedMethods, amountIn, asCurrency } from './labels';
 import { CustomerPicker, ProductPicker } from './pickers';
 
 const errorMessage = (error: Error) =>
   error instanceof ApiError ? (error.fields[0]?.message ?? error.message) : error.message;
+
+/** A previsão sugerida pela loja: hoje, no horário de Brasília, mais os dias dela. */
+function suggestedDate(days: number | null): string {
+  if (days === null) return '';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(),
+  );
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 /** Uma tela só para o pedido novo e para a edição. */
 export function OrderForm({ order }: { order?: OrderDto }) {
@@ -52,10 +63,13 @@ export function OrderForm({ order }: { order?: OrderDto }) {
     amountMinor: BigInt(order?.discountMinor ?? 0),
   }));
   const [discountTouched, setDiscountTouched] = useState(false);
-  const [expectedDate, setExpectedDate] = useState(order?.expectedDate ?? '');
+  const [expectedDate, setExpectedDate] = useState(() =>
+    order ? (order.expectedDate ?? '') : suggestedDate(organization.defaultLeadDays),
+  );
   const [notes, setNotes] = useState(order?.notes ?? '');
   const [advance, setAdvance] = useState(0n);
-  const [method, setMethod] = useState<PaymentMethodDto>('pix');
+  const methods = acceptedMethods(organization.paymentMethods);
+  const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
   const [problem, setProblem] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   // O item recém-adicionado sem preço recebe o cursor: é o próximo dado a informar.
@@ -315,7 +329,7 @@ export function OrderForm({ order }: { order?: OrderDto }) {
                   showLabel
                   label="Forma"
                   value={method}
-                  options={paymentMethodOptions}
+                  options={methods}
                   onChange={setMethod}
                 />
               </div>

@@ -1,26 +1,21 @@
 import {
   type InvitationInput,
-  type OrganizationInput,
-  type RoleDto,
+  type MemberUpdateInput,
+  type OrganizationUpdate,
   invitationListSchema,
   memberListSchema,
   organizationSchema,
 } from '@ordely/contracts';
 import { api } from '@/lib/api';
 
-export const roleLabels: Record<RoleDto, string> = { owner: 'Proprietário', member: 'Membro' };
-
 export const settingsApi = {
   organization: () => api.get('/organizations/current', organizationSchema),
-  updateOrganization: (input: OrganizationInput) => api.patch('/organizations/current', input),
+  updateOrganization: (changes: OrganizationUpdate) => api.patch('/organizations/current', changes),
+  saveLogo: (image: Blob) => api.putFile('/organizations/current/logo', image),
+  removeLogo: () => api.delete('/organizations/current/logo'),
   members: () => api.get('/members', memberListSchema),
-  changeRole: (id: string, role: RoleDto) => api.patch(`/members/${id}`, { role }),
-  removeMember: (id: string) => api.delete(`/members/${id}`),
+  updateMember: (id: string, change: MemberUpdateInput) => api.patch(`/members/${id}`, change),
   invitations: () => api.get('/invitations', invitationListSchema),
   invite: (input: InvitationInput) => api.post('/invitations', input),
   revokeInvitation: (id: string) => api.delete(`/invitations/${id}`),
 };
-
-export const roleOptions = (Object.entries(roleLabels) as [RoleDto, string][]).map(
-  ([value, label]) => ({ value, label }),
-);

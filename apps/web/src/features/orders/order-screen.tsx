@@ -45,7 +45,11 @@ export function OrderScreen({ id }: { id: string }) {
 function OrderView({ order }: { order: OrderDto }) {
   const queryClient = useQueryClient();
   const notify = useToast();
-  const { organization } = useSession();
+  const { organization, can } = useSession();
+  const selling = can('sales.write');
+  const delivering = can('delivery.write');
+  // Liberar unidades e usar sobra mexem no estoque do pedido.
+  const handlingStock = delivering || can('purchasing');
   const [panel, setPanel] = useState<Panel>(null);
   const ask = useConfirm();
   const close = () => setPanel(null);
@@ -86,7 +90,9 @@ function OrderView({ order }: { order: OrderDto }) {
   const balance = balanceOf(order);
   const anyDelivered = order.items.some((item) => item.deliveredQuantity > 0);
   const deliverable =
-    order.lifecycle === 'confirmed' && order.items.some((item) => waitingDelivery(item) > 0);
+    delivering &&
+    order.lifecycle === 'confirmed' &&
+    order.items.some((item) => waitingDelivery(item) > 0);
   const leftovers = order.items.reduce((sum, item) => sum + item.leftoverAvailable, 0);
 
   return (
@@ -116,7 +122,7 @@ function OrderView({ order }: { order: OrderDto }) {
           {/* Uma única ação primária: confirmar o rascunho, entregar ou receber. */}
           {/* No celular, duas colunas: a primeira ação ocupa a linha inteira. */}
           <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap [&>:first-child]:col-span-2">
-            {draft ? (
+            {draft && selling ? (
               <Button
                 variant="primary"
                 disabled={confirm.isPending}
@@ -130,7 +136,7 @@ function OrderView({ order }: { order: OrderDto }) {
                 Confirmar entrega
               </Button>
             ) : null}
-            {balance > 0n ? (
+            {balance > 0n && selling ? (
               <Button
                 variant={deliverable ? 'secondary' : 'primary'}
                 onClick={() => setPanel('payment')}
@@ -139,7 +145,7 @@ function OrderView({ order }: { order: OrderDto }) {
               </Button>
             ) : null}
             <Button onClick={() => setPanel('share')}>Enviar resumo</Button>
-            {cancelled ? null : (
+            {cancelled || !selling ? null : (
               <>
                 <Link href={`/pedidos/${order.id}/editar`} className={buttonClass()}>
                   Editar
@@ -155,7 +161,7 @@ function OrderView({ order }: { order: OrderDto }) {
         </div>
       </Summary>
 
-      {leftovers > 0 ? (
+      {leftovers > 0 && handlingStock ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
           <p>
             {leftovers === 1
@@ -187,7 +193,7 @@ function OrderView({ order }: { order: OrderDto }) {
                         {item.deliveredQuantity === 1 ? 'entregue' : 'entregues'}
                       </span>
                     ) : null}
-                    {waitingDelivery(item) > 0 ? (
+                    {waitingDelivery(item) > 0 && handlingStock ? (
                       <Button
                         size="sm"
                         className="mt-2"
@@ -215,6 +221,7 @@ function OrderView({ order }: { order: OrderDto }) {
           <Deliveries
             deliveries={order.deliveries}
             pending={revert.isPending}
+            editable={delivering}
             onRevert={async (deliveryId) => {
               const sure = await ask({
                 title: 'Desfazer esta entrega?',
@@ -251,6 +258,7 @@ function OrderView({ order }: { order: OrderDto }) {
                     key={payment.id}
                     payment={payment}
                     advance={isAdvance(payment, order.deliveries)}
+                    editable={selling}
                     amount={amount}
                     onRefund={() => setPanel({ refund: payment })}
                     onDelete={async () => {
@@ -268,7 +276,7 @@ function OrderView({ order }: { order: OrderDto }) {
               <p className="py-1 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
             )}
           </Block>
-          <OrderResultSection order={order} />
+          {can('cost.read') ? <OrderResultSection order={order} /> : null}
         </div>
 
         <History order={order} />
@@ -279,7 +287,7 @@ function OrderView({ order }: { order: OrderDto }) {
       {panel === 'share' ? (
         <ShareSheet
           title="Enviar resumo"
-          text={orderSummaryText(order, organization.name)}
+          text={orderSummaryText(order, organization)}
           phone={order.customer.whatsapp ?? order.customer.phone}
           onClose={close}
         />
@@ -300,12 +308,14 @@ function OrderView({ order }: { order: OrderDto }) {
 function PaymentRow({
   payment,
   advance,
+  editable,
   amount,
   onRefund,
   onDelete,
 }: {
   payment: PaymentDto;
   advance: boolean;
+  editable: boolean;
   amount: (minor: string) => string;
   onRefund: () => void;
   onDelete: () => void;
@@ -330,7 +340,7 @@ function PaymentRow({
           {amount(payment.amountMinor)}
         </span>
       </div>
-      {deletable || payment.refundableMinor !== '0' ? (
+      {editable && (deletable || payment.refundableMinor !== '0') ? (
         <div className="mt-1 flex justify-end gap-1">
           {payment.refundableMinor !== '0' ? (
             <Button size="sm" onClick={onRefund}>

@@ -6,20 +6,13 @@ import { FormError } from '@/features/auth/auth-shell';
 
 const currencyNames = new Intl.DisplayNames('pt-BR', { type: 'currency' });
 
-export function OrganizationFields({
-  form,
-  disabled = false,
-}: {
-  form: UseFormReturn<OrganizationInput>;
-  disabled?: boolean;
-}) {
+export function OrganizationFields({ form }: { form: UseFormReturn<OrganizationInput> }) {
   const { errors } = form.formState;
   return (
     <>
       <Field label="Nome do negócio" hint={<FormError message={errors.name?.message} />}>
         <Input
           autoComplete="organization"
-          disabled={disabled}
           aria-invalid={Boolean(errors.name)}
           {...form.register('name')}
         />
@@ -32,7 +25,6 @@ export function OrganizationFields({
             <Select
               showLabel
               label="Moeda em que você vende"
-              disabled={disabled}
               value={field.value ?? 'BRL'}
               options={currencySchema.options.map((code) => ({
                 value: code,

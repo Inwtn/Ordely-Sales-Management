@@ -8,7 +8,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { InvitationDto, InvitationInput, InvitationPreviewDto } from '@ordely/contracts';
+import type {
+  InvitationDto,
+  InvitationInput,
+  InvitationPreviewDto,
+  RoleDto,
+} from '@ordely/contracts';
+import { canAssignRole } from '@ordely/domain';
 import { actionEmail } from '../../infrastructure/email-template.js';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { Mailer } from '../../infrastructure/mailer.js';
@@ -32,7 +38,7 @@ const invalidInvitation = () =>
 const toDto = (invitation: {
   id: string;
   email: string;
-  role: 'owner' | 'member';
+  role: RoleDto;
   expiresAt: Date;
 }): InvitationDto => ({
   id: invitation.id,
@@ -62,6 +68,7 @@ export class InvitationsService {
 
   async invite({ email, role }: InvitationInput): Promise<InvitationDto> {
     const { organizationId, userId } = this.tenant.require();
+    this.assertMayAssign(role);
     const sentLastHour = await this.tenantPrisma.invitation.count({
       where: { createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
     });
@@ -71,15 +78,24 @@ export class InvitationsService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-    const alreadyMember = await this.tenantPrisma.membership.findFirst({
+    const existing = await this.tenantPrisma.membership.findFirst({
       where: { user: { email } },
     });
-    if (alreadyMember) {
+    // Convidar de novo quem foi desativado reativa, com o perfil do convite.
+    if (existing?.deactivatedAt) this.assertMayAssign(existing.role);
+    if (existing && !existing.deactivatedAt) {
       throw new ConflictException({
         code: 'ALREADY_MEMBER',
         message: 'Essa pessoa já faz parte da organização.',
       });
     }
+
+    // Um convite novo substitui o pendente: sobre o de um proprietário, só outro decide.
+    const replaced = await this.tenantPrisma.invitation.findMany({
+      where: { email, acceptedAt: null, revokedAt: null },
+      select: { role: true },
+    });
+    for (const pending of replaced) this.assertMayAssign(pending.role);
 
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000);
@@ -128,6 +144,8 @@ export class InvitationsService {
 
   async revoke(id: string): Promise<void> {
     const { organizationId, userId } = this.tenant.require();
+    const invitation = await this.tenantPrisma.invitation.findUnique({ where: { id } });
+    if (invitation) this.assertMayAssign(invitation.role);
     await this.tenantPrisma.$transaction(async (tx) => {
       const { count } = await tx.invitation.updateMany({
         where: { id, acceptedAt: null, revokedAt: null },
@@ -170,11 +188,18 @@ export class InvitationsService {
         data: { acceptedAt: new Date() },
       });
       if (count === 0) throw invalidInvitation();
-      await tx.membership.upsert({
-        where: { organizationId_userId: { organizationId, userId: user.id } },
-        create: { organizationId, userId: user.id, role: invitation.role },
-        update: {},
-      });
+      const key = { organizationId_userId: { organizationId, userId: user.id } };
+      const membership = await tx.membership.findUnique({ where: key });
+      if (!membership) {
+        await tx.membership.create({
+          data: { organizationId, userId: user.id, role: invitation.role },
+        });
+      } else if (membership.deactivatedAt) {
+        await tx.membership.update({
+          where: key,
+          data: { role: invitation.role, deactivatedAt: null },
+        });
+      }
       await tx.session.update({
         where: { id: session.sessionId },
         data: { activeOrganizationId: organizationId },
@@ -186,6 +211,14 @@ export class InvitationsService {
         entityType: 'invitation',
         entityId: invitation.id,
       });
+    });
+  }
+
+  private assertMayAssign(role: RoleDto): void {
+    if (canAssignRole(this.tenant.require().role, role)) return;
+    throw new ForbiddenException({
+      code: 'OWNER_ONLY',
+      message: 'Só um proprietário pode fazer isso.',
     });
   }
 

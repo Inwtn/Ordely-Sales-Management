@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   type TestApp,
   addMember,
+  type Client,
   createClient,
   createOrganization,
   createTestApp,
@@ -80,69 +81,124 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     expect((await again.get('/api/v1/me')).body.activeOrganizationId).toBe(organizationId);
   });
 
-  it('keeps members out of members and settings routes', async () => {
-    const { client } = await owner();
-    const member = await addMember(context, client, 'beto@teste.dev');
-    await member.get('/api/v1/organizations/current').expect(200);
-    for (const response of [
-      await member.get('/api/v1/members'),
-      await member.get('/api/v1/invitations'),
-      await member.post('/api/v1/invitations').send({ email: 'x@teste.dev', role: 'owner' }),
-      await member
-        .patch('/api/v1/organizations/current')
-        .send({ name: 'Minha', baseCurrency: 'BRL' }),
-    ]) {
-      expect(response.status).toBe(403);
-      expect(response.body.code).toBe('OWNER_ONLY');
-    }
-  });
-
   it('lists members and applies role changes', async () => {
     const { client } = await owner();
     const member = await addMember(context, client, 'beto@teste.dev');
     const list = memberListSchema.parse((await client.get('/api/v1/members')).body);
     expect(list.map((m) => [m.email, m.role])).toEqual([
       ['ana@teste.dev', 'owner'],
-      ['beto@teste.dev', 'member'],
+      ['beto@teste.dev', 'seller'],
     ]);
     const id = await membershipIdOf(client, 'beto@teste.dev');
     await client.patch(`/api/v1/members/${id}`).send({ role: 'owner' }).expect(204);
     await member.get('/api/v1/members').expect(200);
   });
 
-  it('removes access immediately when a member is removed', async () => {
+  const setActive = (client: Client, id: string, active: boolean) =>
+    client.patch(`/api/v1/members/${id}`).send({ active });
+
+  it('removes access immediately when a member is deactivated, and gives it back', async () => {
+    const { client, organizationId } = await owner();
+    const member = await addMember(context, client, 'beto@teste.dev', 'buyer');
+    const id = await membershipIdOf(client, 'beto@teste.dev');
+    await setActive(client, id, false).expect(204);
+    await member.get('/api/v1/organizations/current').expect(409);
+    expect((await member.get('/api/v1/me')).body.organizations).toEqual([]);
+    await member.post('/api/v1/session/organization').send({ organizationId }).expect(404);
+    // Um acesso novo também não entra na organização.
+    const again = createClient(context);
+    await again
+      .post('/api/v1/auth/sign-in/email')
+      .send({ email: 'beto@teste.dev', password: 'uma-senha-de-teste-longa' })
+      .expect(200);
+    expect((await again.get('/api/v1/me')).body.activeOrganizationId).toBeNull();
+    const list = memberListSchema.parse((await client.get('/api/v1/members')).body);
+    expect(list.find((m) => m.id === id)).toMatchObject({ active: false, role: 'buyer' });
+
+    await setActive(client, id, true).expect(204);
+    await again.post('/api/v1/session/organization').send({ organizationId }).expect(204);
+    await again.get('/api/v1/organizations/current').expect(200);
+  });
+
+  it('reactivates a deactivated person who accepts a new invitation', async () => {
     const { client } = await owner();
     const member = await addMember(context, client, 'beto@teste.dev');
     const id = await membershipIdOf(client, 'beto@teste.dev');
-    await client.delete(`/api/v1/members/${id}`).expect(204);
-    await member.get('/api/v1/organizations/current').expect(409);
+    await setActive(client, id, false).expect(204);
+    const { token } = await invite(context, client, 'beto@teste.dev', 'manager');
+    await member.post('/api/v1/invitations/accept').send({ token }).expect(204);
+    const list = memberListSchema.parse((await client.get('/api/v1/members')).body);
+    expect(list.find((m) => m.id === id)).toMatchObject({ active: true, role: 'manager' });
+  });
+
+  it('lets several people share a profile, including owner', async () => {
+    const { client } = await owner();
+    await addMember(context, client, 'beto@teste.dev', 'owner');
+    await addMember(context, client, 'carla@teste.dev', 'seller');
+    await addMember(context, client, 'davi@teste.dev', 'seller');
+    const list = memberListSchema.parse((await client.get('/api/v1/members')).body);
+    expect(list.map((m) => m.role)).toEqual(['owner', 'owner', 'seller', 'seller']);
   });
 
   it('never leaves an organization without an owner', async () => {
     const { client } = await owner();
+    // Um proprietário desativado não conta.
+    await addMember(context, client, 'beto@teste.dev', 'owner');
+    await setActive(client, await membershipIdOf(client, 'beto@teste.dev'), false).expect(204);
     const id = await membershipIdOf(client, 'ana@teste.dev');
     for (const response of [
-      await client.delete(`/api/v1/members/${id}`),
-      await client.patch(`/api/v1/members/${id}`).send({ role: 'member' }),
+      await setActive(client, id, false),
+      await client.patch(`/api/v1/members/${id}`).send({ role: 'seller' }),
     ]) {
       expect(response.status).toBe(409);
       expect(response.body.code).toBe('LAST_OWNER');
     }
   });
 
-  it('keeps one owner when two owners remove each other at once', async () => {
+  it('keeps one owner when two owners deactivate each other at once', async () => {
     const { client: ana } = await owner();
     const beto = await addMember(context, ana, 'beto@teste.dev', 'owner');
     const anaId = await membershipIdOf(ana, 'ana@teste.dev');
     const betoId = await membershipIdOf(ana, 'beto@teste.dev');
     const responses = await Promise.all([
-      ana.delete(`/api/v1/members/${betoId}`),
-      beto.delete(`/api/v1/members/${anaId}`),
+      setActive(ana, betoId, false),
+      setActive(beto, anaId, false),
     ]);
     // Uma vence; a outra é recusada (último proprietário ou acesso já removido), sem erro 500.
     const statuses = responses.map((response) => response.status).sort();
     expect(statuses).toEqual([204, 409]);
-    expect(await context.prisma.membership.count({ where: { role: 'owner' } })).toBe(1);
+    expect(
+      await context.prisma.membership.count({ where: { role: 'owner', deactivatedAt: null } }),
+    ).toBe(1);
+  });
+
+  it('does not let a manager create, change or remove owners', async () => {
+    const { client } = await owner();
+    const manager = await addMember(context, client, 'bia@teste.dev', 'manager');
+    await addMember(context, client, 'davi@teste.dev', 'seller');
+    const ownerId = await membershipIdOf(client, 'ana@teste.dev');
+    const sellerId = await membershipIdOf(client, 'davi@teste.dev');
+    const ownInvite = await invite(context, client, 'socio@teste.dev', 'owner');
+    for (const response of [
+      await manager.patch(`/api/v1/members/${sellerId}`).send({ role: 'owner' }),
+      await manager.patch(`/api/v1/members/${ownerId}`).send({ role: 'seller' }),
+      await setActive(manager, ownerId, false),
+      await manager.post('/api/v1/invitations').send({ email: 'x@teste.dev', role: 'owner' }),
+      await manager.delete(`/api/v1/invitations/${ownInvite.id}`),
+      // Nem substituindo o convite pendente por outro.
+      await manager.post('/api/v1/invitations').send({ email: 'socio@teste.dev', role: 'seller' }),
+    ]) {
+      expect(response.status).toBe(403);
+      expect(response.body.code).toBe('OWNER_ONLY');
+    }
+    // Nem convidando de novo um proprietário desativado.
+    await addMember(context, client, 'ex@teste.dev', 'owner');
+    await setActive(client, await membershipIdOf(client, 'ex@teste.dev'), false).expect(204);
+    await manager
+      .post('/api/v1/invitations')
+      .send({ email: 'ex@teste.dev', role: 'seller' })
+      .expect(403);
+    await manager.patch(`/api/v1/members/${sellerId}`).send({ role: 'buyer' }).expect(204);
   });
 
   it('lets only the invited e-mail accept', async () => {
@@ -158,7 +214,7 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     const { client } = await owner();
     const response = await client
       .post('/api/v1/invitations')
-      .send({ email: 'Beto@Teste.dev', role: 'member' })
+      .send({ email: 'Beto@Teste.dev', role: 'seller' })
       .expect(201);
     expect(response.body.email).toBe('beto@teste.dev');
   });
@@ -173,7 +229,7 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     expect(invitationPreviewSchema.parse(response.body)).toEqual({
       organizationName: 'Loja da Ana',
       email: 'beto@teste.dev',
-      role: 'member',
+      role: 'seller',
     });
   });
 
@@ -220,7 +276,7 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     const { client } = await owner();
     const response = await client
       .post('/api/v1/invitations')
-      .send({ email: 'ana@teste.dev', role: 'member' })
+      .send({ email: 'ana@teste.dev', role: 'seller' })
       .expect(409);
     expect(response.body.code).toBe('ALREADY_MEMBER');
   });
@@ -232,7 +288,7 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     }
     await client
       .post('/api/v1/invitations')
-      .send({ email: 'mais-uma@teste.dev', role: 'member' })
+      .send({ email: 'mais-uma@teste.dev', role: 'seller' })
       .expect(429);
   });
 
@@ -240,13 +296,13 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     const { client } = await owner();
     await addMember(context, client, 'beto@teste.dev');
     const id = await membershipIdOf(client, 'beto@teste.dev');
-    await client.delete(`/api/v1/members/${id}`).expect(204);
+    await client.patch(`/api/v1/members/${id}`).send({ active: false }).expect(204);
     const events = await context.prisma.auditEvent.findMany({ orderBy: { occurredAt: 'asc' } });
     expect(events.map((event) => event.action)).toEqual([
       'organization.created',
       'invitation.created',
       'invitation.accepted',
-      'member.removed',
+      'member.deactivated',
     ]);
     const where = { id: events[0]!.id };
     await expect(

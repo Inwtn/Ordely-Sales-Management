@@ -1,94 +1,157 @@
 'use client';
 
-import type { MemberDto, RoleDto } from '@ordely/contracts';
+import type { MemberDto, MemberUpdateInput } from '@ordely/contracts';
+import { canAssignRole } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { roleLabels, roleOptions } from '@/features/session/roles';
+import { useSession } from '@/features/session/session-gate';
 import { ME_KEY } from '@/features/session/use-me';
-import { roleOptions, settingsApi } from './api';
+import { settingsApi } from './api';
 import { ConfirmSheet } from './confirm-sheet';
 import { QueryState, Section } from './section';
 
 export function MembersSection({ currentUserId }: { currentUserId: string }) {
   const queryClient = useQueryClient();
   const notify = useToast();
+  const { organization } = useSession();
   const members = useQuery({ queryKey: ['members'], queryFn: settingsApi.members });
-  const [removing, setRemoving] = useState<MemberDto | null>(null);
+  const [leaving, setLeaving] = useState<MemberDto | null>(null);
+  // Quem não é proprietário não oferece o perfil que não pode dar.
+  const options = roleOptions.filter((option) => canAssignRole(organization.role, option.value));
 
-  // O próprio papel pode ter mudado: a sessão é relida junto com a lista.
+  // O próprio perfil pode ter mudado: a sessão é relida junto com a lista.
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['members'] }),
       queryClient.invalidateQueries({ queryKey: ME_KEY }),
     ]);
-  const changeRole = useMutation({
-    mutationFn: ({ id, role }: { id: string; role: RoleDto }) => settingsApi.changeRole(id, role),
-    onSuccess: async () => {
+  const update = useMutation({
+    mutationFn: ({ id, change }: { id: string; change: MemberUpdateInput; done: string }) =>
+      settingsApi.updateMember(id, change),
+    onSuccess: async (_result, { done }) => {
+      setLeaving(null);
       await refresh();
-      notify('Papel atualizado.');
+      notify(done);
     },
-    onError: (error) => notify(error.message),
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => settingsApi.removeMember(id),
-    onSuccess: async () => {
-      setRemoving(null);
-      await refresh();
-      notify('Acesso removido.');
+    onError: (error) => {
+      if (!leaving) notify(error.message);
     },
   });
+  const active = members.data?.filter((member) => member.active);
+  const inactive = members.data?.filter((member) => !member.active) ?? [];
 
   return (
-    <Section title="Pessoas" count={members.data?.length}>
-      {members.data ? (
-        <ul className="divide-y divide-border">
-          {members.data.map((member) => (
-            <li key={member.id} className="flex flex-wrap items-center gap-2 py-2.5">
-              <span className="min-w-0 flex-1 basis-48">
-                <span className="block truncate font-semibold">
-                  {member.name}
-                  {member.userId === currentUserId ? ' (você)' : ''}
-                </span>
-                <span className="block truncate text-xs text-text-muted">{member.email}</span>
-              </span>
-              <Select
-                label={`Papel de ${member.name}`}
-                className="w-44!"
-                value={member.role}
-                disabled={changeRole.isPending}
-                options={roleOptions}
-                onChange={(role) => changeRole.mutate({ id: member.id, role })}
-              />
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  remove.reset();
-                  setRemoving(member);
-                }}
-              >
-                Remover
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <QueryState error={members.error} onRetry={() => members.refetch()} />
-      )}
-      {removing ? (
+    <>
+      <Section title="Pessoas" count={active?.length}>
+        {active ? (
+          <ul className="divide-y divide-border">
+            {active.map((member) => {
+              const touchable = canAssignRole(organization.role, member.role);
+              return (
+                <li key={member.id} className="flex flex-wrap items-center gap-2 py-2.5">
+                  <Person member={member} you={member.userId === currentUserId} />
+                  {touchable ? (
+                    <>
+                      <Select
+                        label={`Perfil de ${member.name}`}
+                        className="w-44!"
+                        value={member.role}
+                        disabled={update.isPending}
+                        options={options}
+                        onChange={(role) =>
+                          update.mutate({
+                            id: member.id,
+                            change: { role },
+                            done: 'Perfil atualizado.',
+                          })
+                        }
+                      />
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => {
+                          update.reset();
+                          setLeaving(member);
+                        }}
+                      >
+                        Desativar
+                      </Button>
+                    </>
+                  ) : (
+                    <span className="text-[13px] text-text-muted">{roleLabels[member.role]}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <QueryState error={members.error} onRetry={() => members.refetch()} />
+        )}
+      </Section>
+      {inactive.length > 0 ? (
+        <Section title="Desativadas" count={inactive.length}>
+          <ul className="divide-y divide-border">
+            {inactive.map((member) => (
+              <li key={member.id} className="flex flex-wrap items-center gap-2 py-2.5">
+                <Person member={member} you={false} />
+                {canAssignRole(organization.role, member.role) ? (
+                  <Button
+                    size="sm"
+                    disabled={update.isPending}
+                    onClick={() =>
+                      update.mutate({
+                        id: member.id,
+                        change: { active: true },
+                        done: 'Acesso devolvido.',
+                      })
+                    }
+                  >
+                    Reativar
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {leaving ? (
         <ConfirmSheet
-          title={`Remover ${removing.name}?`}
-          confirmLabel="Remover acesso"
-          pending={remove.isPending}
-          error={remove.error?.message}
-          onClose={() => setRemoving(null)}
-          onConfirm={() => remove.mutate(removing.id)}
+          title={`Desativar ${leaving.name}?`}
+          confirmLabel="Desativar acesso"
+          pending={update.isPending}
+          error={update.error?.message}
+          onClose={() => setLeaving(null)}
+          onConfirm={() =>
+            update.mutate({
+              id: leaving.id,
+              change: { active: false },
+              done: 'Acesso desativado.',
+            })
+          }
         >
-          A pessoa deixa de acessar esta organização imediatamente.
+          A pessoa deixa de acessar esta organização imediatamente. O que ela registrou continua, e
+          dá para reativar depois.
         </ConfirmSheet>
       ) : null}
-    </Section>
+    </>
+  );
+}
+
+function Person({ member, you }: { member: MemberDto; you: boolean }) {
+  return (
+    <span className="min-w-0 flex-1 basis-48">
+      <span className="block truncate font-semibold">
+        {member.name}
+        {you ? ' (você)' : ''}
+      </span>
+      <span className="block truncate text-xs text-text-muted">
+        {member.email}
+        {member.active ? '' : ` · era ${roleLabels[member.role]}`}
+      </span>
+    </span>
   );
 }
