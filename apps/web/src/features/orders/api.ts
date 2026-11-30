@@ -5,6 +5,7 @@ import {
   type OrderUpdate,
   type PaymentInput,
   type RefundInput,
+  type OrderNoteInput,
   orderHistorySchema,
   orderOverviewSchema,
   orderPageSchema,
@@ -39,6 +40,8 @@ export const ordersApi = {
     ),
   get: (id: string) => api.get(`/orders/${id}`, orderSchema),
   history: (id: string) => api.get(`/orders/${id}/history`, orderHistorySchema),
+  addNote: async (id: string, input: OrderNoteInput) =>
+    orderHistorySchema.parse(await api.post(`/orders/${id}/notes`, input)),
   create: (input: OrderInput, key: string) => asOrder(api.post('/orders', input, once(key))),
   update: (id: string, input: OrderUpdate, version: string) =>
     asOrder(api.patch(`/orders/${id}`, input, { 'If-Match': version })),

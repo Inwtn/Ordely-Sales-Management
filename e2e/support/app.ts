@@ -119,6 +119,21 @@ export async function confirmAction(page: Page, action: string) {
   await page.getByRole('alertdialog').getByRole('button', { name: action }).click();
 }
 
+/** Escolhe uma ação da tela que está dentro do botão "Ações". */
+export async function chooseAction(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Ações', exact: true }).click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
+/** Abre o menu "Ações", confere o que não pode estar nele e fecha. */
+export async function expectNoAction(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Ações', exact: true }).click();
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
 /** No celular, a conta fica no menu "Mais"; no desktop, no botão "Conta". */
 export async function signOut(page: Page): Promise<void> {
   const more = page.getByRole('button', { name: 'Mais', exact: true });

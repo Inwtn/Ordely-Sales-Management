@@ -66,6 +66,10 @@ export const orderResultSchema = z.object({
       productName: z.string(),
       estimatedCostMinor: amount.nullable(),
       realizedCostMinor: amount.nullable(),
+      /** As compras que atenderam o item. */
+      sources: z.array(
+        z.object({ quantity: z.number().int(), unitCost: moneySchema, exchangeRate: z.string() }),
+      ),
     }),
   ),
 });

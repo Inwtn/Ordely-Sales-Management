@@ -13,7 +13,6 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
-import { CustomerOrders } from '@/features/orders/customer-orders';
 import { useSession } from '@/features/session/session-gate';
 import { formatPhone } from '@/lib/format';
 import { customersApi } from './api';
@@ -58,12 +57,6 @@ export function CustomerForm({
       customer ? customersApi.update(customer.id, input) : customersApi.create(input),
     onSuccess: () => done(customer ? 'Cliente atualizado.' : 'Cliente cadastrado.'),
   });
-  const archive = useMutation({
-    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
-      customersApi.update(id, { archived }),
-    onSuccess: (saved) => done(saved.archived ? 'Cliente arquivado.' : 'Cliente restaurado.'),
-  });
-
   // Aviso, não bloqueio: familiares podem compartilhar um número (PRODUCT §6.2).
   const [phone, setPhone] = useState('');
   const normalized = normalizePhone(phone) ?? '';
@@ -105,20 +98,9 @@ export function CustomerForm({
       onClose={leave}
       footer={
         !editable ? null : (
-          <>
-            {customer ? (
-              <Button
-                variant="ghost"
-                disabled={archive.isPending}
-                onClick={() => archive.mutate({ id: customer.id, archived: !customer.archived })}
-              >
-                {customer.archived ? 'Restaurar' : 'Arquivar'}
-              </Button>
-            ) : null}
-            <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
-              {save.isPending ? 'Salvando…' : 'Salvar cliente'}
-            </Button>
-          </>
+          <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
+            {save.isPending ? 'Salvando…' : 'Salvar cliente'}
+          </Button>
         )
       }
     >
@@ -128,7 +110,6 @@ export function CustomerForm({
         className="flex flex-col gap-3"
         onSubmit={form.handleSubmit((values) => save.mutate(values))}
       >
-        {customer ? <CustomerOrders customer={customer} /> : null}
         {/* Quem só consulta vê os mesmos campos, sem poder mudá-los. */}
         <fieldset disabled={!editable} className="contents">
           <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
@@ -155,7 +136,7 @@ export function CustomerForm({
             <Textarea {...form.register('notes')} />
           </Field>
         </fieldset>
-        <FormError message={save.error?.message ?? archive.error?.message} />
+        <FormError message={save.error?.message} />
       </form>
     </Sheet>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Boxes,
   ClipboardList,
   Home,
   type LucideIcon,
@@ -10,6 +11,7 @@ import {
   Plus,
   ShoppingBasket,
   Users,
+  Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -28,6 +30,8 @@ export const appItems: NavItem[] = [
   { href: '/', label: messages.nav.dashboard, icon: Home },
   { href: '/pedidos', label: messages.nav.orders, icon: ClipboardList },
   { href: '/compras', label: messages.nav.purchasing, icon: ShoppingBasket },
+  { href: '/estoque', label: messages.nav.stock, icon: Boxes },
+  { href: '/financeiro', label: messages.nav.finance, icon: Wallet },
   { href: '/clientes', label: messages.nav.customers, icon: Users },
   { href: '/produtos', label: messages.nav.products, icon: Package },
 ];

@@ -4,6 +4,7 @@ import type { CycleDto, CycleRowDto } from '@ordely/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
+import { Actions } from '@/components/ui/actions';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SearchField } from '@/components/ui/field';
@@ -16,17 +17,23 @@ import { Units } from '@/components/ui/units';
 import { FormError } from '@/features/auth/auth-shell';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
 import { amountIn, asCurrency } from '@/features/orders/labels';
+import { ShareSheet } from '@/features/orders/share-sheet';
+import { cycleResultKey, resultsApi } from '@/features/results/api';
 import { CycleResultSection } from '@/features/results/cycle-result';
+import { ExpenseSheet } from '@/features/results/expense-sheet';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
+import { downloadCsv } from '@/lib/csv';
 import { PROPOSAL_KEY, cycleKey, purchasingApi } from './api';
 import { cycleCsv } from './csv';
+import { CycleOrders, CyclePurchases } from './cycle-tables';
 import {
   LIST_FILTERS,
   type ListFilter,
   STATE_LABELS,
   byCategory,
   matchesSearch,
+  missingText,
   waitingFor,
 } from './list-logic';
 import { OrderPicker, toggled } from './order-picker';
@@ -35,7 +42,22 @@ import { ProductSheet } from './product-sheet';
 import { ProductPurchaseSheet } from './purchase-sheet';
 import { useRefreshPurchasing } from './refresh';
 
-type Panel = { productId: string } | 'orders' | 'other' | null;
+type Panel =
+  | { productId: string; purchaseId?: string }
+  | 'orders'
+  | 'other'
+  | 'share'
+  | 'expense'
+  | 'orderList'
+  | 'purchaseList'
+  | null;
+
+type View = 'products' | 'orders' | 'purchases';
+const VIEWS: Record<View, string> = {
+  products: 'Produtos',
+  orders: 'Pedidos',
+  purchases: 'Compras feitas',
+};
 
 export function CycleScreen({ id }: { id: string }) {
   const cycle = useQuery({ queryKey: cycleKey(id), queryFn: () => purchasingApi.cycle(id) });
@@ -45,15 +67,6 @@ export function CycleScreen({ id }: { id: string }) {
   ) : (
     <ListSkeleton />
   );
-}
-
-function download(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function CycleView({ cycle }: { cycle: CycleDto }) {
@@ -66,7 +79,16 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
   const { params, set, search, setSearch, term } = useFilters();
   const searchRef = useSearchShortcut();
   const [panel, setPanel] = useState<Panel>(null);
+  const [view, setView] = useState<View>('products');
   const open = cycle.status === 'open';
+  const result = useQuery({
+    queryKey: cycleResultKey(cycle.id),
+    queryFn: () => resultsApi.cycle(cycle.id),
+  });
+  const ordersTotal = cycle.orders.reduce((sum, order) => sum + BigInt(order.totalMinor), 0n);
+  const fix = open
+    ? (productId: string, purchaseId: string) => setPanel({ productId, purchaseId })
+    : undefined;
 
   const slug = params.get('filtro') ?? '';
   const fallback: ListFilter = open ? 'missing' : 'all';
@@ -92,29 +114,33 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
 
   const covered = cycle.rows.reduce((sum, row) => sum + Math.max(0, row.needed - row.missing), 0);
 
-  // No celular, as ações vêm depois da lista: o primeiro produto precisa aparecer cedo.
+  const askToClose = async () => {
+    const sure = await ask({
+      title: 'Fechar a lista?',
+      text: 'O que faltar volta a ficar livre para a próxima, e esta não muda mais.',
+      confirm: 'Fechar lista',
+    });
+    if (sure) close.mutate();
+  };
+  // No cabeçalho, para o primeiro produto continuar aparecendo cedo no celular.
   const actions = (
-    <>
-      {open ? <Button onClick={() => setPanel('other')}>Comprar outro produto</Button> : null}
-      <Button onClick={() => download(cycle.name, cycleCsv(cycle, base))}>Exportar CSV</Button>
-      <Button onClick={() => window.print()}>Imprimir</Button>
-      {open ? (
-        <Button
-          variant="ghost"
-          disabled={close.isPending}
-          onClick={async () => {
-            const sure = await ask({
-              title: 'Fechar a lista?',
-              text: 'O que faltar volta a ficar livre para a próxima, e esta não muda mais.',
-              confirm: 'Fechar lista',
-            });
-            if (sure) close.mutate();
-          }}
-        >
-          Fechar lista
-        </Button>
-      ) : null}
-    </>
+    <Actions
+      actions={[
+        // No desktop, os pedidos e as compras são abas.
+        { label: 'Pedidos na lista', phoneOnly: true, onSelect: () => setPanel('orderList') },
+        { label: 'Compras feitas', phoneOnly: true, onSelect: () => setPanel('purchaseList') },
+        open && { label: 'Comprar outro produto', onSelect: () => setPanel('other') },
+        { label: 'Exportar CSV', onSelect: () => downloadCsv(cycle.name, cycleCsv(cycle, base)) },
+        { label: 'Imprimir', onSelect: () => window.print() },
+        { label: 'Compartilhar', onSelect: () => setPanel('share') },
+        open && { label: 'Despesa', disabled: !result.data, onSelect: () => setPanel('expense') },
+        open && {
+          label: 'Fechar lista',
+          disabled: close.isPending,
+          onSelect: () => void askToClose(),
+        },
+      ]}
+    />
   );
 
   return (
@@ -123,6 +149,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
         <Summary
           title={cycle.name}
           back={{ href: '/compras', label: 'Compras' }}
+          aside={actions}
           description={open ? 'Lista aberta' : 'Lista fechada'}
           figure={cycle.missingUnits}
           caption={cycle.missingUnits === 1 ? 'unidade falta' : 'unidades faltam'}
@@ -130,6 +157,12 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
             { label: 'Gasto', value: amount(cycle.spentMinor) },
             { label: 'Falta gastar', value: `≈ ${amount(cycle.remainingEstimateMinor)}` },
             { label: 'Sem estimativa', value: `${cycle.productsWithoutEstimate} prod.` },
+            { label: 'Pedidos na lista', value: amount(String(ordersTotal)), wide: true },
+            {
+              label: 'Despesas',
+              value: result.data ? amount(result.data.expensesMinor) : '–',
+              wide: true,
+            },
           ]}
         >
           {cycle.neededUnits > 0 ? (
@@ -142,83 +175,106 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           ) : null}
         </Summary>
 
-        <div className="mb-1 flex flex-col gap-2 md:mb-4">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        {/* No desktop, abas; no celular, as outras visões abrem em folhas, pelo menu. */}
+        <div
+          role="group"
+          aria-label="Ver"
+          className="mb-3 hidden gap-5 border-b border-border md:flex"
+        >
+          {(Object.keys(VIEWS) as View[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+              className={`h-10 border-b-2 text-[13px] -outline-offset-2 ${
+                view === value
+                  ? 'border-accent font-semibold text-text'
+                  : 'border-transparent text-text-muted hover:text-text'
+              }`}
+            >
+              {VIEWS[value]}
+            </button>
+          ))}
+        </div>
+        {view === 'orders' ? <CycleOrders orders={cycle.orders} amount={amount} /> : null}
+        {view === 'purchases' ? <CyclePurchases cycle={cycle} amount={amount} onFix={fix} /> : null}
+
+        <div className={view === 'products' ? '' : 'hidden'}>
+          <div className="mb-1 flex flex-col gap-2 md:mb-4">
             <SearchField
               ref={searchRef}
               label="Produto, SKU ou cliente"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-            <div className="hidden flex-wrap gap-2 md:flex">{actions}</div>
+            <FilterTabs
+              label="Situação"
+              value={filter}
+              onChange={(value) =>
+                set('filtro', value === fallback ? '' : LIST_FILTERS[value].slug || 'falta')
+              }
+              options={(Object.keys(LIST_FILTERS) as ListFilter[]).map((value) => ({
+                value,
+                label: LIST_FILTERS[value].label,
+                count: searched.filter(LIST_FILTERS[value].match).length,
+              }))}
+            />
+            {open && cycle.ordersOutside > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
+                <p>
+                  {cycle.ordersOutside === 1
+                    ? '1 pedido esperando fora desta lista.'
+                    : `${cycle.ordersOutside} pedidos esperando fora desta lista.`}
+                </p>
+                <Button onClick={() => setPanel('orders')}>Adicionar pedidos</Button>
+              </div>
+            ) : null}
           </div>
-          <FilterTabs
-            label="Situação"
-            value={filter}
-            onChange={(value) =>
-              set('filtro', value === fallback ? '' : LIST_FILTERS[value].slug || 'falta')
-            }
-            options={(Object.keys(LIST_FILTERS) as ListFilter[]).map((value) => ({
-              value,
-              label: LIST_FILTERS[value].label,
-              count: searched.filter(LIST_FILTERS[value].match).length,
-            }))}
-          />
-          {open && cycle.ordersOutside > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
-              <p>
-                {cycle.ordersOutside === 1
-                  ? '1 pedido esperando fora desta lista.'
-                  : `${cycle.ordersOutside} pedidos esperando fora desta lista.`}
-              </p>
-              <Button onClick={() => setPanel('orders')}>Adicionar pedidos</Button>
-            </div>
-          ) : null}
-        </div>
 
-        {visible.length === 0 ? (
-          <EmptyState>
-            {cycle.rows.length === 0 ? (
-              'Esta lista não tem produtos.'
-            ) : filter === 'missing' && !term ? (
-              'Não falta comprar nada nesta lista.'
-            ) : (
-              <>
-                <p>Nenhum produto com esses filtros.</p>
-                <Button
-                  className="mt-3"
-                  onClick={() => {
-                    setSearch('');
-                    set('filtro', 'todos');
-                  }}
-                >
-                  Ver todos
-                </Button>
-              </>
-            )}
-          </EmptyState>
-        ) : (
-          byCategory(visible).map(([category, rows]) => (
-            <Fragment key={category}>
-              <h2 className="px-1 py-1 text-[13px] font-semibold text-text-muted md:py-2">
-                {category} <span className="font-mono font-normal">{rows.length}</span>
-              </h2>
-              <ul className="mb-3 divide-y divide-border border-y border-border-strong">
-                {rows.map((row) => (
-                  <li key={row.productId}>
-                    <ProductLine
-                      row={row}
-                      amount={amount}
-                      onOpen={() => setPanel({ productId: row.productId })}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </Fragment>
-          ))
-        )}
+          {visible.length === 0 ? (
+            <EmptyState>
+              {cycle.rows.length === 0 ? (
+                'Esta lista não tem produtos.'
+              ) : filter === 'missing' && !term ? (
+                'Não falta comprar nada nesta lista.'
+              ) : (
+                <>
+                  <p>Nenhum produto com esses filtros.</p>
+                  <Button
+                    className="mt-3"
+                    onClick={() => {
+                      setSearch('');
+                      set('filtro', 'todos');
+                    }}
+                  >
+                    Ver todos
+                  </Button>
+                </>
+              )}
+            </EmptyState>
+          ) : (
+            byCategory(visible).map(([category, rows]) => (
+              <Fragment key={category}>
+                <h2 className="px-1 py-1 text-[13px] font-semibold text-text-muted md:py-2">
+                  {category} <span className="font-mono font-normal">{rows.length}</span>
+                </h2>
+                <ul className="mb-3 divide-y divide-border border-y border-border-strong">
+                  {rows.map((row) => (
+                    <li key={row.productId}>
+                      <ProductLine
+                        row={row}
+                        amount={amount}
+                        onOpen={() => setPanel({ productId: row.productId })}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Fragment>
+            ))
+          )}
+        </div>
         <CycleResultSection cycleId={cycle.id} base={base} open={open} />
-        <div className="mt-4 flex flex-col gap-2 md:hidden">{actions}</div>
       </div>
 
       <PrintList cycle={cycle} />
@@ -229,8 +285,35 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           cycle={cycle}
           row={selected}
           base={base}
+          fixing={typeof panel === 'object' ? panel?.purchaseId : undefined}
           onClose={() => setPanel(null)}
         />
+      ) : null}
+      {panel === 'share' ? (
+        <ShareSheet
+          title="Compartilhar a lista"
+          text={missingText(cycle)}
+          phone={null}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+      {panel === 'expense' && result.data ? (
+        <ExpenseSheet
+          cycleId={cycle.id}
+          base={base}
+          rates={result.data.suggestedRates}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+      {panel === 'orderList' ? (
+        <Sheet open title="Pedidos na lista" onClose={() => setPanel(null)}>
+          <CycleOrders orders={cycle.orders} amount={amount} />
+        </Sheet>
+      ) : null}
+      {panel === 'purchaseList' ? (
+        <Sheet open title="Compras feitas" onClose={() => setPanel(null)}>
+          <CyclePurchases cycle={cycle} amount={amount} onFix={fix} />
+        </Sheet>
       ) : null}
       {panel === 'orders' ? <AddOrders cycleId={cycle.id} onClose={() => setPanel(null)} /> : null}
       {panel === 'other' ? (

@@ -1,0 +1,196 @@
+import type { AttentionOrderDto, DashboardDto } from '@ordely/contracts';
+import { ChevronDown } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { Panel } from '@/components/page-header';
+import { buttonClass } from '@/components/ui/button';
+import { useSession } from '@/features/session/session-gate';
+import { formatShortDate } from '@/lib/format';
+import { messages } from '@/messages/pt-BR';
+
+type Group = DashboardDto['attention']['late'];
+
+/**
+ * Primeiro o que pede ação (PRODUCT §8): uma linha por assunto, que se abre nos itens, cada um
+ * com o caminho direto.
+ */
+export function Attention({
+  data,
+  amount,
+}: {
+  data: DashboardDto;
+  amount: (minor: string) => string;
+}) {
+  const purchasing = useSession().can('purchasing');
+  const { late, ready, unpaid, unavailable } = data.attention;
+  const nothing = late.total + ready.total + unpaid.total + unavailable.length === 0;
+  const due = (order: AttentionOrderDto) => {
+    const when = order.expectedDate
+      ? `previsto para ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
+      : 'sem previsão';
+    return order.balanceMinor === '0'
+      ? `${when} · pago`
+      : `${when} · deve ${amount(order.balanceMinor)}`;
+  };
+
+  return (
+    <Panel title={messages.dashboard.attention}>
+      {nothing ? <p className="py-3 text-text-muted">{messages.dashboard.attentionEmpty}</p> : null}
+      <div className="divide-y divide-border">
+        <Orders
+          one="Pedido atrasado"
+          many="Pedidos atrasados"
+          group={late}
+          action="Abrir"
+          detail={due}
+          urgent
+        />
+        <Orders
+          one="Pronto para entrega"
+          many="Prontos para entrega"
+          group={ready}
+          action="Entregar"
+          detail={due}
+          more="/pedidos?filtro=prontos"
+        />
+        <Orders
+          one="Entregue com saldo"
+          many="Entregues com saldo"
+          group={unpaid}
+          action="Receber"
+          detail={(order) => `deve ${amount(order.balanceMinor)}`}
+          more="/pedidos?filtro=saldo"
+        />
+        {unavailable.length > 0 ? (
+          <Subject
+            count={unavailable.length}
+            title={unavailable.length === 1 ? 'Produto indisponível' : 'Produtos indisponíveis'}
+            summary={unavailable.map((item) => item.productName).join(', ')}
+          >
+            {unavailable.map((item) => (
+              <Item
+                key={`${item.cycleId}-${item.productId}`}
+                href={purchasing ? `/compras/${item.cycleId}?filtro=indisponivel` : '/pedidos'}
+                title={item.productName}
+                detail={`${item.cycleName}${item.waiting > 0 ? ` · pedidos esperam ${item.waiting}` : ''}`}
+                action={purchasing ? 'Ver lista' : 'Ver pedidos'}
+              />
+            ))}
+          </Subject>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}
+
+function Orders({
+  one,
+  many,
+  group,
+  action,
+  detail,
+  more,
+  urgent = false,
+}: {
+  one: string;
+  many: string;
+  group: Group;
+  action: string;
+  detail: (order: AttentionOrderDto) => string;
+  more?: string;
+  urgent?: boolean;
+}) {
+  const [first] = group.orders;
+  if (!first) return null;
+  const hidden = group.total - group.orders.length;
+  return (
+    <Subject
+      count={group.total}
+      title={group.total === 1 ? one : many}
+      summary={`${first.customerName} #${first.number}${
+        group.total > 1 ? ` e mais ${group.total - 1}` : ''
+      }`}
+      urgent={urgent}
+    >
+      {group.orders.map((order) => (
+        <Item
+          key={order.orderId}
+          href={`/pedidos/${order.orderId}`}
+          title={`${order.customerName} #${order.number}`}
+          detail={detail(order)}
+          action={action}
+        />
+      ))}
+      {hidden > 0 ? (
+        <li className="py-2 text-xs text-text-muted">
+          {more ? (
+            <Link href={more} className="text-accent-text">
+              Mais {hidden} na lista de pedidos
+            </Link>
+          ) : (
+            `Mais ${hidden}.`
+          )}
+        </li>
+      ) : null}
+    </Subject>
+  );
+}
+
+function Subject({
+  count,
+  title,
+  summary,
+  urgent = false,
+  children,
+}: {
+  count: number;
+  title: string;
+  summary: string;
+  urgent?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 hover:bg-surface-subtle [&::-webkit-details-marker]:hidden">
+        <span
+          className={`w-8 shrink-0 font-mono text-[20px] font-bold ${urgent ? 'text-accent-text' : ''}`}
+        >
+          {count}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{title}</span>
+          <span className="block truncate text-xs text-text-muted">{summary}</span>
+        </span>
+        <ChevronDown size={16} aria-hidden className="shrink-0 group-open:rotate-180" />
+      </summary>
+      <ul className="divide-y divide-border border-t border-border pl-11">{children}</ul>
+    </details>
+  );
+}
+
+function Item({
+  href,
+  title,
+  detail,
+  action,
+}: {
+  href: string;
+  title: string;
+  detail: string;
+  action: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex min-h-14 items-center justify-between gap-3 py-2 hover:bg-surface-subtle"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">{title}</span>
+          <span className="block truncate text-xs text-text-muted">{detail}</span>
+        </span>
+        <span className={buttonClass('secondary', 'sm', 'pointer-events-none')}>{action}</span>
+      </Link>
+    </li>
+  );
+}

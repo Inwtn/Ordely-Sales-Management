@@ -1,0 +1,360 @@
+'use client';
+
+import type { CustomerActivityDto, CustomerDto, OrderSummaryDto } from '@ordely/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { PageHeader, Panel } from '@/components/page-header';
+import { Actions } from '@/components/ui/actions';
+import { buttonClass } from '@/components/ui/button';
+import { Facts, KeyFigures } from '@/components/ui/key-figures';
+import { Pagination, useClientPages } from '@/components/ui/pagination';
+import { ListSkeleton } from '@/components/ui/record-list';
+import { FulfillmentIndicator } from '@/components/ui/status-indicator';
+import { useToast } from '@/components/ui/toast';
+import { ordersApi } from '@/features/orders/api';
+import { amountIn, balanceOf, paymentMethodLabels } from '@/features/orders/labels';
+import { balanceText, whatsappUrl } from '@/features/orders/share';
+import { ShareSheet } from '@/features/orders/share-sheet';
+import { useSession } from '@/features/session/session-gate';
+import { QueryState } from '@/features/settings/section';
+import { formatPhone, formatShortDate } from '@/lib/format';
+import { customersApi } from './api';
+import { CustomerForm } from './customer-form';
+
+const ORDERS_PAGE = 10;
+const day = (date: string) => formatShortDate(new Date(`${date}T12:00:00Z`));
+
+/** A ficha do cliente: o que deve, o que comprou, o que pagou e como falar com a pessoa. */
+export function CustomerScreen({ id }: { id: string }) {
+  const customer = useQuery({
+    queryKey: ['customers', 'one', id],
+    queryFn: () => customersApi.get(id),
+  });
+  if (customer.data) return <CustomerView customer={customer.data} />;
+  return customer.error ? (
+    <QueryState error={customer.error} onRetry={() => customer.refetch()} />
+  ) : (
+    <ListSkeleton />
+  );
+}
+
+function CustomerView({ customer }: { customer: CustomerDto }) {
+  const { organization, can } = useSession();
+  const selling = can('sales.write');
+  const amount = amountIn(organization.baseCurrency);
+  const queryClient = useQueryClient();
+  const notify = useToast();
+  const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  // Começam por "orders" para serem relidos quando um pedido ou pagamento muda.
+  const overview = useQuery({
+    queryKey: ['orders', 'overview', customer.id],
+    queryFn: () => ordersApi.overview(customer.id),
+  });
+  const activity = useQuery({
+    queryKey: ['orders', 'customer-activity', customer.id],
+    queryFn: () => customersApi.activity(customer.id),
+    staleTime: 0,
+  });
+  const orders = useQuery({
+    queryKey: ['orders', 'of-customer', customer.id],
+    queryFn: () => ordersApi.list({ customerId: customer.id, filter: 'all', limit: 100 }),
+  });
+  const open = useQuery({
+    queryKey: ['orders', 'open', customer.id],
+    queryFn: () => ordersApi.list({ customerId: customer.id, filter: 'with_balance', limit: 100 }),
+  });
+  const archive = useMutation({
+    mutationFn: () => customersApi.update(customer.id, { archived: !customer.archived }),
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      notify(saved.archived ? 'Cliente arquivado.' : 'Cliente restaurado.');
+    },
+    onError: (error) => notify(error.message),
+  });
+
+  const phone = customer.whatsapp ?? customer.phone;
+  const balance = overview.data?.receivableMinor ?? null;
+  const purchased = overview.data?.purchasedMinor ?? null;
+  const owes = balance !== null && balance !== '0';
+  const history = activity.data;
+  const ticket =
+    purchased && history && history.orders > 0
+      ? amount(BigInt(purchased) / BigInt(history.orders))
+      : '–';
+
+  return (
+    <>
+      <PageHeader
+        title={customer.name}
+        back={{ href: '/clientes', label: 'Clientes' }}
+        description={customer.archived ? 'Arquivado' : phone ? formatPhone(phone) : undefined}
+      />
+      <div className="mb-3 md:flex md:justify-end">
+        <Actions
+          actions={[
+            selling && {
+              label: 'Novo pedido',
+              icon: <Plus size={16} aria-hidden />,
+              primary: true,
+              href: `/pedidos/novo?cliente=${customer.id}`,
+            },
+            selling &&
+              !!history?.oldestOwingOrderId && {
+                label: 'Receber',
+                href: `/pedidos/${history.oldestOwingOrderId}`,
+              },
+            owes && {
+              label: 'Enviar saldo',
+              disabled: !open.data,
+              onSelect: () => setSharing(true),
+            },
+            !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
+            { label: selling ? 'Editar' : 'Ver cadastro', onSelect: () => setEditing(true) },
+            selling && {
+              label: customer.archived ? 'Restaurar' : 'Arquivar',
+              disabled: archive.isPending,
+              onSelect: () => archive.mutate(),
+            },
+          ]}
+        />
+      </div>
+
+      <KeyFigures
+        figures={[
+          {
+            label: 'Saldo devedor',
+            value: balance === null ? '–' : amount(balance),
+            note: history?.owingSince ? `o mais antigo desde ${day(history.owingSince)}` : null,
+          },
+          { label: 'Total comprado', value: purchased === null ? '–' : amount(purchased) },
+          {
+            label: 'Pedidos',
+            value: history?.orders ?? '–',
+            note: history?.lastOrderOn ? `o último em ${day(history.lastOrderOn)}` : null,
+          },
+          { label: 'Ticket médio', value: ticket },
+        ]}
+      />
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {orders.data ? (
+            <Orders orders={orders.data.items} amount={amount} selling={selling} />
+          ) : (
+            <QueryState error={orders.error} onRetry={() => orders.refetch()} />
+          )}
+          {history ? (
+            <Payments payments={history.payments} amount={amount} />
+          ) : (
+            <QueryState error={activity.error} onRetry={() => activity.refetch()} />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel title="Contato">
+            <Facts
+              facts={[
+                ['WhatsApp', customer.whatsapp ? formatPhone(customer.whatsapp) : '–'],
+                ['Telefone', customer.phone ? formatPhone(customer.phone) : '–'],
+                ['E-mail', customer.email ?? '–'],
+                ['Endereço', customer.address ?? '–'],
+                ['Observações', customer.notes ?? '–'],
+              ]}
+            />
+          </Panel>
+          {history && history.products.length > 0 ? (
+            <MostBought products={history.products} amount={amount} />
+          ) : null}
+        </div>
+      </div>
+
+      {editing ? <CustomerForm customer={customer} onClose={() => setEditing(false)} /> : null}
+      {sharing && open.data && balance ? (
+        <ShareSheet
+          title="Enviar saldo"
+          text={balanceText(customer.name, open.data.items, organization, balance)}
+          phone={phone}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const head = 'px-2 py-2 text-right font-medium';
+
+function Orders({
+  orders,
+  amount,
+  selling,
+}: {
+  orders: OrderSummaryDto[];
+  amount: (minor: string | bigint) => string;
+  selling: boolean;
+}) {
+  const { visible, pagination } = useClientPages(orders, ORDERS_PAGE);
+  return (
+    <Panel title="Pedidos">
+      {orders.length === 0 ? (
+        <p className="py-3 text-text-muted">Nenhum pedido ainda.</p>
+      ) : (
+        <>
+          <table className="w-full text-right text-[13px]">
+            <caption className="sr-only">Pedidos do cliente</caption>
+            <thead>
+              <tr className="border-b border-border text-xs text-text-muted">
+                <th scope="col" className="py-2 text-left font-medium">
+                  Pedido
+                </th>
+                <th scope="col" className={`hidden text-left! md:table-cell ${head}`}>
+                  Situação
+                </th>
+                <th scope="col" className={`hidden sm:table-cell ${head}`}>
+                  Total
+                </th>
+                <th scope="col" className={head}>
+                  Saldo
+                </th>
+                <th scope="col" className="py-2">
+                  <span className="sr-only">Ação</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visible.map((order) => {
+                const balance = balanceOf(order);
+                const ready = order.fulfillmentStatus === 'ready_for_delivery';
+                const action =
+                  selling && ready ? 'Entregar' : selling && balance > 0n ? 'Receber' : null;
+                return (
+                  <tr key={order.id} className="h-12">
+                    <th scope="row" className="w-full text-left font-normal">
+                      <Link href={`/pedidos/${order.id}`} className="font-mono text-accent-text">
+                        #{order.number} · {formatShortDate(new Date(order.createdAt))}
+                      </Link>
+                    </th>
+                    <td className="hidden whitespace-nowrap px-2 text-left md:table-cell">
+                      <FulfillmentIndicator status={order.fulfillmentStatus} />
+                    </td>
+                    <td className="hidden whitespace-nowrap px-2 font-mono sm:table-cell">
+                      {amount(order.totalMinor)}
+                    </td>
+                    <td className="whitespace-nowrap px-2 font-mono">
+                      {balance > 0n ? (
+                        <span className="text-warning">{amount(balance)}</span>
+                      ) : (
+                        <span className="text-text-muted">
+                          {order.lifecycle === 'confirmed' ? 'pago' : '–'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-1 pl-2">
+                      {action ? (
+                        <Link
+                          href={`/pedidos/${order.id}`}
+                          className={buttonClass('secondary', 'sm')}
+                        >
+                          {action}
+                        </Link>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <Pagination label="pedidos do cliente" {...pagination} />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function Payments({
+  payments,
+  amount,
+}: {
+  payments: CustomerActivityDto['payments'];
+  amount: (minor: string) => string;
+}) {
+  const { visible, pagination } = useClientPages(payments, ORDERS_PAGE);
+  return (
+    <Panel title="Pagamentos">
+      {payments.length === 0 ? (
+        <p className="py-3 text-text-muted">Nenhum pagamento registrado.</p>
+      ) : (
+        <>
+          <ul className="divide-y divide-border">
+            {visible.map((payment) => {
+              const refund = payment.amountMinor.startsWith('-');
+              return (
+                <li key={payment.id}>
+                  <Link
+                    href={`/pedidos/${payment.orderId}`}
+                    className="flex min-h-12 items-center justify-between gap-3 py-2 text-[13px] hover:bg-surface-subtle"
+                  >
+                    <span>
+                      {formatShortDate(new Date(payment.paidAt))}
+                      <span className="block text-xs text-text-muted">
+                        {refund ? 'Estorno' : 'Pagamento'} · Pedido #{payment.orderNumber} ·{' '}
+                        {paymentMethodLabels[payment.method]}
+                      </span>
+                    </span>
+                    <span className={`font-mono ${refund ? 'text-danger' : ''}`}>
+                      {amount(payment.amountMinor)}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination label="pagamentos do cliente" {...pagination} />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function MostBought({
+  products,
+  amount,
+}: {
+  products: CustomerActivityDto['products'];
+  amount: (minor: string) => string;
+}) {
+  return (
+    <Panel title="O que mais compra">
+      <table className="w-full text-right text-[13px]">
+        <caption className="sr-only">Produtos mais comprados</caption>
+        <thead>
+          <tr className="border-b border-border text-xs text-text-muted">
+            <th scope="col" className="py-2 text-left font-medium">
+              Produto
+            </th>
+            <th scope="col" className={head}>
+              Unid.
+            </th>
+            <th scope="col" className="py-2 pl-2 font-medium">
+              Valor
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {products.map((product) => (
+            <tr key={product.productId}>
+              <th scope="row" className="w-full max-w-0 truncate py-2.5 text-left font-normal">
+                <Link href={`/produtos/${product.productId}`} className="hover:text-accent-text">
+                  {product.name}
+                </Link>
+              </th>
+              <td className="px-2 font-mono">{product.units}</td>
+              <td className="whitespace-nowrap pl-2 font-mono">{amount(product.salesMinor)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  );
+}

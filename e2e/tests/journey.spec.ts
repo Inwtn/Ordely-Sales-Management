@@ -7,6 +7,7 @@ import {
   signUp,
   test,
   uniqueEmail,
+  chooseAction,
 } from '../support/app.js';
 
 /**
@@ -47,7 +48,8 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
       await page.getByLabel('Adiantamento em BRL').fill(advance);
     }
     await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-    await expect(page.getByRole('heading', { name: customer })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Pedido #\d+$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: customer, exact: true })).toBeVisible();
     return page.url();
   }
 
@@ -83,13 +85,16 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
   await page.keyboard.press('Escape');
   await page.goto('/');
   const attention = page.getByRole('region', { name: 'O que precisa da sua atenção' });
+  // Cada assunto é uma linha que se abre nos itens.
+  await attention.getByText('Produto indisponível').click();
+  await attention.getByText('Pronto para entrega', { exact: true }).click();
   await expect(attention.getByRole('link', { name: /Fone.*Ver lista/ })).toBeVisible();
   await expect(attention.getByRole('link', { name: /João #1.*Entregar/ })).toBeVisible();
   await expectAccessible(page, 'painel com pendências');
 
   // UC7: fechar o ciclo libera a pendência para o próximo.
   await attention.getByRole('link', { name: /Fone.*Ver lista/ }).click();
-  await page.getByRole('button', { name: 'Fechar lista' }).filter({ visible: true }).click();
+  await chooseAction(page, 'Fechar lista');
   await confirmAction(page, 'Fechar lista');
   await expect(page.getByText('Lista fechada.')).toBeVisible();
   await page.goto('/');
@@ -101,6 +106,7 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
   await sheet.getByRole('button', { name: 'Entregar 2 un.' }).click();
   await expect(page.getByText('Entregue', { exact: true })).toBeVisible();
   await page.goto('/');
+  await attention.getByText('Entregue com saldo').click();
   await attention.getByRole('link', { name: /João #1.*Receber/ }).click();
 
   // UC9: receber o restante.
@@ -110,17 +116,18 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
 
   // UC10: cancelar com adiantamento; a unidade comprada vira sobra.
   await page.goto(pedro);
-  await page.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await chooseAction(page, 'Cancelar pedido');
   await sheet.getByRole('radio', { name: /^Estornar R\$/ }).check();
   await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
   await expect(page.getByText('Estornado', { exact: true })).toBeVisible();
-  await page.goto('/compras/sobras');
+  await page.goto('/estoque');
+  await page.getByRole('button', { name: 'Detalhes de Fone' }).click();
   await expect(page.getByText('1 disponível')).toBeVisible();
 
   await page.goto('/');
-  const month = page.getByRole('region', { name: 'Período' });
-  await expect(month).toContainText(/Vendas\s*R\$\s300,00/);
-  await expect(month).toContainText(/Lucro realizado\s*R\$\s120,00/);
+  const result = page.getByRole('region', { name: 'Resultado dos últimos seis meses' });
+  await expect(result.getByRole('row', { name: /^Vendas/ })).toContainText(/R\$\s300,00/);
+  await expect(result.getByRole('row', { name: /^Lucro realizado/ })).toContainText(/R\$\s120,00/);
   await expectAccessible(page, 'painel com resultado');
   expect(blocked).toEqual([]);
 });

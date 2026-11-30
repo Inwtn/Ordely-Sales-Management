@@ -3,6 +3,7 @@
 import type { CustomerDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -27,8 +28,8 @@ export function CustomersScreen() {
   const editable = useSession().can('sales.write');
   const searchRef = useSearchShortcut();
   const status: CustomerStatus = params.get('situacao') === 'arquivados' ? 'archived' : 'active';
-  // `null` é um cadastro novo; `undefined`, folha fechada.
-  const [editing, setEditing] = useState<CustomerDto | null>();
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
 
   const list = usePagedList(['customers', 'list', status, term], (offset) =>
     customersApi.list({ status, search: term, offset }),
@@ -46,7 +47,7 @@ export function CustomersScreen() {
   });
 
   const newCustomer = editable ? (
-    <Button variant="primary" onClick={() => setEditing(null)}>
+    <Button variant="primary" onClick={() => setCreating(true)}>
       <Plus size={16} aria-hidden /> Novo cliente
     </Button>
   ) : null;
@@ -80,6 +81,7 @@ export function CustomersScreen() {
         />
       </div>
       <PagedList
+        label="clientes"
         list={list}
         empty={
           term ? (
@@ -100,7 +102,7 @@ export function CustomersScreen() {
           <RecordList
             label={messages.nav.customers}
             rows={items}
-            onOpen={setEditing}
+            onOpen={(customer) => router.push(`/clientes/${customer.id}`)}
             columns={[
               { header: 'Nome', cell: (customer) => customer.name },
               { header: 'Contato', cell: contactOf },
@@ -113,13 +115,7 @@ export function CustomersScreen() {
           />
         )}
       </PagedList>
-      {editing === undefined ? null : (
-        <CustomerForm
-          key={editing?.id ?? 'new'}
-          customer={editing}
-          onClose={() => setEditing(undefined)}
-        />
-      )}
+      {creating ? <CustomerForm customer={null} onClose={() => setCreating(false)} /> : null}
     </>
   );
 }

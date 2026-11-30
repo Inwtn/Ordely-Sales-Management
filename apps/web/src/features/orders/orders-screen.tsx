@@ -10,6 +10,7 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Figures } from '@/components/ui/figures';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
+import { Pagination, pageRange, usePage } from '@/components/ui/pagination';
 import { ListSkeleton, RecordList } from '@/components/ui/record-list';
 import { FinancialIndicator, FulfillmentIndicator } from '@/components/ui/status-indicator';
 import { customersApi } from '@/features/customers/api';
@@ -30,6 +31,8 @@ const FILTERS: [OrderFilter, string, string][] = [
   ['draft', 'rascunhos', 'Rascunhos'],
   ['cancelled', 'cancelados', 'Cancelados'],
 ];
+
+const ORDERS_PAGE = 30;
 
 export function OrdersScreen() {
   const router = useRouter();
@@ -58,17 +61,30 @@ export function OrdersScreen() {
         search: term,
         ...(customerId ? { customerId } : {}),
         ...(pageParam ? { cursor: pageParam } : {}),
+        limit: ORDERS_PAGE,
       }),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
   });
-  const orders = list.data?.pages.flatMap((page) => page.items);
+  // O servidor pagina por cursor: as páginas já lidas ficam guardadas para voltar.
+  const [wanted, setPage] = usePage(`${filter}|${term}|${customerId ?? ''}`);
+  const loaded = list.data?.pages.length ?? 1;
+  const page = Math.min(wanted, loaded);
+  const orders = list.data?.pages[page - 1]?.items;
+
+  async function turn(next: number) {
+    if (next > loaded) await list.fetchNextPage();
+    setPage(next);
+    window.scrollTo({ top: 0 });
+  }
 
   const balance = (order: OrderSummaryDto) =>
     balanceOf(order) > 0n ? amount(balanceOf(order)) : '';
   const counts = overview.data?.counts;
   const filtered = Boolean(term || customerId || filter !== 'all');
+  // As contagens não consideram a busca: com ela, não se sabe o total.
+  const total = term ? undefined : counts?.[filter];
 
   return (
     <>
@@ -200,13 +216,14 @@ export function OrdersScreen() {
               ),
             })}
           />
-          {list.hasNextPage ? (
-            <div className="flex justify-end py-2">
-              <Button disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-                {list.isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}
-              </Button>
-            </div>
-          ) : null}
+          <Pagination
+            label="pedidos"
+            range={pageRange(page, ORDERS_PAGE, orders.length, total)}
+            total={total}
+            hasNext={page < loaded || Boolean(list.hasNextPage)}
+            busy={list.isFetchingNextPage}
+            onChange={turn}
+          />
         </>
       )}
     </>

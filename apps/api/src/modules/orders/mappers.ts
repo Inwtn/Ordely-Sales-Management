@@ -7,7 +7,13 @@ const ascending = 'asc' as const;
 
 export const detailInclude = {
   customer: { select: customerSelect },
-  items: { orderBy: { position: ascending }, include: { product: { select: { sku: true } } } },
+  items: {
+    orderBy: { position: ascending },
+    include: {
+      product: { select: { sku: true } },
+      cycle: { select: { id: true, name: true } },
+    },
+  },
   payments: { orderBy: [{ paidAt: ascending }, { createdAt: ascending }] },
   deliveries: { include: { items: true }, orderBy: { deliveredAt: ascending } },
 };
@@ -47,6 +53,7 @@ interface OrderDetailRow extends OrderRow {
     productId: string;
     productName: string;
     product: { sku: string };
+    cycle: { id: string; name: string } | null;
     quantity: number;
     allocatedQuantity: number;
     deliveredQuantity: number;
@@ -119,6 +126,7 @@ export function toDetail(row: OrderDetailRow, context: OrderContext, now = new D
       unitPriceMinor: String(item.unitPriceMinor),
       subtotalMinor: String(itemSubtotal(item)),
       leftoverAvailable: Math.min(wanted(item), context.leftovers.get(item.productId) ?? 0),
+      cycle: item.cycle,
     })),
     deliveries: row.deliveries.map((delivery) => ({
       id: delivery.id,

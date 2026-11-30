@@ -34,6 +34,7 @@ const bodies: Record<string, object> = {
   'PATCH /api/v1/products/:productId': { name: 'Invadido' },
   'PATCH /api/v1/categories/:categoryId': { name: 'Invadida' },
   'PATCH /api/v1/orders/:orderId': { notes: 'Invadido' },
+  'POST /api/v1/orders/:orderId/notes': { text: 'Invadido' },
   'POST /api/v1/orders/:orderId/payments': { amountMinor: '100', method: 'pix' },
   'POST /api/v1/orders/:orderId/payments/:paymentId/refund': { amountMinor: '100' },
   'POST /api/v1/orders/:orderId/items/:itemId/release': { quantity: 1 },

@@ -7,6 +7,7 @@ import {
   signUp,
   test,
   uniqueEmail,
+  chooseAction,
 } from '../support/app.js';
 
 test.beforeEach(async ({ page }) => {
@@ -53,7 +54,8 @@ test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }
   await expectAccessible(page, 'pedido novo preenchido');
   await tap(page.getByRole('button', { name: 'Confirmar pedido' }));
 
-  await expect(page.getByRole('heading', { name: 'Carla Souza' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pedido #1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Carla Souza', exact: true })).toBeVisible();
   await expect(page.getByText('Pedido #1 salvo.')).toBeVisible();
   await expect(page.getByText('Aguardando compra')).toBeVisible();
   await expectAccessible(page, 'detalhe do pedido');
@@ -93,7 +95,9 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await expect(page.getByText('Parcialmente pago')).toBeVisible();
   await expect(page.getByText(money('150,00')).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Enviar resumo' }).click();
+  await page.getByRole('button', { name: 'Ações', exact: true }).click();
+  await expectAccessible(page, 'menu de ações');
+  await page.getByRole('menuitem', { name: 'Enviar resumo' }).click();
   await expect(sheet.getByLabel('Texto da mensagem')).toHaveValue(/Olá, João\. Pedido #1/);
   await expect(sheet.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute(
     'href',
@@ -102,7 +106,7 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await expectAccessible(page, 'enviar resumo');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('link', { name: 'Editar' }).click();
+  await chooseAction(page, 'Editar');
   await expect(page.getByRole('heading', { name: 'Editar pedido #1' })).toBeVisible();
   await expectAccessible(page, 'editar pedido');
   // O botão de voltar é um só, e pergunta antes de perder o que mudou.
@@ -121,9 +125,10 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   // Quanto o cliente deve aparece no cadastro dele, com o texto pronto.
   await page.goto('/clientes');
   await page.getByRole('button', { name: /João Silva/ }).click();
-  await expect(sheet.getByText(money('190,00'))).toBeVisible();
-  await expectAccessible(page, 'cliente com saldo');
-  await sheet.getByRole('button', { name: 'Enviar saldo' }).click();
+  await expect(page.getByRole('heading', { name: 'João Silva' })).toBeVisible();
+  await expect(page.getByText(money('190,00')).first()).toBeVisible();
+  await expectAccessible(page, 'ficha do cliente');
+  await chooseAction(page, 'Enviar saldo');
   await expect(page.getByLabel('Texto da mensagem')).toHaveValue(/Saldo total: R\$\s190,00/);
 
   await page.goto(`/pedidos/${order.id}`);
@@ -132,7 +137,7 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Registrar estorno' }).click();
   await expect(page.getByText('Estorno registrado.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await chooseAction(page, 'Cancelar pedido');
   await sheet.getByRole('button', { name: 'Cancelar pedido' }).click();
   await expect(sheet.getByText('Escolha o que fazer com o valor pago.')).toBeVisible();
   await expectAccessible(page, 'cancelar pedido');

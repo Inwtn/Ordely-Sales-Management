@@ -44,7 +44,7 @@ Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. 
 
 - **O painel abre com a faixa de etapas** (Pedidos do mês → Comprar → Entregar → Receber), cada uma levando à tela onde se resolve. É a peça que identifica o produto. Em telas menores vira uma grade de duas colunas.
 - **Menu lateral escuro e estreito**, com ícone e nome; no celular, barra inferior escura.
-- **Filetes no lugar de caixas.** Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
+- **Filetes no lugar de caixas** nas listas, nos formulários e nas telas de um registro. Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
 - **Números grandes sobre a página**, entre dois filetes: o saldo de um pedido, o que falta comprar numa lista. Sem cartão em volta.
 - **Cantos quase retos.** Nada em formato de pílula.
 - **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora delas, laranja é a ação primária.
@@ -167,9 +167,11 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | Componente | Notas |
 |---|---|
 | **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto. |
+| **Actions** | As ações de uma tela. **Até duas ficam à vista; com mais, só a principal, e o resto entra no botão "Ações"** (decidido pelo dono do projeto em 30/11/2026). Sem principal, tudo entra no menu. O que é destrutivo vai ao fim, em vermelho; o que o perfil ou o momento não permitem não aparece. |
 | **BackButton** | O único botão de voltar: círculo com seta, à esquerda do título, lido como "Voltar para …". Leva à tela de cima, não ao histórico do navegador. |
 | **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o número principal entre dois filetes, nas telas de um registro. |
 | **Panel** | Seção com filete no alto e título, sem caixa. |
+| **Pagination** | A única navegação entre páginas: o trecho mostrado ("1–30 de 41") à esquerda; "Anterior", "Página X de Y" e "Próxima" à direita. No celular, os botões ficam só com a seta. Some quando tudo cabe numa página. |
 | **FilterTabs** | Abas com contagem; a ativa tem um traço laranja embaixo. |
 | **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno laranja; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
@@ -201,7 +203,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 - Números alinhados à direita, tabulares. Texto à esquerda.
 - A linha inteira é clicável e abre o detalhe. Ações secundárias no menu "⋯" do fim da linha.
 - **No mobile, tabelas viram listas** de duas linhas (título e valor principal em cima, metadados e status embaixo). Nada de rolagem horizontal em telas principais.
-- Paginação por "carregar mais". Contagem total visível.
+- Listas longas em páginas, sempre com o componente `Pagination` (decidido em 30/11/2026, no lugar de "carregar mais"). Total visível; sem ele, como na busca de pedidos, só o número da página.
 
 ### Busca e filtros
 - Busca sempre visível no topo das listas, com foco por `/` no desktop.
@@ -240,8 +242,8 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop:** menu lateral escuro de 96 px com Painel, Pedidos, Compras, Clientes e Produtos ("Novo pedido" fica no topo da tela de Pedidos, decidido em 29/11/2026); no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair). Há espaço para Financeiro e Estoque, que entram com as telas (E10).
-- **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Clientes, Produtos, Configurações e a conta).
+- **Desktop:** menu lateral escuro de 96 px com Painel, Pedidos, Compras, Estoque, Financeiro, Clientes e Produtos ("Novo pedido" fica no topo da tela de Pedidos, decidido em 29/11/2026); no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair).
+- **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Estoque, Financeiro, Clientes, Produtos, Configurações e a conta).
 
 ### Lista de compras — a tela mais importante
 Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
@@ -252,7 +254,8 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Linha do produto:** quadro com a quantidade que falta · nome · quem espera e quantas unidades · barras de unidades · valor a gastar · valor gasto.
 - **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
 - **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
-- No celular, as ações da lista (comprar outro produto, CSV, imprimir, fechar) ficam depois dos produtos.
+- As ações da lista (comprar outro produto, CSV, imprimir, compartilhar, despesa, fechar) ficam no botão "Ações" do cabeçalho, que não empurra o primeiro produto.
+- (30/11/2026) No desktop, abas **Produtos · Pedidos · Compras feitas**, com "Corrigir" em cada compra de lista aberta; no celular, as duas últimas abrem em folhas, pelo menu "Ações". O cabeçalho ganha o total dos pedidos e as despesas em telas largas.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
 ### Novo pedido
@@ -261,17 +264,28 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Total fixo no rodapé, com o botão "Confirmar pedido". "Salvar rascunho" fica como ação secundária.
 - Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".
 
-### Detalhe do pedido
-- Cabeçalho: cliente (link) e nº · **saldo a receber** como número principal · total, pago e previsão · status operacional e financeiro · ações.
-- Itens: quadro · produto · quantidade × preço · barras de unidades compradas · **entregue** (fração) · subtotal.
-- Pagamentos ao lado (abaixo dos itens no celular), com adiantamentos identificados.
-- Ações em contexto: Confirmar entrega · Registrar pagamento · Enviar resumo · ⋯ (editar, cancelar).
-- Histórico: linha do tempo compacta vinda da auditoria.
+### Fichas
+Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
-### Pedidos (lista), Cliente, Produtos
+- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em laranja; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
+- **Cliente:** Novo pedido, Receber, Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
+- **Produto:** Novo pedido com ele, Compra avulsa, Editar, Duplicar e Inativar; pedidos; compras recentes e cadastro. O clique na lista abre a ficha.
+
+### Estoque
+- Lista, e não cartões (decidido pelo dono do projeto em 30/11/2026).
+- Cabeçalho: **unidades em mãos** como número principal, com sobras, para entregar e o custo parado em sobras; "Compra avulsa".
+- Busca por produto ou SKU e filtros Tudo · Com sobra · Para entregar.
+- Uma linha por produto, 20 por página: em mãos, sobra, para entregar, custo parado, quem espera, "Alocar" e "Dar baixa". A linha se abre nas compras que sobraram (custo e origem) e nos pedidos que esperam. Nas telas estreitas ficam o nome, o número em mãos e o botão de abrir.
+- Primeiro as sobras que um pedido está esperando.
+
+### Financeiro
+- No topo: **a receber** como número principal, entradas, saídas e entradas menos saídas do mês; o mês se escolhe no cabeçalho.
+- Movimentos do mês, com filtro Todos · Entradas · Saídas e o link para o pedido ou a lista; composição do mês e a receber por cliente ao lado no desktop largo e abaixo no restante.
+- Movimentos de 15 em 15 e quem deve de 8 em 8, com `Pagination`; o CSV leva todos.
+
+### Pedidos, Clientes e Produtos (listas)
 - Pedidos: tabela ou lista com nº, cliente, data, status, total e saldo; filtros rápidos por status e "Com saldo".
-- Cliente: saldo devedor em destaque, "Enviar saldo", pedidos e pagamentos.
-- Produtos: lista simples; detalhe com pedidos e compras recentes.
+- Clientes e Produtos: lista simples; o clique abre a ficha.
 
 ### Configurações
 - Três abas: **Loja** (organização, contato, vendas, mensagens, logo e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
@@ -283,11 +297,14 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Uma tela aberta pelo endereço, sem permissão, diz isso e leva ao painel.
 
 ### Painel
+- Redesenhado em 30/11/2026, depois de reprovada a versão em blocos: sem cartões, e cada número aparece uma vez.
 - **Faixa de etapas** no topo: pedidos do mês, unidades a comprar (com os pedidos sem lista), pedidos prontos e valor a receber.
-- **Lista de atenção** (PRODUCT §8), cada item com o que se deve e a ação direta.
-- **Gráfico** de vendido e recebido por semana do mês, com tabela equivalente para leitores de tela.
-- Indicadores do mês (vendas, recebido, lucro realizado) e "Quem mais deve", ao lado no desktop largo e abaixo no restante.
-- Outros gráficos entram na E10, cada um respondendo a uma pergunta que os números sozinhos não respondem e com definição no PRODUCT §8.
+- **Resultado dos seis meses**, uma tabela com vendas, recebido, lucro realizado, pedidos e ticket médio e a variação para o mês anterior. O gráfico de vendido e recebido é a primeira linha da tabela e divide as colunas com ela. No celular ficam o mês escolhido e a variação, sem o gráfico.
+- Abaixo, à esquerda, **o que vendeu** no mês numa tabela só, agrupada por produtos, categorias ou clientes, com a parte de cada um.
+- À direita (no celular, antes), a **lista de atenção** (PRODUCT §8), uma linha por assunto que se abre nos itens com a ação direta; e **quem deve**: o total, a barra por idade do saldo e os cinco maiores, com a data do mais antigo.
+- Vendido é sempre laranja e recebido, azul.
+- Quem não vê o financeiro fica com a faixa de etapas e a lista de atenção.
+- Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 
 ---
 

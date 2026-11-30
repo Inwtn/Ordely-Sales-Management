@@ -4,23 +4,30 @@ import type { OrderDto, OrderItemDto, PaymentDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Panel as Block, Summary } from '@/components/page-header';
-import { Button, buttonClass } from '@/components/ui/button';
+import { PageHeader, Panel as Block } from '@/components/page-header';
+import { Actions } from '@/components/ui/actions';
+import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
+import { KeyFigures } from '@/components/ui/key-figures';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { FinancialIndicator, FulfillmentIndicator } from '@/components/ui/status-indicator';
 import { useToast } from '@/components/ui/toast';
-import { Units } from '@/components/ui/units';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
+import { orderResultKey, resultsApi } from '@/features/results/api';
 import { OrderResultSection } from '@/features/results/order-result';
+import { profitFigure } from '@/features/results/profit';
 import { formatDate, formatShortDate } from '@/lib/format';
 import { ORDERS_KEY, orderKey, ordersApi } from './api';
 import { Deliveries, DeliverySheet, ReleaseSheet, waitingDelivery } from './delivery';
-import { describeEvent } from './history';
 import { amountIn, balanceOf, isAdvance, paymentMethodLabels } from './labels';
 import { CancelSheet, PaymentSheet, RefundSheet } from './payment-sheets';
-import { orderSummaryText } from './share';
+import { OrderHistory } from './order-history';
+import { OrderItems } from './order-items';
+import { OrderCustomer } from './order-side';
+import { OrderStages } from './order-stages';
+import { Receipt } from './receipt';
+import { orderSummaryText, whatsappUrl } from './share';
 import { ShareSheet } from './share-sheet';
 
 type Panel =
@@ -95,193 +102,199 @@ function OrderView({ order }: { order: OrderDto }) {
     order.items.some((item) => waitingDelivery(item) > 0);
   const leftovers = order.items.reduce((sum, item) => sum + item.leftoverAvailable, 0);
 
+  const result = useQuery({
+    queryKey: orderResultKey(order.id, order.version),
+    queryFn: () => resultsApi.order(order.id),
+    enabled: can('cost.read'),
+  });
+  const costs = result.data;
+  const profit = costs?.applies && can('profit.read') ? profitFigure(costs) : null;
+  const paidShare =
+    order.totalMinor === '0'
+      ? 0
+      : Number((BigInt(order.paidMinor) * 100n) / BigInt(order.totalMinor));
+  const phone = order.customer.whatsapp ?? order.customer.phone;
+
   return (
     <>
-      <Summary
-        title={order.customer.name}
-        back={{ href: '/pedidos', label: 'Pedidos' }}
-        description={<span className="font-mono">Pedido #{order.number}</span>}
-        figure={amount(draft ? order.totalMinor : balance)}
-        caption={draft ? 'no rascunho' : cancelled ? 'cancelado' : 'a receber'}
-        stats={[
-          { label: 'Total', value: amount(order.totalMinor) },
-          { label: 'Pago', value: amount(order.paidMinor) },
-          {
-            label: 'Previsão',
-            value: order.expectedDate
-              ? formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))
-              : '–',
-          },
-        ]}
-      >
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="print:hidden">
+        <PageHeader
+          title={`Pedido #${order.number}`}
+          back={{ href: '/pedidos', label: 'Pedidos' }}
+          description={
+            <>
+              <Link href={`/clientes/${order.customer.id}`} className="text-accent-text">
+                {order.customer.name}
+              </Link>
+              {order.expectedDate
+                ? ` · previsão ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
+                : ''}
+            </>
+          }
+        />
+        <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="flex flex-wrap items-center gap-2">
             <FulfillmentIndicator status={order.fulfillmentStatus} />
             <FinancialIndicator status={order.financialStatus} />
           </p>
-          {/* Uma única ação primária: confirmar o rascunho, entregar ou receber. */}
-          {/* No celular, duas colunas: a primeira ação ocupa a linha inteira. */}
-          <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap [&>:first-child]:col-span-2">
-            {draft && selling ? (
-              <Button
-                variant="primary"
-                disabled={confirm.isPending}
-                onClick={() => confirm.mutate()}
-              >
-                Confirmar pedido
-              </Button>
-            ) : null}
-            {deliverable ? (
-              <Button variant="primary" onClick={() => setPanel('delivery')}>
-                Confirmar entrega
-              </Button>
-            ) : null}
-            {balance > 0n && selling ? (
-              <Button
-                variant={deliverable ? 'secondary' : 'primary'}
-                onClick={() => setPanel('payment')}
-              >
-                Registrar pagamento
-              </Button>
-            ) : null}
-            <Button onClick={() => setPanel('share')}>Enviar resumo</Button>
-            {cancelled || !selling ? null : (
-              <>
-                <Link href={`/pedidos/${order.id}/editar`} className={buttonClass()}>
-                  Editar
-                </Link>
-                {anyDelivered ? null : (
-                  <Button variant="ghost" onClick={() => setPanel('cancel')}>
-                    Cancelar pedido
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </Summary>
-
-      {leftovers > 0 && handlingStock ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
-          <p>
-            {leftovers === 1
-              ? 'Há 1 unidade de sobra que serve a este pedido.'
-              : `Há ${leftovers} unidades de sobra que servem a este pedido.`}
-          </p>
-          <Button disabled={useLeftovers.isPending} onClick={() => useLeftovers.mutate()}>
-            Usar sobra
-          </Button>
-        </div>
-      ) : null}
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Block title="Itens">
-            <ul className="divide-y divide-border">
-              {order.items.map((item) => (
-                <li key={item.id} className="flex min-h-16 items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[14px]">
-                      {item.productName}
-                    </span>
-                    <span className="block font-mono text-xs text-text-muted">
-                      {item.quantity} × {amount(item.unitPriceMinor)} · {item.sku}
-                    </span>
-                    {item.deliveredQuantity > 0 ? (
-                      <span className="block text-xs text-text-muted">
-                        {item.deliveredQuantity} de {item.quantity}{' '}
-                        {item.deliveredQuantity === 1 ? 'entregue' : 'entregues'}
-                      </span>
-                    ) : null}
-                    {waitingDelivery(item) > 0 && handlingStock ? (
-                      <Button
-                        size="sm"
-                        className="mt-2"
-                        aria-label={`Liberar unidades de ${item.productName}`}
-                        onClick={() => setPanel({ release: item })}
-                      >
-                        Liberar unidades
-                      </Button>
-                    ) : null}
-                  </span>
-                  {order.lifecycle === 'confirmed' ? (
-                    <Units
-                      label="Unidades compradas"
-                      filled={item.allocatedQuantity}
-                      total={item.quantity}
-                    />
-                  ) : null}
-                  <span className="shrink-0 text-right font-mono text-[13px]">
-                    {amount(item.subtotalMinor)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-          <Deliveries
-            deliveries={order.deliveries}
-            pending={revert.isPending}
-            editable={delivering}
-            onRevert={async (deliveryId) => {
-              const sure = await ask({
-                title: 'Desfazer esta entrega?',
-                text: 'As unidades voltam a ficar prontas para entregar.',
-                confirm: 'Desfazer entrega',
-              });
-              if (sure) revert.mutate(deliveryId);
-            }}
+          {/* A primeira ação principal que valer fica à vista: confirmar, entregar ou receber. */}
+          <Actions
+            actions={[
+              draft &&
+                selling && {
+                  label: 'Confirmar pedido',
+                  primary: true,
+                  disabled: confirm.isPending,
+                  onSelect: () => confirm.mutate(),
+                },
+              deliverable && {
+                label: 'Confirmar entrega',
+                primary: true,
+                onSelect: () => setPanel('delivery'),
+              },
+              balance > 0n &&
+                selling && {
+                  label: 'Registrar pagamento',
+                  primary: true,
+                  onSelect: () => setPanel('payment'),
+                },
+              !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
+              { label: 'Enviar resumo', onSelect: () => setPanel('share') },
+              selling && { label: 'Duplicar', href: `/pedidos/novo?copiar=${order.id}` },
+              { label: 'Imprimir recibo', onSelect: () => window.print() },
+              !cancelled && selling && { label: 'Editar', href: `/pedidos/${order.id}/editar` },
+              !cancelled &&
+                selling &&
+                !anyDelivered && {
+                  label: 'Cancelar pedido',
+                  danger: true,
+                  onSelect: () => setPanel('cancel'),
+                },
+            ]}
           />
-          {order.notes ? (
-            <Block title="Observações">
-              <p className="whitespace-pre-wrap">{order.notes}</p>
-            </Block>
-          ) : null}
-          {order.cancellationReason ? (
-            <Block title="Motivo do cancelamento">
-              <p>{order.cancellationReason}</p>
-            </Block>
-          ) : null}
         </div>
+        <KeyFigures
+          figures={[
+            {
+              label: draft ? 'No rascunho' : cancelled ? 'Cancelado' : 'A receber',
+              value: amount(draft ? order.totalMinor : balance),
+            },
+            { label: 'Total', value: amount(order.totalMinor) },
+            {
+              label: 'Pago',
+              value: amount(order.paidMinor),
+              note: `${paidShare}% do total`,
+            },
+            ...(profit
+              ? [
+                  {
+                    label: `Lucro ${profit.kind}`,
+                    value:
+                      profit.minor === null
+                        ? '–'
+                        : `${profit.kind === 'estimado' ? '≈ ' : ''}${amount(profit.minor)}`,
+                    note: profit.minor === null ? 'custo incompleto' : 'já com as despesas',
+                  },
+                ]
+              : []),
+          ]}
+        />
+        <OrderStages order={order} amount={amount} />
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Block title="Pagamentos">
-            {order.discountMinor !== '0' ? (
-              <dl className="space-y-1 border-b border-border pb-2 text-[13px]">
-                <Line label="Subtotal" value={amount(order.subtotalMinor)} />
-                <Line label="Desconto" value={`− ${amount(order.discountMinor)}`} />
-              </dl>
+        {leftovers > 0 && handlingStock ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
+            <p>
+              {leftovers === 1
+                ? 'Há 1 unidade de sobra que serve a este pedido.'
+                : `Há ${leftovers} unidades de sobra que servem a este pedido.`}
+            </p>
+            <Button disabled={useLeftovers.isPending} onClick={() => useLeftovers.mutate()}>
+              Usar sobra
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <OrderItems
+              order={order}
+              costs={costs}
+              linkLists={can('purchasing')}
+              handlingStock={handlingStock}
+              onRelease={(item) => setPanel({ release: item })}
+            />
+            <Deliveries
+              deliveries={order.deliveries}
+              pending={revert.isPending}
+              editable={delivering}
+              onRevert={async (deliveryId) => {
+                const sure = await ask({
+                  title: 'Desfazer esta entrega?',
+                  text: 'As unidades voltam a ficar prontas para entregar.',
+                  confirm: 'Desfazer entrega',
+                });
+                if (sure) revert.mutate(deliveryId);
+              }}
+            />
+            {order.notes ? (
+              <Block title="Observações">
+                <p className="whitespace-pre-wrap">{order.notes}</p>
+              </Block>
             ) : null}
-            {order.payments.length > 0 ? (
-              <ul className="divide-y divide-border text-[13px]">
-                {order.payments.map((payment) => (
-                  <PaymentRow
-                    key={payment.id}
-                    payment={payment}
-                    advance={isAdvance(payment, order.deliveries)}
-                    editable={selling}
-                    amount={amount}
-                    onRefund={() => setPanel({ refund: payment })}
-                    onDelete={async () => {
-                      const sure = await ask({
-                        title: 'Excluir este pagamento?',
-                        text: 'Use só para um pagamento digitado por engano.',
-                        confirm: 'Excluir pagamento',
-                      });
-                      if (sure) remove.mutate(payment.id);
-                    }}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="py-1 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
-            )}
-          </Block>
-          {can('cost.read') ? <OrderResultSection order={order} /> : null}
+            {order.cancellationReason ? (
+              <Block title="Motivo do cancelamento">
+                <p>{order.cancellationReason}</p>
+              </Block>
+            ) : null}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            <Block title="Pagamentos">
+              <progress
+                aria-label={`${paidShare}% do pedido pago`}
+                className="cycle-progress mb-2"
+                max={100}
+                value={paidShare}
+              />
+              {order.discountMinor !== '0' ? (
+                <dl className="space-y-1 border-b border-border pb-2 text-[13px]">
+                  <Line label="Subtotal" value={amount(order.subtotalMinor)} />
+                  <Line label="Desconto" value={`− ${amount(order.discountMinor)}`} />
+                </dl>
+              ) : null}
+              {order.payments.length > 0 ? (
+                <ul className="divide-y divide-border text-[13px]">
+                  {order.payments.map((payment) => (
+                    <PaymentRow
+                      key={payment.id}
+                      payment={payment}
+                      advance={isAdvance(payment, order.deliveries)}
+                      editable={selling}
+                      amount={amount}
+                      onRefund={() => setPanel({ refund: payment })}
+                      onDelete={async () => {
+                        const sure = await ask({
+                          title: 'Excluir este pagamento?',
+                          text: 'Use só para um pagamento digitado por engano.',
+                          confirm: 'Excluir pagamento',
+                        });
+                        if (sure) remove.mutate(payment.id);
+                      }}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-1 text-[13px] text-text-muted">Nenhum pagamento registrado.</p>
+              )}
+            </Block>
+            {can('cost.read') ? <OrderResultSection order={order} /> : null}
+            <OrderCustomer order={order} />
+          </div>
+
+          <OrderHistory order={order} editable={selling} className="xl:col-start-1" />
         </div>
-
-        <History order={order} />
       </div>
-
+      <Receipt order={order} store={organization} amount={amount} />
       {panel === 'payment' ? <PaymentSheet order={order} onClose={close} onSaved={apply} /> : null}
       {panel === 'cancel' ? <CancelSheet order={order} onClose={close} onSaved={apply} /> : null}
       {panel === 'share' ? (
@@ -355,37 +368,6 @@ function PaymentRow({
         </div>
       ) : null}
     </li>
-  );
-}
-
-function History({ order }: { order: OrderDto }) {
-  const history = useQuery({
-    // A versão na chave relê o histórico quando o pedido muda.
-    queryKey: ['orders', 'history', order.id, order.version],
-    queryFn: () => ordersApi.history(order.id),
-  });
-  return (
-    <Block title="Histórico" className="lg:col-start-1">
-      {history.data ? (
-        <ol className="divide-y divide-border">
-          {[...history.data].reverse().map((event) => (
-            <li key={event.id} className="flex gap-3 py-2.5 text-[13px]">
-              <span className="w-20 shrink-0 text-text-muted">
-                {formatDate(new Date(event.occurredAt), new Date())}
-              </span>
-              <span>
-                {describeEvent(event, order.currency)}
-                {event.actorName ? (
-                  <span className="block text-xs text-text-muted">{event.actorName}</span>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <QueryState error={history.error} onRetry={() => history.refetch()} />
-      )}
-    </Block>
   );
 }
 

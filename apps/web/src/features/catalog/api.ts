@@ -4,6 +4,7 @@ import {
   categoryListSchema,
   categorySchema,
   nextSkuSchema,
+  productActivitySchema,
   productPageSchema,
   productSchema,
 } from '@ordely/contracts';
@@ -28,6 +29,8 @@ export const catalogApi = {
     if (query.limit) params.set('limit', String(query.limit));
     return api.get(`/products?${params}`, productPageSchema);
   },
+  product: (id: string) => api.get(`/products/${id}`, productSchema),
+  activity: (id: string) => api.get(`/products/${id}/activity`, productActivitySchema),
   nextSku: () => api.get('/products/next-sku', nextSkuSchema),
   createProduct: async (input: ProductInput) =>
     productSchema.parse(await api.post('/products', input)),

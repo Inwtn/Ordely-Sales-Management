@@ -9,3 +9,5 @@ export * from './orders.js';
 export * from './purchasing.js';
 export * from './results.js';
 export * from './dashboard.js';
+export * from './finance.js';
+export * from './records.js';

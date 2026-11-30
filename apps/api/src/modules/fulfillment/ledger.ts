@@ -11,6 +11,15 @@ export interface SurplusLine {
   available: number;
 }
 
+/** Unidades alocadas a um item e ainda não entregues. */
+export interface Reserved {
+  productId: string;
+  orderId: string;
+  orderNumber: number;
+  customerName: string;
+  quantity: number;
+}
+
 export interface Demand {
   itemId: string;
   orderId: string;
@@ -70,6 +79,21 @@ export class AllocationLedger {
         AND (${products}::uuid[] IS NULL OR product_id = ANY(${products}::uuid[]))
         AND (${cycle}::uuid IS NULL OR purchase_cycle_id = ${cycle}::uuid)
       ORDER BY purchased_at, id`;
+  }
+
+  /** Unidades alocadas que ainda não foram entregues, dos pedidos mais antigos aos mais novos. */
+  async reserved(tx: Pick<Transaction, '$queryRaw'>): Promise<Reserved[]> {
+    const { organizationId } = this.tenant.require();
+    return tx.$queryRaw<Reserved[]>`
+      SELECT i.product_id AS "productId", o.id AS "orderId", o.number AS "orderNumber",
+        c.name AS "customerName", i.allocated_quantity - i.delivered_quantity AS quantity
+      FROM order_items i
+      JOIN orders o ON o.id = i.order_id AND o.organization_id = i.organization_id
+      JOIN customers c ON c.id = o.customer_id AND c.organization_id = o.organization_id
+      WHERE i.organization_id = ${organizationId}::uuid
+        AND o.lifecycle = 'confirmed'
+        AND i.allocated_quantity > i.delivered_quantity
+      ORDER BY o.number, i.position`;
   }
 
   /** Unidades que pedidos confirmados ainda esperam. */

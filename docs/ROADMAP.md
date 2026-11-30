@@ -304,14 +304,19 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Escopo**
 - Financeiro: a receber por cliente, recebimentos e estornos, despesas e entradas menos saídas por período, com exportação.
-- Estoque leve: saldo por produto, entradas, baixas e histórico, sobre as sobras e compras avulsas. Sem contagem, estoque mínimo, depósitos ou inventário.
+- Estoque leve: por produto, o que está em mãos (para entregar e sobras), com as ações das sobras. Sem contagem, estoque mínimo, depósitos, inventário nem tela de histórico (decidido pelo dono do projeto em 30/11/2026).
 - Painel: gráfico de lucro e outros que o uso pedir (vendido e recebido por semana já veio na E8). Cada número e gráfico ganha definição no PRODUCT §8 antes de ser construído.
 
 **Dependências:** E9.
 
+**Estado (30/11/2026): construída, ainda não publicada**
+- Feito: todo o escopo acima. Telas Financeiro (PRODUCT §6.13) e Estoque (PRODUCT §6.6), que substitui a de sobras, e o gráfico de lucro realizado por mês no painel. No mesmo dia, a pedido do dono do projeto: painel com a análise do negócio (PRODUCT §8), estoque em lista e uma paginação única em todas as listas. A primeira versão do painel, em blocos, foi reprovada e refeita (DESIGN §9); falta a aprovação visual. Ainda em 30/11/2026, fichas completas de pedido, cliente, produto e lista de compras (PRODUCT §6.11), com anotação no histórico, duplicar pedido e recibo sem valor fiscal.
+- Critérios cobertos por testes de integração (totais contra consultas de referência, estoque contra as compras) e de navegador (escritos; conferir a execução na CI).
+- Pendente: a meta de 300 ms é conferida na CI, com Postgres de verdade; publicar; conferir no endereço publicado.
+
 **Critérios de aceite**
 - Cada total bate com uma consulta de referência escrita no teste.
-- O saldo do estoque é igual à soma das sobras.
+- As sobras do estoque são iguais à soma das sobras das compras, e em mãos = para entregar + sobras.
 - As telas respondem em menos de 300 ms (p95) com 10 mil pedidos.
 
 ## E11 — Link de pagamento

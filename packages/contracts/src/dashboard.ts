@@ -71,6 +71,8 @@ export const dashboardSchema = z.object({
       customerName: z.string(),
       balanceMinor: amount,
       orders: z.number().int(),
+      /** Confirmação do pedido mais antigo em aberto. */
+      since: z.iso.date(),
     }),
   ),
   ordersWithBalance: z.number().int(),
@@ -80,3 +82,38 @@ export const dashboardSchema = z.object({
   ordersReady: z.number().int(),
 });
 export type DashboardDto = z.infer<typeof dashboardSchema>;
+
+const ranked = { salesMinor: amount };
+
+/** A análise do painel (PRODUCT §8): só para quem vê o financeiro. */
+export const insightsSchema = z.object({
+  month: z.string(),
+  /** Os seis meses que terminam no consultado, do mais antigo ao mais novo. */
+  trend: z.array(
+    z.object({
+      month: z.string(),
+      salesMinor: amount,
+      receivedMinor: signed,
+      /** Nulo sem ver lucro. */
+      realizedProfitMinor: signed.nullable(),
+      orders: z.number().int(),
+    }),
+  ),
+  topProducts: z.array(
+    z.object({ productId: z.uuid(), name: z.string(), units: z.number().int(), ...ranked }),
+  ),
+  /** As maiores categorias; o resto vai em "Outras", com `name` nulo para "Sem categoria". */
+  categories: z.array(z.object({ name: z.string().nullable(), others: z.boolean(), ...ranked })),
+  topCustomers: z.array(
+    z.object({ customerId: z.uuid(), name: z.string(), orders: z.number().int(), ...ranked }),
+  ),
+  /** Saldo a receber por idade do pedido. */
+  aging: z.array(
+    z.object({
+      range: z.enum(['week', 'month', 'older']),
+      orders: z.number().int(),
+      balanceMinor: amount,
+    }),
+  ),
+});
+export type InsightsDto = z.infer<typeof insightsSchema>;

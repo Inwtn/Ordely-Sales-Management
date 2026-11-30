@@ -16,6 +16,12 @@ export function shiftMonth(month: string, by: number): string {
 export const monthName = (month: string): string =>
   format.format(new Date(`${month}-15T12:00:00Z`));
 
+const short = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
+
+/** "nov", para o eixo dos gráficos. */
+export const shortMonthName = (month: string): string =>
+  short.format(new Date(`${month}-15T12:00:00Z`)).replace('.', '');
+
 /** Os últimos meses para escolher, do atual para trás. */
 export const recentMonths = (count: number, now = new Date()): string[] =>
   Array.from({ length: count }, (_, i) => shiftMonth(currentMonth(now), -i));

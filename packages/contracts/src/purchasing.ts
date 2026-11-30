@@ -170,6 +170,18 @@ export const cycleSchema = cycleSummarySchema.extend({
   suggestedRates: z.partialRecord(currencySchema, z.string()),
   /** Pedidos com demanda livre, fora de qualquer ciclo aberto. */
   ordersOutside: z.number().int(),
+  /** Os pedidos que esta lista atende, com o que já foi comprado para cada um. */
+  orders: z.array(
+    z.object({
+      orderId: z.uuid(),
+      orderNumber: z.number().int(),
+      customerName: z.string(),
+      units: z.number().int(),
+      allocated: z.number().int(),
+      totalMinor: sumAmount,
+      balanceMinor: sumAmount,
+    }),
+  ),
 });
 export type CycleDto = z.infer<typeof cycleSchema>;
 
@@ -180,6 +192,8 @@ export const leftoverSchema = z.object({
   available: z.number().int(),
   /** Unidades esperadas por pedidos confirmados. */
   pending: z.number().int(),
+  /** Quanto custou a sobra, na moeda base. */
+  costMinor: sumAmount,
   lines: z.array(
     z.object({
       purchaseId: z.uuid(),
@@ -192,8 +206,27 @@ export const leftoverSchema = z.object({
     }),
   ),
 });
+/** Unidades compradas que têm dono e ainda não saíram. */
+export const toDeliverSchema = z.object({
+  productId: z.uuid(),
+  name: z.string(),
+  sku: z.string(),
+  quantity: z.number().int(),
+  orders: z.array(
+    z.object({
+      orderId: z.uuid(),
+      orderNumber: z.number().int(),
+      customerName: z.string(),
+      quantity: z.number().int(),
+    }),
+  ),
+});
+export type ToDeliverDto = z.infer<typeof toDeliverSchema>;
+
+/** O estoque leve: as sobras (`items`) e o que espera entrega (PRODUCT §6.6). */
 export const leftoverListSchema = z.object({
   items: z.array(leftoverSchema),
+  toDeliver: z.array(toDeliverSchema),
   suggestedRates: z.partialRecord(currencySchema, z.string()),
 });
 export type LeftoverDto = z.infer<typeof leftoverSchema>;

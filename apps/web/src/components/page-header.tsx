@@ -41,6 +41,8 @@ export function PageHeader({
 export interface Stat {
   label: string;
   value: ReactNode;
+  /** Só em telas largas: no celular, o cabeçalho precisa ser curto. */
+  wide?: boolean;
 }
 
 /**
@@ -88,7 +90,10 @@ export function Summary({
             {stats.length > 0 ? (
               <dl className="grid auto-cols-fr grid-flow-col divide-x divide-border border-t border-border pt-1.5 md:pt-3 xl:min-w-[460px] xl:border-0 xl:pt-0">
                 {stats.map((stat) => (
-                  <div key={stat.label} className="px-3 first:pl-0">
+                  <div
+                    key={stat.label}
+                    className={`px-3 first:pl-0 ${stat.wide ? 'hidden md:block' : ''}`}
+                  >
                     <dt className="text-[12px] text-text-muted">{stat.label}</dt>
                     <dd className="font-mono text-[13px] tracking-tight md:text-[17px]">
                       {stat.value}

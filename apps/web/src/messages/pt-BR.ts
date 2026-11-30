@@ -5,6 +5,8 @@ export const messages = {
     dashboard: 'Painel',
     orders: 'Pedidos',
     purchasing: 'Compras',
+    stock: 'Estoque',
+    finance: 'Financeiro',
     customers: 'Clientes',
     products: 'Produtos',
     newOrder: 'Novo pedido',

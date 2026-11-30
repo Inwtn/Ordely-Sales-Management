@@ -114,7 +114,7 @@ Cada módulo expõe **controllers** (HTTP), **services** (casos de uso e regras)
 | fulfillment | `AllocationLedger` (alocar, liberar, mover, sobras e demanda pendente) | — |
 | orders | recálculo de status (`recalculateOrder`) | customers, catalog, fulfillment |
 | purchasing | despesas, taxas sugeridas | catalog, orders, fulfillment |
-| results (reporting) | custo e lucro por pedido e por lista | leitura de orders e purchasing (ver abaixo) |
+| results (reporting) | custo e lucro por pedido e por lista, painel e financeiro | leitura de orders e purchasing (ver abaixo) |
 | platform | `AuditLog.record()` | — |
 
 **Transações entre módulos.** Registrar uma compra altera `purchase_lines` e `order_items` atomicamente. A transação é aberta pelo caso de uso e passada como argumento ao `AllocationLedger`, o **único** código que grava `allocations`, os contadores da compra e do item e o status do pedido. Cancelar e entregar (em orders) e comprar (em purchasing) usam o mesmo caminho, sem biblioteca de contexto transacional. Não há eventos assíncronos nem consistência eventual no fluxo comercial: o volume do público não justifica a complexidade.

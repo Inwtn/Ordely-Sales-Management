@@ -1,6 +1,7 @@
 import {
   type CustomerInput,
   type CustomerUpdate,
+  customerActivitySchema,
   customerPageSchema,
   customerSchema,
 } from '@ordely/contracts';
@@ -17,6 +18,7 @@ export const customersApi = {
     return api.get(`/customers?${params}`, customerPageSchema);
   },
   get: (id: string) => api.get(`/customers/${id}`, customerSchema),
+  activity: (id: string) => api.get(`/customers/${id}/activity`, customerActivitySchema),
   withPhone: (phone: string) =>
     api.get(`/customers?${new URLSearchParams({ phone })}`, customerPageSchema),
   create: async (input: CustomerInput) => customerSchema.parse(await api.post('/customers', input)),

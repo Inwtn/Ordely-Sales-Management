@@ -12,6 +12,7 @@ import {
   signUp,
   test,
   uniqueEmail,
+  chooseAction,
 } from '../support/app.js';
 
 test.beforeEach(async ({ page }) => {
@@ -53,9 +54,13 @@ test('cada perfil vê e faz só o que pode', async ({ page, browser }) => {
   const seller = await hire(browser, page, 'Vitor', 'Vendedor');
   await expectAccessible(page, 'equipe');
   const bia = seller.person;
-  await expect(bia.getByRole('link', { name: 'Compras', exact: true })).toHaveCount(0);
-  await expect(bia.getByRole('region', { name: 'Período' })).toHaveCount(0);
-  await expect(bia.getByRole('heading', { name: 'Quem mais deve' })).toHaveCount(0);
+  for (const name of ['Compras', 'Estoque', 'Financeiro']) {
+    await expect(bia.getByRole('link', { name, exact: true })).toHaveCount(0);
+  }
+  await expect(bia.getByRole('region', { name: 'Resultado dos últimos seis meses' })).toHaveCount(
+    0,
+  );
+  await expect(bia.getByRole('heading', { name: 'Quem deve' })).toHaveCount(0);
   await expectAccessible(bia, 'painel do vendedor');
   await bia.goto(`/pedidos/${order.id}`);
   await expect(bia.getByRole('button', { name: 'Registrar pagamento' })).toBeVisible();
@@ -63,8 +68,10 @@ test('cada perfil vê e faz só o que pode', async ({ page, browser }) => {
   await bia.goto('/produtos');
   await expect(bia.getByText('R$ 100,00').filter({ visible: true })).toBeVisible();
   await expect(bia.getByText('R$ 40,00')).toHaveCount(0);
-  await bia.goto('/compras');
-  await expect(bia.getByText('Seu perfil não permite acessar esta tela.')).toBeVisible();
+  for (const path of ['/compras', '/estoque', '/financeiro']) {
+    await bia.goto(path);
+    await expect(bia.getByText('Seu perfil não permite acessar esta tela.')).toBeVisible();
+  }
   await bia.goto('/configuracoes');
   await expect(bia.getByRole('heading', { name: 'Senha' })).toBeVisible();
   await expect(bia.getByRole('link', { name: 'Equipe' })).toHaveCount(0);
@@ -80,6 +87,10 @@ test('cada perfil vê e faz só o que pode', async ({ page, browser }) => {
   await caio.goto('/clientes');
   await expect(caio.getByRole('button', { name: 'Novo cliente' })).toHaveCount(0);
   await caio.getByRole('button', { name: /João/ }).click();
+  await expect(
+    caio.getByRole('link', { name: 'Novo pedido' }).filter({ visible: true }),
+  ).toHaveCount(0);
+  await caio.getByRole('button', { name: 'Ver cadastro' }).click();
   await expect(caio.getByRole('dialog').getByLabel('Nome')).toBeDisabled();
   await expectAccessible(caio, 'cliente só para consulta');
   await caio.goto('/pedidos/novo');
@@ -143,7 +154,7 @@ test('configura a loja, e o que muda aparece no pedido', async ({ page }) => {
   await expect(sheet.getByRole('radio', { name: 'Pix' })).toBeChecked();
   await expect(sheet.getByRole('radio', { name: 'Dinheiro' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Enviar resumo' }).click();
+  await chooseAction(page, 'Enviar resumo');
   await expect(sheet.getByLabel('Texto da mensagem')).toHaveValue(
     /^Oi, Maria! Pedido #1[\s\S]*Pix: loja@teste\.dev$/,
   );

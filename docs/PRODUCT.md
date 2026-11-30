@@ -24,7 +24,7 @@ Pedido → Lista de compras → Compra → Alocação → Entrega → Recebiment
 ### O que a Ordely não é
 
 - **Não é um ERP**, nem um ERP reduzido.
-- Não é sistema de logística, fiscal ou contábil, nem de controle de estoque completo. Tem um **estoque leve**: o saldo das unidades sem dono (seção 6.6).
+- Não é sistema de logística, fiscal ou contábil, nem de controle de estoque completo. Tem um **estoque leve**: o que já está em mãos, separado entre o que espera entrega e as sobras (seção 6.6).
 - Não é marketplace nem loja virtual. Cobrar um pedido por link e receber pedidos do site do vendedor não mudam isso: a Ordely não tem vitrine nem carrinho.
 
 O diferencial está na lista de compras, que consolida a demanda e a devolve aos pedidos. Clientes, produtos, financeiro e dashboard existem para apoiar esse fluxo, não como módulos com valor próprio.
@@ -58,7 +58,7 @@ Características que orientam o produto:
 
 ### Fora do público inicial
 
-- **Operações baseadas em estoque próprio** (compram antes de vender). A Ordely mantém o saldo das sobras (seção 6.6), mas não faz gestão completa de estoque. Esse público pode ser atendido depois, se a demanda se confirmar.
+- **Operações baseadas em estoque próprio** (compram antes de vender). A Ordely mostra o que está em mãos e as sobras (seção 6.6), mas não faz gestão completa de estoque. Esse público pode ser atendido depois, se a demanda se confirmar.
 - Negócios que precisam de emissão fiscal, múltiplos depósitos ou logística.
 
 ### Mercado e idioma
@@ -117,7 +117,8 @@ Uma funcionalidade só entra se resolver um problema observado no público inici
 | **Pedidos** | Criação, itens, preço negociado, desconto, observações, previsão de atendimento, status derivado, edição com regras, cancelamento, histórico. |
 | **Pagamentos** | Pagamentos parciais, adiantamentos e estornos dentro do pedido. Saldo por pedido e por cliente. |
 | **Lista de compras** | Ciclos, consolidação por produto, vínculo com pedidos e clientes, registro de compras parciais, custo estimado e realizado, indisponibilidade, alocação automática com ajuste manual, impressão e CSV. |
-| **Sobras** | Saldo de unidades não alocadas por produto, reaproveitado por novos pedidos. |
+| **Sobras e estoque leve** | Saldo de unidades não alocadas por produto, reaproveitado por novos pedidos, ao lado das unidades compradas que esperam entrega. |
+| **Financeiro** | A receber por cliente, recebimentos, estornos, compras e despesas do mês, entradas menos saídas, com CSV (E10, seção 6.13). |
 | **Entrega** | Confirmação dentro do pedido, total ou parcial, com data e responsável. |
 | **Resultado** | Custo e lucro por pedido (estimado e realizado), despesas do ciclo. |
 | **Compartilhar** | Resumo do pedido e do saldo em texto pronto para enviar pelo WhatsApp (sem integração por API). |
@@ -233,6 +234,8 @@ O status operacional é **derivado** das quantidades. Só `Rascunho` e `Cancelad
   - mudar o preço é permitido enquanto o item não foi entregue. Se alterar o total, o saldo é recalculado e a alteração vai para o histórico;
   - nenhuma alteração pode deixar o total abaixo do valor já pago. Nesse caso, registra-se antes um estorno.
 - **[DECIDIDO]** Toda alteração em pedido confirmado é registrada no histórico (quem, quando, o quê).
+- **[DECIDIDO]** (30/11/2026) Quem registra pedidos pode **anotar** no histórico (até 500 caracteres). A anotação leva autor e data, não altera o pedido e não se edita nem se apaga.
+- **[DECIDIDO]** (30/11/2026) **Duplicar** um pedido abre um novo com o mesmo cliente, itens, preços, desconto e observações, sem pagamentos, compras ou entregas.
 
 **Cancelamento**
 
@@ -309,7 +312,19 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - A tela de sobras destaca os produtos que têm sobra **e** demanda pendente, com a ação "Alocar", que segue a mesma ordem de prioridade da alocação automática.
 - Sobras não têm localização, contagem física nem ajuste de inventário. Se uma unidade se perder, o usuário registra a **baixa** com motivo, o que reduz a sobra.
 - **[DECIDIDO]** (28/11/2026) Unidades que o usuário já tinha antes de usar a Ordely entram como **compra avulsa** (sem ciclo), com custo informado. Ficam como sobra até alguém alocar.
-- **[DECIDIDO]** (E5) Incluir um pedido numa lista não consome sobra: a oferta aparece no pedido e na tela de sobras. Excluir ou reduzir uma compra redistribui as outras compras da mesma lista.
+- **[DECIDIDO]** (E5) Incluir um pedido numa lista não consome sobra: a oferta aparece no pedido e na tela de estoque. Excluir ou reduzir uma compra redistribui as outras compras da mesma lista.
+
+**Estoque leve**
+
+- **[DECIDIDO]** (30/11/2026, E10) O estoque responde a duas perguntas: **o que já tenho** e **o que está sobrando**. Não há contagem, estoque mínimo, depósitos, inventário nem uma tela de movimentações.
+- **[DECIDIDO]** (30/11/2026, E10) Por produto, sempre calculado a partir das compras:
+  - **Em mãos** = unidades compradas − entregues − baixadas;
+  - **Para entregar** = unidades alocadas a pedidos e ainda não entregues;
+  - **Sobra** = unidades compradas − alocadas − baixadas;
+  - Em mãos = Para entregar + Sobra.
+  - **Parado em sobras** = custo de compra das unidades sem dono, cada compra convertida pela própria taxa.
+- Toda unidade registrada como comprada conta como em mãos, inclusive a de uma lista ainda aberta.
+- A tela de estoque substitui a antiga tela de sobras e guarda as mesmas ações: alocar, dar baixa, compra avulsa e excluir compra avulsa. Quem a vê é quem cuida de compras (seção 6.1).
 
 ### 6.7 Entrega
 
@@ -367,9 +382,17 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **[DECIDIDO]** No pedido, "Enviar resumo" gera um texto com os itens, o total, os valores pagos e o saldo, e abre o WhatsApp com o texto pronto (link `wa.me`) ou copia para a área de transferência.
 - **[DECIDIDO]** No cliente, "Enviar saldo" faz o mesmo com os pedidos em aberto.
 - **[DECIDIDO]** (29/11/2026, E9) A loja pode trocar a saudação das mensagens (`{nome}` é o primeiro nome do cliente) e acrescentar um rodapé, por exemplo a chave Pix.
-- Não há integração com a API do WhatsApp nem envio automático.
+- Não há integração com a API do WhatsApp nem envio automático. "WhatsApp", nas fichas, só abre a conversa.
+- **[DECIDIDO]** (30/11/2026) **Imprimir recibo** gera um comprovante com a loja, o cliente, os itens, os pagamentos e o saldo, com o aviso "sem valor fiscal". Nota fiscal continua fora do escopo.
 
 **Dados da loja** (E9): nome, telefone, e-mail, endereço, logo (PNG, JPEG ou WebP até 256 KB), prazo de entrega sugerido, que preenche a previsão de um pedido novo. A logo aparece no menu e, com o telefone e o endereço, na lista de compras impressa.
+
+**Fichas** — **[DECIDIDO]** (30/11/2026) Cada registro tem uma tela com o que há sobre ele e o próximo passo. O que o perfil não vê não sai do servidor (seção 6.1).
+
+- **Cliente:** saldo e desde quando, total comprado, pedidos confirmados, **ticket médio** (total comprado ÷ pedidos), os pedidos, os 30 últimos pagamentos e os cinco produtos que mais compra, pelo valor já com o desconto repartido.
+- **Produto:** **margem pelo último custo** (preço sugerido − custo unitário da compra mais recente; só para quem vê lucro), último custo, em mãos, unidades vendidas (o valor, só para quem vê o Financeiro), os 30 últimos pedidos e, para quem vê custo, as 20 últimas compras.
+- **Pedido:** as etapas (pedido, compra, entrega, recebimento), o custo, as compras e a lista de cada item, o lucro, e o cliente com o que mais ele deve.
+- **Lista de compras:** além dos produtos, os pedidos atendidos (unidades compradas, total e saldo), as compras feitas, as despesas e o texto do que falta, para compartilhar.
 
 ### 6.12 Planos e assinatura
 
@@ -397,6 +420,25 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - Troca para um plano menor com pessoas demais: o proprietário escolhe quem continua.
 - A Ordely não cobra percentual sobre as vendas do vendedor; as tarifas do provedor de pagamento são dele.
 - Participantes do piloto não pagam durante o piloto.
+
+### 6.13 Financeiro
+
+**[DECIDIDO]** (30/11/2026, E10) A tela mostra o dinheiro do negócio sem lançamento próprio: tudo vem de pagamentos, compras e despesas já registrados. Só quem vê o Financeiro a acessa (seção 6.1). Valores na moeda base; o mês segue o horário de Brasília.
+
+| Número | Definição |
+|---|---|
+| **A receber** | O mesmo indicador da seção 8, aberto por cliente: soma dos saldos dos pedidos confirmados de cada um. Independe do mês. |
+| **Recebido de pedidos** | O indicador **Recebido** da seção 8. |
+| **Retido de cancelados** | Pagamentos líquidos de estornos, no mês, de pedidos cancelados (o valor mantido, ou o que entrou e saiu em meses diferentes). |
+| **Entradas** | Recebido de pedidos + Retido de cancelados. |
+| **Compras** | Σ custo das compras com data no mês, de lista ou avulsas, cada uma convertida pela própria taxa. |
+| **Despesas** | Σ despesas com data no mês, gerais e de listas, cada uma convertida pela própria taxa. |
+| **Saídas** | Compras + Despesas. |
+| **Entradas menos saídas** | Entradas − Saídas. É movimento de dinheiro, e não lucro: uma compra pesa no mês em que foi feita, vendida ou não. |
+
+- **Movimentos do mês:** cada pagamento, estorno, compra e despesa que compõe os totais, do mais recente ao mais antigo. A soma dos movimentos é igual a Entradas menos saídas.
+- **Exportação:** CSV dos movimentos do mês e CSV do que há a receber por cliente.
+- **[ABERTO · recomendação]** A compra avulsa registra unidades que a pessoa já tinha, mas hoje entra nas saídas pela data informada. **Recomendação:** observar no piloto; se distorcer o primeiro mês, perguntar no registro se o dinheiro sai agora.
 
 ---
 
@@ -442,9 +484,22 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | **Pedidos do mês** | Contagem de pedidos confirmados no período. |
 | **Falta comprar** | Unidades de pedidos confirmados ainda sem unidade alocada, independentemente de período. |
 | **Vendido e recebido por semana** (gráfico) | Vendas e Recebido do período repartidos em dias 1 a 7, 8 a 14, 15 a 21 e 22 ao fim do mês. As partes somam os totais. |
-| **Quem mais deve** | Os cinco clientes com maior soma de saldos em pedidos confirmados pendentes ou parcialmente pagos, independentemente de período. |
+| **Quem mais deve** | Os cinco clientes com maior soma de saldos em pedidos confirmados pendentes ou parcialmente pagos, independentemente de período, com a data de confirmação do pedido mais antigo em aberto. |
+| **Lucro realizado por mês** (gráfico, E10) | Responde "estou ganhando mais ou menos que antes?". O indicador **Lucro realizado** de cada um dos seis meses que terminam no mês selecionado. Pode ser negativo. Só para quem vê lucro. |
 
-**[DECIDIDO]** Nenhum outro indicador entra no MVP sem uma definição nesta tabela.
+**Análise do painel** — **[DECIDIDO]** (30/11/2026, E10) A pedido do dono do projeto, o painel ganha uma visão de negócio, com o desenho de DESIGN §9. O gráfico por semana saiu da tela, no lugar do mensal. Só para quem vê o Financeiro; as mesmas regras de moeda, período e exclusão de rascunhos e cancelados.
+
+| Indicador | Pergunta | Definição |
+|---|---|---|
+| **Ticket médio** | Quanto vale cada venda? | Vendas ÷ Pedidos do mês, descartando a fração de centavo. Zero sem pedidos. |
+| **Variação** | Melhorou ou piorou? | Diferença percentual de um indicador para o mês anterior, sobre o valor absoluto do anterior. Não aparece se o anterior é zero. |
+| **Vendido e recebido por mês** | Como está a evolução? | Vendas e Recebido de cada um dos seis meses que terminam no selecionado. |
+| **Produtos mais vendidos** | O que mais vende? | Os cinco produtos com maior valor vendido no mês, com as unidades. O desconto de cada pedido é repartido entre os itens na proporção dos subtotais, para as partes somarem Vendas. |
+| **Vendas por categoria** | De onde vêm as vendas? | O mesmo valor por categoria atual do produto: as cinco maiores, "Sem categoria" quando houver, e "Outras" com o restante. Somam Vendas. |
+| **Melhores clientes** | Quem mais compra? | Os cinco clientes com maior Vendas no mês, com o número de pedidos. |
+| **A receber por idade** | Há quanto tempo me devem? | A receber repartido pela idade do pedido desde a confirmação: até 7 dias, de 8 a 30 e mais de 30. Independe do mês. As partes somam A receber. |
+
+**[DECIDIDO]** Nenhum outro indicador entra no MVP sem uma definição nestas tabelas ou, no Financeiro, na seção 6.13.
 
 ---
 

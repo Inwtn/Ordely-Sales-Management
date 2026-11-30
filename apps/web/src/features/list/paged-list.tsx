@@ -1,9 +1,10 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { PAGE_SIZE } from '@ordely/contracts';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { type ReactNode, useEffect } from 'react';
 import { EmptyState } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
+import { Pagination, pageRange, usePage } from '@/components/ui/pagination';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { QueryState } from '@/features/settings/section';
 
@@ -16,29 +17,37 @@ export function usePagedList<Item>(
   queryKey: readonly unknown[],
   fetchPage: (offset: number) => Promise<Page<Item>>,
 ) {
-  const query = useInfiniteQuery({
-    queryKey,
-    queryFn: ({ pageParam }) => fetchPage(pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
-      return last.items.length > 0 && loaded < last.total ? loaded : undefined;
-    },
+  const [page, setPage] = usePage(JSON.stringify(queryKey));
+  const query = useQuery({
+    queryKey: [...queryKey, page],
+    queryFn: () => fetchPage((page - 1) * PAGE_SIZE),
     placeholderData: keepPreviousData,
   });
+  // Arquivar o último item de uma página a deixa vazia: volta-se uma.
+  const emptied = page > 1 && !query.isPlaceholderData && query.data?.items.length === 0;
+  useEffect(() => {
+    if (emptied) setPage(page - 1);
+  }, [emptied, page, setPage]);
   return {
     ...query,
-    items: query.data?.pages.flatMap((page) => page.items),
-    total: query.data?.pages[0]?.total ?? 0,
+    page,
+    setPage: (next: number) => {
+      setPage(next);
+      window.scrollTo({ top: 0 });
+    },
+    items: query.data?.items,
+    total: query.data?.total ?? 0,
   };
 }
 
-/** Carregamento, erro, vazio e "carregar mais" de uma lista. */
+/** Carregamento, erro, vazio e as páginas de uma lista. */
 export function PagedList<Item>({
+  label,
   list,
   empty,
   children,
 }: {
+  label: string;
   list: ReturnType<typeof usePagedList<Item>>;
   empty: ReactNode;
   children: (items: Item[]) => ReactNode;
@@ -50,20 +59,18 @@ export function PagedList<Item>({
       <ListSkeleton />
     );
   }
-  if (list.items.length === 0) return <EmptyState>{empty}</EmptyState>;
+  if (list.total === 0) return <EmptyState>{empty}</EmptyState>;
   return (
     <>
       {children(list.items)}
-      <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <p className="text-xs text-text-muted">
-          Mostrando {list.items.length} de {list.total}
-        </p>
-        {list.hasNextPage ? (
-          <Button disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-            {list.isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}
-          </Button>
-        ) : null}
-      </div>
+      <Pagination
+        label={label}
+        range={pageRange(list.page, PAGE_SIZE, list.items.length, list.total)}
+        total={list.total}
+        hasNext={list.page * PAGE_SIZE < list.total}
+        busy={list.isPlaceholderData}
+        onChange={list.setPage}
+      />
     </>
   );
 }

@@ -17,8 +17,13 @@ const FORM_ROUTES = /^\/pedidos\/(novo|[^/]+\/editar)$/;
 const ROUTE_PERMISSIONS: [RegExp, Permission][] = [
   [FORM_ROUTES, 'sales.write'],
   [/^\/compras(\/|$)/, 'purchasing'],
+  [/^\/estoque/, 'purchasing'],
+  [/^\/financeiro/, 'finance.read'],
   [/^\/configuracoes\/equipe/, 'team.manage'],
 ];
+
+/** O item de menu some para quem não alcança a tela dele. */
+const allowedBy = (href: string) => ROUTE_PERMISSIONS.find(([route]) => route.test(href))?.[1];
 
 export function AppFrame({ children }: { children: ReactNode }) {
   return (
@@ -31,8 +36,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
 function Frame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { can } = useSession();
-  const needed = ROUTE_PERMISSIONS.find(([route]) => route.test(pathname))?.[1];
-  const items = appItems.filter((item) => item.href !== '/compras' || can('purchasing'));
+  const needed = allowedBy(pathname);
+  const items = appItems.filter((item) => {
+    const permission = allowedBy(item.href);
+    return !permission || can(permission);
+  });
 
   return (
     <div className="flex min-h-dvh">

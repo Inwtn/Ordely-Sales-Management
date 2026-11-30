@@ -19,11 +19,13 @@ interface Props {
   base: CurrencyCode;
   rates: Rates;
   onClose: () => void;
+  /** Já escolhido, quando se parte da ficha dele. */
+  initialProduct?: ProductDto;
 }
 
 /** Compra de um produto escolhido na hora. */
 export function ProductPurchaseSheet(props: Props) {
-  const [product, setProduct] = useState<ProductDto>();
+  const [product, setProduct] = useState<ProductDto | undefined>(props.initialProduct);
   return (
     <Sheet
       open

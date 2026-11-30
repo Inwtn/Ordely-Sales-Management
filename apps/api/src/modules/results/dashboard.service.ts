@@ -13,12 +13,8 @@ import {
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { baseCurrencyOf, freeDemand } from '../purchasing/currency.js';
 import { toExpense, totalOf } from '../purchasing/expense-view.js';
+import { ReceivablesService, WITH_BALANCE } from './receivables.service.js';
 import { ResultsService } from './results.service.js';
-
-const WITH_BALANCE = {
-  lifecycle: 'confirmed' as const,
-  financialStatus: { in: ['pending', 'partially_paid'] as ('pending' | 'partially_paid')[] },
-};
 
 interface AttentionFilter {
   lifecycle?: 'confirmed';
@@ -39,6 +35,7 @@ export class DashboardService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
     private readonly results: ResultsService,
+    private readonly receivables: ReceivablesService,
     private readonly tenant: TenantContext,
   ) {}
 
@@ -76,7 +73,7 @@ export class DashboardService {
         where: { lifecycle: 'confirmed', confirmedAt: monthInstants(month) },
       }),
       finance ? this.weeks(month) : [],
-      finance ? this.debtors() : [],
+      finance ? this.receivables.byCustomer(DEBTORS) : [],
       this.prisma.order.count({ where: WITH_BALANCE }),
       this.unitsToBuy(),
     ]);
@@ -127,35 +124,6 @@ export class DashboardService {
       _sum: { amountMinor: true },
     });
     return String(sum._sum.amountMinor ?? 0n);
-  }
-
-  private async debtors(): Promise<DashboardDto['debtors']> {
-    const grouped = await this.prisma.order.groupBy({
-      by: ['customerId'],
-      where: WITH_BALANCE,
-      _sum: { totalMinor: true, paidMinor: true },
-      _count: { _all: true },
-    });
-    const top = grouped
-      .map((row) => ({
-        customerId: row.customerId,
-        balance: (row._sum.totalMinor ?? 0n) - (row._sum.paidMinor ?? 0n),
-        orders: row._count._all,
-      }))
-      .filter((row) => row.balance > 0n)
-      .sort((a, b) => (a.balance === b.balance ? 0 : a.balance > b.balance ? -1 : 1))
-      .slice(0, DEBTORS);
-    const customers = await this.prisma.customer.findMany({
-      where: { id: { in: top.map((row) => row.customerId) } },
-      select: { id: true, name: true },
-    });
-    const names = new Map(customers.map((customer) => [customer.id, customer.name]));
-    return top.map((row) => ({
-      customerId: row.customerId,
-      customerName: names.get(row.customerId) ?? '',
-      balanceMinor: String(row.balance),
-      orders: row.orders,
-    }));
   }
 
   private async unitsToBuy(): Promise<number> {
@@ -236,28 +204,51 @@ export class DashboardService {
     const salesMinor = finance ? await this.sales(range) : null;
     const receivedMinor = finance ? await this.received(range) : null;
     if (!can(role, 'profit.read')) return { salesMinor, receivedMinor, realizedProfitMinor: null };
-    // Entregue no mês: totalmente entregue, com a última entrega válida dentro dele.
+    const [profit] = await this.profits([month]);
+    return { salesMinor, receivedMinor, realizedProfitMinor: String(profit) };
+  }
+
+  /**
+   * Lucro realizado de meses seguidos, na ordem recebida: pedidos entregues em cada um menos as
+   * despesas gerais dele. Entregue no mês: totalmente entregue, com a última entrega válida nele.
+   */
+  async profits(months: readonly string[]): Promise<bigint[]> {
+    const from = monthInstants(months[0]!).gte;
+    const until = monthInstants(months.at(-1)!).lt;
     const delivered = await this.prisma.order.findMany({
       where: {
         fulfillmentStatus: 'delivered',
         deliveries: {
-          some: { revertedAt: null, deliveredAt: range },
-          none: { revertedAt: null, deliveredAt: { gte: range.lt } },
+          some: { revertedAt: null, deliveredAt: { gte: from, lt: until } },
+          none: { revertedAt: null, deliveredAt: { gte: until } },
         },
       },
-      select: { id: true, totalMinor: true },
+      select: {
+        id: true,
+        totalMinor: true,
+        deliveries: {
+          where: { revertedAt: null },
+          orderBy: { deliveredAt: 'desc' },
+          take: 1,
+          select: { deliveredAt: true },
+        },
+      },
     });
+    const byOrder = await this.results.realizedProfits(delivered);
     const base = await baseCurrencyOf(this.prisma);
     const general = await this.prisma.expense.findMany({
-      where: { purchaseCycleId: null, incurredOn: monthDates(month) },
+      where: {
+        purchaseCycleId: null,
+        incurredOn: { gte: monthDates(months[0]!).gte, lt: monthDates(months.at(-1)!).lt },
+      },
     });
-    const profit =
-      (await this.results.realizedProfits(delivered)) -
-      totalOf(general.map((expense) => toExpense(expense, base)));
-    return {
-      salesMinor,
-      receivedMinor,
-      realizedProfitMinor: String(profit),
-    };
+    const expenses = general.map((expense) => toExpense(expense, base));
+
+    return months.map((month) => {
+      const orders = delivered
+        .filter((order) => businessMonth(order.deliveries[0]!.deliveredAt) === month)
+        .reduce((sum, order) => sum + byOrder.get(order.id)!, 0n);
+      return orders - totalOf(expenses.filter((expense) => expense.incurredOn.startsWith(month)));
+    });
   }
 }

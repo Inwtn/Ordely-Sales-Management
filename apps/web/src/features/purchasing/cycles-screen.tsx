@@ -43,9 +43,6 @@ export function CyclesScreen() {
             <Link href="/compras/despesas" className={buttonClass()}>
               Despesas gerais
             </Link>
-            <Link href="/compras/sobras" className={buttonClass()}>
-              Sobras
-            </Link>
             <Link href="/compras/nova" className={buttonClass('primary')}>
               <Plus size={16} aria-hidden /> Nova lista
             </Link>

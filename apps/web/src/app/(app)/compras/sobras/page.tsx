@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { LeftoversScreen } from '@/features/purchasing/leftovers-screen';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Sobras' };
-
+/** As sobras passaram para o estoque (E10); quem guardou o endereço chega lá. */
 export default function Page() {
-  return <LeftoversScreen />;
+  redirect('/estoque');
 }

@@ -324,7 +324,8 @@ As partes somam exatamente `E`, e cada uma difere da proporção exata em menos 
 
 | Ausência | Motivo |
 |---|---|
-| Tabela de estoque ou saldo | A sobra é derivada de `purchase_lines`. Um saldo guardado à parte seria uma segunda fonte de verdade. |
+| Tabela de estoque ou saldo | A sobra é derivada de `purchase_lines`, e o que espera entrega, dos contadores de `order_items`. Um saldo guardado à parte seria uma segunda fonte de verdade. |
+| Lançamentos financeiros | O financeiro é uma consulta sobre `payments`, `purchase_lines` e `expenses` (PRODUCT §6.13). |
 | `receivables` | O saldo do pedido é `total − pago`. Uma tabela de contas a receber duplicaria o dado. |
 | Fornecedores | Fora do MVP. Se voltar, entra como `supplier_id` opcional em `purchase_lines`. |
 | Histórico de preços | Os snapshots em itens e compras já guardam o preço praticado. Uma tabela própria só se houver relatório que precise dela. |

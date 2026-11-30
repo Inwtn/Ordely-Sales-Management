@@ -8,6 +8,8 @@ import {
   signUp,
   test,
   uniqueEmail,
+  chooseAction,
+  expectNoAction,
 } from '../support/app.js';
 
 test.beforeEach(async ({ page }) => {
@@ -72,7 +74,7 @@ test('do pedido à lista, da compra de volta ao pedido e até a entrega', async 
   await expect(page.getByText('Não falta comprar nada nesta lista.')).toBeVisible();
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar CSV' }).click();
+  await chooseAction(page, 'Exportar CSV');
   const file = await download;
   expect(file.suggestedFilename()).toBe('Viagem-12-12.csv');
   expect(await readFile(await file.path(), 'utf8')).toContain('Sem categoria;Fone;P01;6;6;0');
@@ -87,7 +89,7 @@ test('do pedido à lista, da compra de volta ao pedido e até a entrega', async 
   await page.getByRole('button', { name: 'Confirmar entrega' }).click();
   await sheet.getByRole('button', { name: 'Entregar 1 un.' }).click();
   await expect(page.getByText('Entregue', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0);
+  await expectNoAction(page, 'Cancelar pedido');
   await expectAccessible(page, 'pedido entregue');
   await page.getByRole('button', { name: 'Desfazer' }).last().click();
   await confirmAction(page, 'Desfazer entrega');
@@ -135,18 +137,18 @@ test('remaneja, marca indisponível, imprime e fecha a lista', async ({ page }) 
   await expect(row).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  await page.getByRole('button', { name: 'Fechar lista' }).click();
+  await chooseAction(page, 'Fechar lista');
   await expectAccessible(page, 'confirmar fechamento');
   await confirmAction(page, 'Fechar lista');
   await expect(page.getByText('Lista fechada.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Comprar outro produto' })).toHaveCount(0);
+  await expectNoAction(page, 'Comprar outro produto');
   await expectAccessible(page, 'lista fechada');
 });
 
 test('guarda o que já existia como sobra e usa nos pedidos', async ({ page }) => {
   const product = await post(page, '/products', { name: 'Relógio' });
   const sheet = page.getByRole('dialog');
-  await page.goto('/compras/sobras');
+  await page.goto('/estoque');
   await page.getByRole('button', { name: 'Compra avulsa' }).click();
   await sheet.getByRole('button', { name: /^Adicionar produto/ }).click();
   await page.getByRole('option', { name: /Relógio/ }).click();
@@ -154,6 +156,7 @@ test('guarda o que já existia como sobra e usa nos pedidos', async ({ page }) =
   await sheet.getByLabel('Custo de cada unidade em BRL').fill('3000');
   await expectAccessible(page, 'compra avulsa');
   await sheet.getByRole('button', { name: 'Registrar compra' }).click();
+  await page.getByRole('button', { name: 'Detalhes de Relógio' }).click();
   await expect(page.getByText('4 disponíveis')).toBeVisible();
 
   const customer = await post(page, '/customers', { name: 'Carla' });
@@ -170,8 +173,9 @@ test('guarda o que já existia como sobra e usa nos pedidos', async ({ page }) =
   await sheet.getByRole('button', { name: 'Liberar 2 un.' }).click();
   await expect(page.getByText('Aguardando compra')).toBeVisible();
 
-  await page.goto('/compras/sobras');
-  await expectAccessible(page, 'sobras');
+  await page.goto('/estoque');
+  await page.getByRole('button', { name: 'Detalhes de Relógio' }).click();
+  await expectAccessible(page, 'estoque com sobra');
   await page.getByRole('button', { name: 'Alocar' }).click();
   await expect(page.getByText('2 disponíveis')).toBeVisible();
   await page.getByRole('button', { name: 'Dar baixa' }).click();

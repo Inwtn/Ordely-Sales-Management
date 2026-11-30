@@ -153,13 +153,29 @@ describe.skipIf(!databaseUrl)('purchase list performance', () => {
         })),
       });
     }
+    // Um pagamento por pedido do mês, para o financeiro ter movimentos de verdade.
+    const user = await prisma.user.findFirstOrThrow();
+    const paid = await prisma.order.findMany({ select: { id: true }, take: 2000 });
+    await prisma.payment.createMany({
+      data: paid.map((order) => ({
+        organizationId: organization.id,
+        orderId: order.id,
+        amountMinor: 10n,
+        currency: 'BRL',
+        method: 'pix' as const,
+        paidAt: new Date(),
+        idempotencyKey: randomUUID(),
+        recordedById: user.id,
+      })),
+    });
     const ana = createClient(context);
     await ana
       .post('/api/v1/auth/sign-in/email')
       .send({ email: 'ana@teste.dev', password: PASSWORD })
       .expect(200);
 
-    for (const path of ['orders', 'orders/overview', 'dashboard', 'customers', 'products']) {
+    const screens = ['orders', 'orders/overview', 'dashboard', 'dashboard/insights', 'finance'];
+    for (const path of [...screens, 'leftovers', 'customers', 'products']) {
       const times: number[] = [];
       for (let sample = 0; sample < SAMPLES; sample += 1) {
         const begin = performance.now();

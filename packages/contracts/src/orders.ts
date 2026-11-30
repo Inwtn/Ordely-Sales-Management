@@ -113,6 +113,8 @@ export const orderItemSchema = z.object({
   subtotalMinor: sumAmount,
   /** Sobra do produto que pode ser usada neste pedido. */
   leftoverAvailable: z.number().int(),
+  /** A última lista de compras em que o item entrou. */
+  cycle: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });
 
 export const deliveryInputSchema = z.object({

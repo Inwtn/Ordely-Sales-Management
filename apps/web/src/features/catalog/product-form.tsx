@@ -32,14 +32,14 @@ export function ProductForm({
   baseCurrency,
   onClose,
   onOpen,
-  onDuplicate,
+  onCreated,
 }: {
   product: ProductDto | null;
   template?: ProductDto | undefined;
   baseCurrency: CurrencyCode;
   onClose: () => void;
   onOpen: (product: ProductDto) => void;
-  onDuplicate: (product: ProductDto) => void;
+  onCreated?: (product: ProductDto) => void;
 }) {
   const queryClient = useQueryClient();
   const notify = useToast();
@@ -66,15 +66,11 @@ export function ProductForm({
         ? catalogApi.updateProduct(product.id, input)
         : catalogApi.createProduct(input);
     },
-    onSuccess: (saved) =>
-      done(product ? 'Produto atualizado.' : `Produto cadastrado com o SKU ${saved.sku}.`),
+    onSuccess: async (saved) => {
+      await done(product ? 'Produto atualizado.' : `Produto cadastrado com o SKU ${saved.sku}.`);
+      if (!product) onCreated?.(saved);
+    },
   });
-  const toggle = useMutation({
-    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      catalogApi.updateProduct(id, { active }),
-    onSuccess: (saved) => done(saved.active ? 'Produto reativado.' : 'Produto inativado.'),
-  });
-
   // Sugestão ao digitar, sem bloquear a criação (D9).
   const name = useDebounced(useWatch({ control: form.control, name: 'name' }).trim(), 300);
   const similar = useQuery({
@@ -116,25 +112,9 @@ export function ProductForm({
       onClose={() => void discarding(onClose)}
       footer={
         !editable ? null : (
-          <>
-            {product ? (
-              <>
-                <Button
-                  variant="ghost"
-                  disabled={toggle.isPending}
-                  onClick={() => toggle.mutate({ id: product.id, active: !product.active })}
-                >
-                  {product.active ? 'Inativar' : 'Reativar'}
-                </Button>
-                <Button variant="ghost" onClick={() => void discarding(() => onDuplicate(product))}>
-                  Duplicar
-                </Button>
-              </>
-            ) : null}
-            <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
-              {save.isPending ? 'Salvando…' : 'Salvar'}
-            </Button>
-          </>
+          <Button type="submit" form={FORM_ID} variant="primary" disabled={save.isPending}>
+            {save.isPending ? 'Salvando…' : 'Salvar'}
+          </Button>
         )
       }
     >
@@ -241,7 +221,7 @@ export function ProductForm({
             <Textarea maxLength={1000} {...form.register('description')} />
           </Field>
         </fieldset>
-        <FormError message={save.error?.message ?? toggle.error?.message} />
+        <FormError message={save.error?.message} />
       </form>
     </Sheet>
   );

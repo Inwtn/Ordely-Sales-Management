@@ -4,6 +4,7 @@ import type { ProductDto } from '@ordely/contracts';
 import { type CurrencyCode, isCurrencyCode, money } from '@ordely/domain';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Tags } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -23,11 +24,6 @@ import { ProductForm } from './product-form';
 const amount = (amountMinor: string, currency: string) =>
   isCurrencyCode(currency) ? formatMoney(money(BigInt(amountMinor), currency)) : '';
 
-interface Editing {
-  product: ProductDto | null;
-  template?: ProductDto;
-}
-
 export function ProductsScreen() {
   const { organization, can } = useSession();
   const creating = can('products.create');
@@ -37,7 +33,9 @@ export function ProductsScreen() {
   const searchRef = useSearchShortcut();
   const status = params.get('situacao') === 'inativos' ? 'inactive' : 'active';
   const categoryId = params.get('categoria') ?? '';
-  const [editing, setEditing] = useState<Editing>();
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const open = (product: ProductDto) => router.push(`/produtos/${product.id}`);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: catalogApi.categories });
@@ -81,7 +79,7 @@ export function ProductsScreen() {
               </Button>
             ) : null}
             {creating ? (
-              <Button variant="primary" onClick={() => setEditing({ product: null })}>
+              <Button variant="primary" onClick={() => setAdding(true)}>
                 <Plus size={16} aria-hidden /> Novo produto
               </Button>
             ) : null}
@@ -118,6 +116,7 @@ export function ProductsScreen() {
         </div>
       </div>
       <PagedList
+        label="produtos"
         list={list}
         empty={
           filtered ? (
@@ -144,7 +143,7 @@ export function ProductsScreen() {
           <RecordList
             label={messages.nav.products}
             rows={items}
-            onOpen={(product) => setEditing({ product })}
+            onOpen={open}
             columns={[
               { header: 'Produto', cell: (product) => product.name },
               {
@@ -167,15 +166,12 @@ export function ProductsScreen() {
           />
         )}
       </PagedList>
-      {editing ? (
+      {adding ? (
         <ProductForm
-          key={editing.product?.id ?? `new-${editing.template?.id ?? ''}`}
-          product={editing.product}
-          template={editing.template}
+          product={null}
           baseCurrency={baseCurrency}
-          onClose={() => setEditing(undefined)}
-          onOpen={(product) => setEditing({ product })}
-          onDuplicate={(template) => setEditing({ product: null, template })}
+          onClose={() => setAdding(false)}
+          onOpen={open}
         />
       ) : null}
       {categoriesOpen ? <CategoriesSheet onClose={() => setCategoriesOpen(false)} /> : null}

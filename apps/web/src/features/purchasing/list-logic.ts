@@ -1,4 +1,4 @@
-import type { AcquisitionStateDto, CycleRowDto, DemandDto } from '@ordely/contracts';
+import type { AcquisitionStateDto, CycleDto, CycleRowDto, DemandDto } from '@ordely/contracts';
 import { planAllocation, searchKey } from '@ordely/domain';
 
 export type ListFilter = 'missing' | 'partial' | 'bought' | 'unavailable' | 'all';
@@ -64,6 +64,18 @@ export interface PreviewLine {
   demand: DemandDto;
   receives: number;
   stillPending: number;
+}
+
+/** O que ainda falta comprar, em texto para enviar a quem vai às compras. */
+export function missingText(cycle: Pick<CycleDto, 'name' | 'rows'>): string {
+  const missing = cycle.rows.filter(LIST_FILTERS.missing.match);
+  return [
+    `${cycle.name}: ${missing.length > 0 ? 'falta comprar' : 'não falta comprar nada'}`,
+    '',
+    ...missing.map((row) => `${row.missing}x ${row.name}`),
+  ]
+    .join('\n')
+    .trim();
 }
 
 /** Quem recebe se a compra for registrada, pela mesma regra do servidor (PRODUCT §6.6). */

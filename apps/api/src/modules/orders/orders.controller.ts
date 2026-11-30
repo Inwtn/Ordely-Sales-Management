@@ -16,6 +16,7 @@ import {
   type DeliveryInput,
   type ReleaseInput,
   type OrderData,
+  type OrderNoteInput,
   type OrderQuery,
   type OrderTotalsQuery,
   type OrderUpdate,
@@ -25,6 +26,7 @@ import {
   deliveryInputSchema,
   releaseSchema,
   orderInputSchema,
+  orderNoteSchema,
   orderQuerySchema,
   orderTotalsQuerySchema,
   orderUpdateSchema,
@@ -70,6 +72,15 @@ export class OrdersController {
   @Get(':orderId/history')
   history(@Param('orderId', resourceId) id: string) {
     return this.orders.history(id);
+  }
+
+  @Requires('sales.write')
+  @Post(':orderId/notes')
+  note(
+    @Param('orderId', resourceId) id: string,
+    @Body(new ZodPipe(orderNoteSchema)) input: OrderNoteInput,
+  ) {
+    return this.orders.addNote(id, input);
   }
 
   @Requires('sales.write')

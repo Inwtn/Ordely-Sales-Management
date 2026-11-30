@@ -14,6 +14,7 @@ interface Data {
   paid?: 'refund' | 'keep' | null;
   refundedMinor?: string;
   reason?: string | null;
+  text?: string;
   fields?: string[];
   items?: { name: string; quantity: number }[];
   added?: { name: string; quantity: number }[];
@@ -62,6 +63,8 @@ export function describeEvent(event: OrderEventDto, currency: string): string {
       return `${data.draft ? 'Rascunho criado' : 'Pedido criado'}, total ${amount(
         typeof data.totalMinor === 'string' ? data.totalMinor : 0,
       )}`;
+    case 'order.note_added':
+      return `Anotação: ${data.text}`;
     case 'order.confirmed':
       return 'Pedido confirmado';
     case 'order.updated':

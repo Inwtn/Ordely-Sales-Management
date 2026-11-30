@@ -10,6 +10,7 @@ type Reader = Pick<
   | 'cycleProduct'
   | 'purchaseLine'
   | 'orderItem'
+  | 'order'
   | 'allocation'
   | 'organization'
   | 'currencyRate'
@@ -197,7 +198,38 @@ export async function readCycle(db: Reader, cycleId: string): Promise<CycleDto> 
     rows,
     suggestedRates: rates,
     ordersOutside: outside.length,
+    orders: await ordersOf(db, rows),
   };
+}
+
+/** Os pedidos da lista: o que foi pedido nela e o que já foi comprado para cada um. */
+async function ordersOf(db: Reader, rows: readonly CycleRowDto[]): Promise<CycleDto['orders']> {
+  const units = new Map<string, { units: number; allocated: number }>();
+  for (const demand of rows.flatMap((row) => row.demands)) {
+    const current = units.get(demand.orderId) ?? { units: 0, allocated: 0 };
+    current.units += demand.quantity;
+    current.allocated += demand.allocated;
+    units.set(demand.orderId, current);
+  }
+  const orders = await db.order.findMany({
+    where: { id: { in: [...units.keys()] } },
+    orderBy: { number: 'asc' },
+    select: {
+      id: true,
+      number: true,
+      totalMinor: true,
+      paidMinor: true,
+      customer: { select: { name: true } },
+    },
+  });
+  return orders.map((order) => ({
+    orderId: order.id,
+    orderNumber: order.number,
+    customerName: order.customer.name,
+    ...units.get(order.id)!,
+    totalMinor: String(order.totalMinor),
+    balanceMinor: String(order.totalMinor - order.paidMinor),
+  }));
 }
 
 function summaryOf(

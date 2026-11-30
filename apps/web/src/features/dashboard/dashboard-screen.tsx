@@ -1,10 +1,10 @@
 'use client';
 
-import { type AttentionOrderDto, type DashboardDto, dashboardSchema } from '@ordely/contracts';
+import { type DashboardDto, dashboardSchema, insightsSchema } from '@ordely/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { EmptyState, PageHeader, Panel } from '@/components/page-header';
+import { EmptyState, PageHeader } from '@/components/page-header';
 import { buttonClass } from '@/components/ui/button';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { Select } from '@/components/ui/select';
@@ -12,10 +12,12 @@ import { amountIn } from '@/features/orders/labels';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { api } from '@/lib/api';
-import { formatShortDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
-import { currentMonth, monthName, recentMonths, shiftMonth } from './months';
-import { WeekChart } from './week-chart';
+import { Attention } from './attention';
+import { Debtors } from './debtors';
+import { currentMonth, monthName, recentMonths } from './months';
+import { Sold } from './sold';
+import { Statement } from './statement';
 
 const MONTHS = 12;
 
@@ -66,54 +68,13 @@ export function DashboardScreen() {
           ) : null}
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <Flow data={data} amount={amount} />
-          <div
-            className={`grid items-start gap-4 ${
-              finance ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''
-            }`}
-          >
-            <div className="flex min-w-0 flex-col gap-4">
-              <Attention data={data} amount={amount} />
-              {finance ? (
-                <Panel title="Vendido e recebido por semana">
-                  <WeekChart weeks={data.weeks} amount={amount} />
-                </Panel>
-              ) : null}
-            </div>
-            {finance ? (
-              <div className="flex min-w-0 flex-col gap-4">
-                <Panel title="No mês" label="Período">
-                  <dl className="divide-y divide-border">
-                    {(
-                      [
-                        ['Vendas', 'salesMinor', ''],
-                        ['Recebido', 'receivedMinor', ''],
-                        [
-                          'Lucro realizado',
-                          'realizedProfitMinor',
-                          'Pedidos entregues, menos despesas gerais. ',
-                        ],
-                      ] as const
-                    ).map(([label, key, explanation]) => {
-                      const value = data.period[key];
-                      const before = data.previous[key];
-                      if (value === null || before === null) return null;
-                      return (
-                        <Indicator
-                          key={key}
-                          label={label}
-                          value={amount(value)}
-                          note={`${explanation}${monthName(shiftMonth(data.month, -1))}: ${amount(before)}`}
-                        />
-                      );
-                    })}
-                  </dl>
-                </Panel>
-                <Debtors data={data} amount={amount} />
-              </div>
-            ) : null}
-          </div>
+          {finance ? (
+            <Analysis month={month} data={data} amount={amount} />
+          ) : (
+            <Attention data={data} amount={amount} />
+          )}
         </div>
       )}
     </>
@@ -121,6 +82,46 @@ export function DashboardScreen() {
 }
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+/**
+ * A visão do negócio: o resultado dos seis meses e, abaixo, o que vendeu ao lado do que pede
+ * ação. A análise é lida à parte: soma seis meses, e o resto do painel não espera por ela.
+ */
+function Analysis({
+  month,
+  data,
+  amount,
+}: {
+  month: string;
+  data: DashboardDto;
+  amount: (minor: string) => string;
+}) {
+  const insights = useQuery({
+    queryKey: ['purchasing', 'insights', month],
+    queryFn: () => api.get(`/dashboard/insights?month=${month}`, insightsSchema),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+  return (
+    <>
+      {insights.data ? (
+        <Statement trend={insights.data.trend} amount={amount} ready={data.ordersReady} />
+      ) : insights.error ? (
+        <QueryState error={insights.error} onRetry={() => insights.refetch()} />
+      ) : (
+        <ListSkeleton />
+      )}
+      <div className="grid items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {/* No celular, o que pede ação vem antes do que vendeu. */}
+        <div className="flex min-w-0 flex-col gap-8 xl:order-2">
+          <Attention data={data} amount={amount} />
+          <Debtors data={data} aging={insights.data?.aging} amount={amount} />
+        </div>
+        {insights.data ? <Sold insights={insights.data} amount={amount} /> : null}
+      </div>
+    </>
+  );
+}
 
 /** O caminho de um pedido, da venda ao recebimento, com o que há em cada etapa. */
 function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
@@ -191,178 +192,5 @@ function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) =>
         </Link>
       ))}
     </nav>
-  );
-}
-
-function Debtors({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
-  if (data.debtors.length === 0) return null;
-  return (
-    <Panel title="Quem mais deve">
-      <ul className="divide-y divide-border">
-        {data.debtors.map((debtor) => (
-          <li key={debtor.customerId}>
-            <Link
-              href={`/pedidos?cliente=${debtor.customerId}&filtro=saldo`}
-              className="flex min-h-14 items-center gap-3 py-2 hover:bg-surface-subtle"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{debtor.customerName}</span>
-                <span className="block text-xs text-text-muted">
-                  {debtor.orders} {plural(debtor.orders, 'pedido', 'pedidos')}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono text-[13px]">{amount(debtor.balanceMinor)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
-}
-
-function Indicator({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    // Numa lista de descrição, termo e valores são filhos diretos do mesmo grupo.
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3">
-      <dt className="text-[13px] text-text-muted">{label}</dt>
-      <dd className="font-mono text-[18px] font-medium">{value}</dd>
-      <dd className="w-full text-xs text-text-muted">{note}</dd>
-    </div>
-  );
-}
-
-/** Primeiro o que pede ação, cada item com o caminho direto (PRODUCT §8). */
-function Attention({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
-  const purchasing = useSession().can('purchasing');
-  const { late, ready, unpaid, unavailable } = data.attention;
-  const nothing = late.total + ready.total + unpaid.total + unavailable.length === 0;
-  const due = (order: AttentionOrderDto) => {
-    const when = order.expectedDate
-      ? `previsto para ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
-      : 'sem previsão';
-    return order.balanceMinor === '0'
-      ? `${when} · pago`
-      : `${when} · deve ${amount(order.balanceMinor)}`;
-  };
-
-  return (
-    <Panel title={messages.dashboard.attention}>
-      {nothing ? <p className="pb-4 text-text-muted">{messages.dashboard.attentionEmpty}</p> : null}
-      <OrderGroup title="Atrasados" group={late} action="Abrir" detail={due} />
-      <OrderGroup
-        title="Prontos para entrega"
-        group={ready}
-        action="Entregar"
-        detail={due}
-        more="/pedidos?filtro=prontos"
-      />
-      <OrderGroup
-        title="Entregues com saldo"
-        group={unpaid}
-        action="Receber"
-        detail={(order) => `deve ${amount(order.balanceMinor)}`}
-        more="/pedidos?filtro=saldo"
-      />
-      {unavailable.length > 0 ? (
-        <Group title="Indisponíveis nas listas" count={unavailable.length}>
-          {unavailable.map((item) => (
-            <Item
-              key={`${item.cycleId}-${item.productId}`}
-              href={purchasing ? `/compras/${item.cycleId}?filtro=indisponivel` : '/pedidos'}
-              title={item.productName}
-              detail={`${item.cycleName}${item.waiting > 0 ? ` · pedidos esperam ${item.waiting}` : ''}`}
-              action={purchasing ? 'Ver lista' : 'Ver pedidos'}
-            />
-          ))}
-        </Group>
-      ) : null}
-    </Panel>
-  );
-}
-
-function OrderGroup({
-  title,
-  group,
-  action,
-  detail,
-  more,
-}: {
-  title: string;
-  group: DashboardDto['attention']['late'];
-  action: string;
-  detail: (order: AttentionOrderDto) => string;
-  more?: string;
-}) {
-  if (group.total === 0) return null;
-  const hidden = group.total - group.orders.length;
-  return (
-    <Group title={title} count={group.total}>
-      {group.orders.map((order) => (
-        <Item
-          key={order.orderId}
-          href={`/pedidos/${order.orderId}`}
-          title={`${order.customerName} #${order.number}`}
-          detail={detail(order)}
-          action={action}
-        />
-      ))}
-      {hidden > 0 ? (
-        <li className="py-2 text-xs text-text-muted">
-          {more ? (
-            <Link href={more} className="text-accent-text">
-              Mais {hidden} na lista de pedidos
-            </Link>
-          ) : (
-            `Mais ${hidden}.`
-          )}
-        </li>
-      ) : null}
-    </Group>
-  );
-}
-
-function Group({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <h3 className="flex items-center justify-between border-b border-border py-2 text-xs font-semibold text-text-muted">
-        {title} <span className="font-mono font-normal">{count}</span>
-      </h3>
-      <ul className="divide-y divide-border">{children}</ul>
-    </div>
-  );
-}
-
-function Item({
-  href,
-  title,
-  detail,
-  action,
-}: {
-  href: string;
-  title: string;
-  detail: string;
-  action: string;
-}) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="flex min-h-14 items-center justify-between gap-3 py-2 hover:bg-surface-subtle"
-      >
-        <span className="min-w-0">
-          <span className="block truncate font-semibold">{title}</span>
-          <span className="block truncate text-xs text-text-muted">{detail}</span>
-        </span>
-        <span className={buttonClass('secondary', 'sm', 'pointer-events-none')}>{action}</span>
-      </Link>
-    </li>
   );
 }

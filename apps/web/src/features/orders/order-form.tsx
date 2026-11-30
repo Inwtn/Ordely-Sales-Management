@@ -46,8 +46,16 @@ function suggestedDate(days: number | null): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** O que um pedido novo já traz: de uma ficha de cliente ou produto, ou de outro pedido. */
+export interface OrderStart {
+  customer?: OrderDto['customer'];
+  items?: DraftItem[];
+  discountMinor?: string;
+  notes?: string;
+}
+
 /** Uma tela só para o pedido novo e para a edição. */
-export function OrderForm({ order }: { order?: OrderDto }) {
+export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderStart }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const notify = useToast();
@@ -56,17 +64,19 @@ export function OrderForm({ order }: { order?: OrderDto }) {
   const currency = asCurrency(order?.currency ?? organization.baseCurrency);
   const amount = amountIn(currency);
 
-  const [customer, setCustomer] = useState(order?.customer ?? null);
-  const [items, setItems] = useState<DraftItem[]>(() => (order ? draftItemsOf(order) : []));
+  const [customer, setCustomer] = useState(order?.customer ?? start?.customer ?? null);
+  const [items, setItems] = useState<DraftItem[]>(() =>
+    order ? draftItemsOf(order) : (start?.items ?? []),
+  );
   const [discount, setDiscount] = useState<DiscountValues>(() => ({
     ...NO_DISCOUNT,
-    amountMinor: BigInt(order?.discountMinor ?? 0),
+    amountMinor: BigInt(order?.discountMinor ?? start?.discountMinor ?? 0),
   }));
   const [discountTouched, setDiscountTouched] = useState(false);
   const [expectedDate, setExpectedDate] = useState(() =>
     order ? (order.expectedDate ?? '') : suggestedDate(organization.defaultLeadDays),
   );
-  const [notes, setNotes] = useState(order?.notes ?? '');
+  const [notes, setNotes] = useState(order?.notes ?? start?.notes ?? '');
   const [advance, setAdvance] = useState(0n);
   const methods = acceptedMethods(organization.paymentMethods);
   const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);

@@ -93,6 +93,11 @@ export class ResultsService {
       return {
         itemId: item.id,
         productName: item.productName,
+        sources: item.allocations.map(({ quantity, line }) => ({
+          quantity,
+          unitCost: { amountMinor: String(line.unitCostMinor), currency: line.currency },
+          exchangeRate: line.exchangeRate.toFixed(),
+        })),
         ...itemCost({
           quantity: item.quantity,
           allocatedQuantity: item.allocatedQuantity,
@@ -130,6 +135,7 @@ export class ResultsService {
         productName: item.productName,
         estimatedCostMinor: text(item.estimatedMinor),
         realizedCostMinor: text(item.realizedMinor),
+        sources: item.sources,
       })),
     };
   }
@@ -202,31 +208,33 @@ export class ResultsService {
   }
 
   /**
-   * Lucro realizado de vários pedidos entregues: custo comprado mais a parte das despesas de
-   * cada lista, calculada uma vez por lista.
+   * Lucro realizado de cada um dos pedidos entregues: total menos o custo comprado e a parte
+   * das despesas de cada lista, calculada uma vez por lista.
    */
-  async realizedProfits(orders: readonly { id: string; totalMinor: bigint }[]): Promise<bigint> {
-    if (orders.length === 0) return 0n;
+  async realizedProfits(
+    orders: readonly { id: string; totalMinor: bigint }[],
+  ): Promise<Map<string, bigint>> {
+    const profits = new Map(orders.map((order) => [order.id, order.totalMinor]));
+    if (orders.length === 0) return profits;
     const base = await baseCurrencyOf(this.prisma);
     const allocations = await this.prisma.allocation.findMany({
-      where: { item: { orderId: { in: orders.map((order) => order.id) } } },
-      select: { quantity: true, line: { select: lineSelect } },
+      where: { item: { orderId: { in: [...profits.keys()] } } },
+      select: { quantity: true, line: { select: lineSelect }, item: { select: { orderId: true } } },
     });
-    const cost = allocations.reduce(
-      (sum, allocation) => sum + this.cost(allocation.quantity, allocation.line, base),
-      0n,
-    );
+    const subtract = (orderId: string, value: bigint) => {
+      const current = profits.get(orderId);
+      if (current !== undefined) profits.set(orderId, current - value);
+    };
+    for (const { quantity, line, item } of allocations) {
+      subtract(item.orderId, this.cost(quantity, line, base));
+    }
     const cycleIds = [
       ...new Set(allocations.flatMap((allocation) => allocation.line.purchaseCycleId ?? [])),
     ];
-    const wanted = new Set(orders.map((order) => order.id));
-    let expenses = 0n;
     for (const cycleId of cycleIds) {
-      for (const [orderId, share] of await this.shares(cycleId, base)) {
-        if (wanted.has(orderId)) expenses += share;
-      }
+      for (const [orderId, share] of await this.shares(cycleId, base)) subtract(orderId, share);
     }
-    return orders.reduce((sum, order) => sum + order.totalMinor, 0n) - cost - expenses;
+    return profits;
   }
 
   private allocationsOf(cycleId: string) {

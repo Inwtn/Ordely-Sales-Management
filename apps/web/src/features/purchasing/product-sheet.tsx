@@ -37,15 +37,21 @@ export function ProductSheet({
   cycle,
   row,
   base,
+  fixing,
   onClose,
 }: {
   cycle: CycleDto;
   row: CycleRowDto;
   base: CurrencyCode;
+  /** Abre direto na correção desta compra. */
+  fixing?: string | undefined;
   onClose: () => void;
 }) {
   const open = cycle.status === 'open';
-  const [step, setStep] = useState<Step>(null);
+  const [step, setStep] = useState<Step>(() => {
+    const purchase = row.purchases.find((found) => found.id === fixing);
+    return purchase ? { purchase } : null;
+  });
   const toProduct = () => setStep(null);
   const back = { label: row.name, onClick: toProduct };
 

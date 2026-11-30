@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CancelOrderInput,
   OrderData,
@@ -6,6 +6,7 @@ import type {
   OrderEventDto,
   OrderFilter,
   OrderItemInput,
+  OrderNoteInput,
   OrderOverviewDto,
   OrderQuery,
   OrderSummaryDto,
@@ -137,6 +138,16 @@ export class OrdersService {
       occurredAt: event.occurredAt.toISOString(),
       data: event.data as Record<string, unknown> | null,
     }));
+  }
+
+  /** Uma anotação entra no histórico e não muda o pedido. */
+  async addNote(id: string, { text }: OrderNoteInput): Promise<OrderEventDto[]> {
+    await this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id }, select: { id: true } });
+      if (!order) throw new NotFoundException();
+      await this.record(tx, id, 'order.note_added', { text });
+    });
+    return this.history(id);
   }
 
   async create(input: OrderData, idempotencyKey: string | undefined): Promise<OrderDto> {
