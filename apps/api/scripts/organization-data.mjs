@@ -27,6 +27,7 @@ export const ORGANIZATION_TABLES = [
   'organization_logos',
   'payments',
   'product_categories',
+  'product_photos',
   'products',
   'purchase_cycles',
   'purchase_lines',
