@@ -27,6 +27,7 @@ describe('product form values', () => {
         estimatedCost: { amountMinor: '999999999999999', currency: 'PYG' },
         suggestedPriceMinor: '459990',
         active: true,
+        photoVersion: null,
       },
       'BRL',
     );

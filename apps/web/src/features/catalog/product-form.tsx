@@ -3,6 +3,7 @@
 import { type ProductDto, productInputSchema } from '@ordely/contracts';
 import type { CurrencyCode } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
@@ -17,6 +18,7 @@ import { useSession } from '@/features/session/session-gate';
 import { currencyOptions } from '@/lib/currencies';
 import { catalogApi } from './api';
 import { CategoryField } from './category-field';
+import { PhotoButton, PhotoField, savePhoto } from './photo-field';
 import { type ProductValues, inputOf, valuesOf } from './product-values';
 
 const FORM_ID = 'product-form';
@@ -53,6 +55,7 @@ export function ProductForm({
     staleTime: 0,
   });
   const { errors, isDirty } = form.formState;
+  const [photo, setPhoto] = useState<File | null>(null);
 
   const done = async (message: string) => {
     await queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -67,7 +70,18 @@ export function ProductForm({
         : catalogApi.createProduct(input);
     },
     onSuccess: async (saved) => {
-      await done(product ? 'Produto atualizado.' : `Produto cadastrado com o SKU ${saved.sku}.`);
+      // O produto novo precisa existir antes de receber a foto.
+      let failed = '';
+      if (!product && photo) {
+        await savePhoto(saved.id, photo).catch((error: Error) => (failed = error.message));
+      }
+      await done(
+        failed
+          ? `Produto cadastrado, mas a foto não foi: ${failed}`
+          : product
+            ? 'Produto atualizado.'
+            : `Produto cadastrado com o SKU ${saved.sku}.`,
+      );
       if (!product) onCreated?.(saved);
     },
   });
@@ -96,7 +110,7 @@ export function ProductForm({
   /** Segue adiante se nada foi mudado, ou se a pessoa aceitar perder o que mudou. */
   const discarding = async (then: () => void) => {
     const sure =
-      !isDirty ||
+      (!isDirty && !photo) ||
       (await ask({
         title: 'Descartar as alterações?',
         confirm: 'Descartar',
@@ -118,6 +132,21 @@ export function ProductForm({
         )
       }
     >
+      {product ? (
+        <div className="mb-4">
+          <PhotoField product={product} editable={editable} />
+        </div>
+      ) : (
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <PhotoButton
+            label={photo ? 'Trocar foto' : 'Adicionar foto'}
+            onPick={(file) => setPhoto(file)}
+          />
+          <span className="min-w-0 truncate text-xs text-text-muted">
+            {photo ? photo.name : 'Opcional. Aparece nas listas de pedidos e de compras.'}
+          </span>
+        </div>
+      )}
       <form
         id={FORM_ID}
         noValidate

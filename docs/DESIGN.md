@@ -50,6 +50,17 @@ Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. 
 - **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora delas, laranja é a ação primária.
 - **Uma barra por unidade.** Cada unidade pedida é uma barra, preenchida quando atendida.
 
+### Listas com foto (30/11/2026)
+
+O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, reprovou blocos com ícones, selos e gráficos por parecerem feitos por IA. Aprovada em maquete a direção que vale para as listas:
+
+- **Foto do produto** nas listas de pedidos, compras, produtos e clientes; sem foto, a inicial.
+- **Sub-abas** para a etapa ou a categoria, só com o nome; o total da aba escolhida fica na linha de baixo.
+- **O próximo passo em palavras** ("Entregar 2 un.", "Receber") no lugar de selos.
+- **O registro escolhido num trilho ao lado**, nas telas a partir de 1280 px; nas menores, abre a tela dele.
+- **Archivo expandida** em títulos e valores; Inter no resto, inclusive nas abas.
+- Continuam fora: quadro em colunas (reprovado), gráficos pequenos em linhas de lista (reprovados) e cartões de número.
+
 ### Referências de aprendizado (sem copiar)
 
 Linear (hierarquia e navegação), Stripe (números como protagonistas), Shopify Admin (pedido como centro operacional), Attio (densidade), Mercury (apresentação de saldo), Vercel (consistência de tokens).
@@ -98,14 +109,15 @@ Contraste verificado no navegador: todo texto visível das telas do protótipo a
 ## 3. Tipografia
 
 - **Inter** para a interface e a marca (tipografia do catálogo).
-- **JetBrains Mono** para números, valores, SKU e contagens, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
+- **Archivo** na largura expandida (classe `font-display`) para títulos de tela e de seção, valores em destaque e nomes de grupo (30/11/2026).
+- **JetBrains Mono** para valores em tabelas, SKU e contagens, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
 
 Servidas pelo próprio app (`next/font`).
 
 | Uso | Tamanho | Peso |
 |---|---|---|
-| Número do cabeçalho | 34 px no celular, 52 px no desktop (mono) | 600 |
-| Título da tela | 16 / 20 px | 700 |
+| Número do cabeçalho | 30 px no celular, 48 px no desktop (Archivo) | 700 |
+| Título da tela | 22 / 28 px (Archivo) | 700 |
 | Nome em linha de lista | 15 px no celular, 13 px no desktop | 600 |
 | Metadados | 12 px | 400 |
 | Título de grupo | 12 px | 700 |
@@ -117,7 +129,7 @@ Servidas pelo próprio app (`next/font`).
 
 - Base de 4 px.
 - Linha de lista com no mínimo 56 px; alvo de toque mínimo de 44 px no celular.
-- Raios: 4 px em botões, campos, listas suspensas e quadros; 8 px em painéis e diálogos. Redondo só o ponto de situação e o botão de opção.
+- Raios: 4 px em botões, campos, listas suspensas e quadros; 8 px em painéis, diálogos, fotos e no destaque da linha. Redondo só o ponto de situação e o botão de opção.
 - Sem sombra em superfícies estáticas. Só painéis, diálogos, listas suspensas e avisos.
 - Conteúdo com no máximo 1240 px.
 - Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (conferido nos testes de navegador).
@@ -173,6 +185,8 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **Panel** | Seção com filete no alto e título, sem caixa. |
 | **Pagination** | A única navegação entre páginas: o trecho mostrado ("1–30 de 41") à esquerda; "Anterior", "Página X de Y" e "Próxima" à direita. No celular, os botões ficam só com a seta. Some quando tudo cabe numa página. |
 | **FilterTabs** | Abas com contagem; a ativa tem um traço laranja embaixo. |
+| **StageTabs** e **TabTotal** | Sub-abas de etapa ou categoria, só com o nome e a fatia da fita; o total da escolhida vem na linha de baixo. |
+| **ProductPhoto** e **PhotoStack** | A foto do produto, ou a inicial. A pilha sobrepõe só quem tem foto. |
 | **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno laranja; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
 | **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
@@ -255,7 +269,8 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
 - **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
 - As ações da lista (comprar outro produto, CSV, imprimir, compartilhar, despesa, fechar) ficam no botão "Ações" do cabeçalho, que não empurra o primeiro produto.
-- (30/11/2026) No desktop, abas **Produtos · Pedidos · Compras feitas**, com "Corrigir" em cada compra de lista aberta; no celular, as duas últimas abrem em folhas, pelo menu "Ações". O cabeçalho ganha o total dos pedidos e as despesas em telas largas.
+- (30/11/2026) As categorias são sub-abas (**Todas** e uma por categoria, quando há mais de uma), com o quanto falta gastar na linha de baixo; cada produto traz a foto. No celular, o aviso de pedido fora da lista ocupa uma linha.
+- (30/11/2026) No desktop, o cabeçalho alterna **Produtos · Pedidos · Compras feitas**, com "Corrigir" em cada compra de lista aberta; no celular, as duas últimas abrem em folhas, pelo menu "Ações". O cabeçalho ganha o total dos pedidos e as despesas em telas largas.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
 ### Novo pedido
@@ -268,6 +283,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
 - **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em laranja; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
+- **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
 - **Cliente:** Novo pedido, Receber, Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
 - **Produto:** Novo pedido com ele, Compra avulsa, Editar, Duplicar e Inativar; pedidos; compras recentes e cadastro. O clique na lista abre a ficha.
 
@@ -284,8 +300,8 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Movimentos de 15 em 15 e quem deve de 8 em 8, com `Pagination`; o CSV leva todos.
 
 ### Pedidos, Clientes e Produtos (listas)
-- Pedidos: tabela ou lista com nº, cliente, data, status, total e saldo; filtros rápidos por status e "Com saldo".
-- Clientes e Produtos: lista simples; o clique abre a ficha.
+- Pedidos (30/11/2026): abas Entregar, Comprar, Receber, Concluídos, Todos e, quando houver, Rascunhos e Cancelados. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada linha: fotos, cliente e número, produtos, próximo passo, total e saldo. A partir de 1280 px, o pedido escolhido abre no trilho com etapas, ações, itens, conta e histórico.
+- Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações
 - Três abas: **Loja** (organização, contato, vendas, mensagens, logo e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.

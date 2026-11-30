@@ -52,9 +52,18 @@ export async function expectAccessible(page: Page, screen: string): Promise<void
     await page.emulateMedia({ colorScheme: theme });
     // A folha entra com uma transição curta, que altera as cores enquanto dura. Uma animação
     // interrompida (o esqueleto que dá lugar à lista) também conta como terminada.
-    await page.evaluate(() =>
-      Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
-    );
+    // A transição de algo escondido (dentro de um bloco recolhido) nunca termina, e o axe não
+    // o examina: só se espera o que está à vista, com um teto.
+    await page.evaluate(() => {
+      const visible = document.getAnimations().filter((animation) => {
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        return target?.checkVisibility() ?? true;
+      });
+      return Promise.race([
+        Promise.allSettled(visible.map((animation) => animation.finished)),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+    });
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();

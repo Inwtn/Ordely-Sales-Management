@@ -31,9 +31,17 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   return <input className={`${controlClass} ${className}`} {...props} />;
 }
 
-export function SearchField({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+export function SearchField({
+  label,
+  full = false,
+  ...props
+}: ComponentProps<'input'> & {
+  label: string;
+  /** Ocupa a largura da lista, em vez da largura fixa das barras de filtro. */
+  full?: boolean;
+}) {
   return (
-    <label className="relative flex min-w-0 items-center md:w-80">
+    <label className={`relative flex min-w-0 items-center ${full ? 'w-full' : 'md:w-80'}`}>
       <Search
         size={16}
         aria-hidden

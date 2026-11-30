@@ -21,6 +21,7 @@ const row: CycleRowDto = {
   name: '=Fone "bom"',
   sku: 'P01',
   categoryName: 'Áudio',
+  photoVersion: null,
   needed: 6,
   missing: 6,
   bought: 0,

@@ -152,9 +152,10 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Novo pedido' }).filter({ visible: true }),
   ).toHaveCount(1);
-  await page.getByRole('button', { name: /^Com saldo/ }).click();
-  await expect(page.getByText('Nenhum pedido com esses filtros.')).toBeVisible();
-  await page.getByRole('button', { name: /^Cancelados/ }).click();
+  // As etapas são abas; a de quem deve depois de receber a mercadoria está vazia.
+  await page.getByRole('button', { name: 'Receber', exact: true }).click();
+  await expect(page.getByText('Nenhum pedido entregue com saldo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelados', exact: true }).click();
   await expect(page.getByRole('button', { name: /João Silva/ })).toBeVisible();
   await page.getByRole('searchbox').fill('maria');
   await expect(page.getByText('Nenhum pedido com esses filtros.')).toBeVisible();

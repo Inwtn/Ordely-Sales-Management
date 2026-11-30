@@ -147,6 +147,7 @@ export const cycleRowSchema = z.object({
   name: z.string(),
   sku: z.string(),
   categoryName: z.string().nullable(),
+  photoVersion: z.string().nullable(),
   needed: z.number().int(),
   missing: z.number().int(),
   bought: z.number().int(),

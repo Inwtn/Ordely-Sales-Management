@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerDto } from '@ordely/contracts';
+import type { CustomerRowDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -8,42 +8,52 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/field';
-import { FilterTabs } from '@/components/ui/filter-tabs';
-import { RecordList } from '@/components/ui/record-list';
+import { PhotoStack } from '@/components/ui/product-photo';
+import { StageTabs, TabTotal } from '@/components/ui/stage-tabs';
 import { PagedList, usePagedList } from '@/features/list/paged-list';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
+import { ordersApi } from '@/features/orders/api';
+import { amountIn } from '@/features/orders/labels';
 import { useSession } from '@/features/session/session-gate';
-import { formatPhone } from '@/lib/format';
+import { formatPhone, formatShortDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import { type CustomerStatus, customersApi } from './api';
 import { CustomerForm } from './customer-form';
 
-const contactOf = (customer: CustomerDto) => {
-  const number = customer.whatsapp ?? customer.phone;
-  return number ? formatPhone(number) : '';
-};
+const TABS: { value: CustomerStatus; slug: string; label: string }[] = [
+  { value: 'owing', slug: 'saldo', label: 'Com saldo' },
+  { value: 'active', slug: 'todos', label: 'Todos' },
+  { value: 'archived', slug: 'arquivados', label: 'Arquivados' },
+];
 
 export function CustomersScreen() {
   const { params, set, search, setSearch, term } = useFilters();
-  const editable = useSession().can('sales.write');
+  const { organization, can } = useSession();
+  const editable = can('sales.write');
+  const amount = amountIn(organization.baseCurrency);
   const searchRef = useSearchShortcut();
-  const status: CustomerStatus = params.get('situacao') === 'arquivados' ? 'archived' : 'active';
   const router = useRouter();
   const [creating, setCreating] = useState(false);
 
-  const list = usePagedList(['customers', 'list', status, term], (offset) =>
-    customersApi.list({ status, search: term, offset }),
-  );
   const counts = useQuery({
     queryKey: ['customers', 'counts', term],
     queryFn: async () => {
-      const [active, archived] = await Promise.all(
-        (['active', 'archived'] as const).map((value) =>
-          customersApi.list({ status: value, search: term, limit: 1 }),
-        ),
+      const [owing, active, archived] = await Promise.all(
+        TABS.map((tab) => customersApi.list({ status: tab.value, search: term, limit: 1 })),
       );
-      return { active: active!.total, archived: archived!.total };
+      return { owing: owing!.total, active: active!.total, archived: archived!.total };
     },
+  });
+  // Sem escolha, quem deve vem primeiro; numa busca, todos.
+  const chosen = TABS.find((tab) => tab.slug === params.get('situacao'))?.value;
+  const status: CustomerStatus | undefined =
+    chosen ?? (term ? 'active' : counts.data && (counts.data.owing > 0 ? 'owing' : 'active'));
+
+  // O total em aberto da loja é do financeiro.
+  const receivable = useQuery({
+    queryKey: ['orders', 'overview', ''],
+    queryFn: () => ordersApi.overview(),
+    enabled: can('finance.read'),
   });
 
   const newCustomer = editable ? (
@@ -58,64 +68,182 @@ export function CustomersScreen() {
         title={messages.nav.customers}
         description={
           counts.data
-            ? `${counts.data.active} ${term ? 'encontrados' : 'clientes ativos'}`
+            ? term
+              ? `${counts.data.active} encontrados`
+              : `${counts.data.active} ativos · ${counts.data.owing} com saldo`
             : undefined
         }
         actions={newCustomer}
       />
-      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-2">
         <SearchField
+          full
           ref={searchRef}
           label="Buscar por nome ou telefone"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <FilterTabs
+        <StageTabs
           label="Situação"
-          value={status}
-          onChange={(value) => set('situacao', value === 'archived' ? 'arquivados' : '')}
-          options={[
-            { value: 'active', label: 'Ativos', count: counts.data?.active ?? 0 },
-            { value: 'archived', label: 'Arquivados', count: counts.data?.archived ?? 0 },
-          ]}
+          tabs={TABS.map(({ value, label }) => ({ value, label }))}
+          value={status ?? 'active'}
+          onChange={(value) => set('situacao', TABS.find((tab) => tab.value === value)!.slug)}
         />
       </div>
-      <PagedList
-        label="clientes"
-        list={list}
-        empty={
-          term ? (
-            <>
-              <p>Nenhum cliente encontrado para “{term}”.</p>
-              <Button className="mt-3" onClick={() => setSearch('')}>
-                Limpar busca
-              </Button>
-            </>
-          ) : status === 'archived' ? (
-            'Nenhum cliente arquivado.'
-          ) : (
-            'Cadastre o primeiro cliente: só o nome é obrigatório.'
-          )
-        }
-      >
-        {(items) => (
-          <RecordList
-            label={messages.nav.customers}
-            rows={items}
-            onOpen={(customer) => router.push(`/clientes/${customer.id}`)}
-            columns={[
-              { header: 'Nome', cell: (customer) => customer.name },
-              { header: 'Contato', cell: contactOf },
-              { header: 'E-mail', cell: (customer) => customer.email },
-            ]}
-            summary={(customer) => ({
-              title: customer.name,
-              meta: contactOf(customer) || customer.email || 'Sem contato',
-            })}
-          />
-        )}
-      </PagedList>
+      {status && counts.data ? (
+        <TabTotal
+          value={
+            status === 'owing' && !term && receivable.data?.receivableMinor
+              ? amount(receivable.data.receivableMinor)
+              : undefined
+          }
+        >
+          {status === 'owing' && !term && receivable.data?.receivableMinor ? (
+            <span>em aberto</span>
+          ) : null}
+          <span>
+            {counts.data[status]} {counts.data[status] === 1 ? 'cliente' : 'clientes'}
+          </span>
+        </TabTotal>
+      ) : null}
+      {status ? (
+        <List
+          key={status}
+          status={status}
+          term={term}
+          amount={amount}
+          onClear={() => setSearch('')}
+          onOpen={(customer) => router.push(`/clientes/${customer.id}`)}
+        />
+      ) : null}
       {creating ? <CustomerForm customer={null} onClose={() => setCreating(false)} /> : null}
     </>
+  );
+}
+
+function List({
+  status,
+  term,
+  amount,
+  onClear,
+  onOpen,
+}: {
+  status: CustomerStatus;
+  term: string;
+  amount: (minor: string) => string;
+  onClear: () => void;
+  onOpen: (customer: CustomerRowDto) => void;
+}) {
+  const list = usePagedList(['customers', 'list', status, term], (offset) =>
+    customersApi.list({ status, search: term, offset }),
+  );
+  return (
+    <PagedList
+      label="clientes"
+      list={list}
+      empty={
+        term ? (
+          <>
+            <p>Nenhum cliente encontrado para “{term}”.</p>
+            <Button className="mt-3" onClick={onClear}>
+              Limpar busca
+            </Button>
+          </>
+        ) : status === 'archived' ? (
+          'Nenhum cliente arquivado.'
+        ) : status === 'owing' ? (
+          'Ninguém está devendo.'
+        ) : (
+          'Cadastre o primeiro cliente: só o nome é obrigatório.'
+        )
+      }
+    >
+      {(items) => (
+        <ul aria-label={messages.nav.customers} className="mt-1">
+          {items.map((customer) => (
+            <li key={customer.id} className="border-b border-border last:border-b-0">
+              <Row customer={customer} amount={amount} onOpen={() => onOpen(customer)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </PagedList>
+  );
+}
+
+function Row({
+  customer,
+  amount,
+  onOpen,
+}: {
+  customer: CustomerRowDto;
+  amount: (minor: string) => string;
+  onOpen: () => void;
+}) {
+  const number = customer.whatsapp ?? customer.phone;
+  const owes = customer.balanceMinor !== '0';
+  const contact = number ? formatPhone(number) : (customer.email ?? 'Sem contato');
+  const about = [
+    customer.orders > 0
+      ? `${customer.orders} ${customer.orders === 1 ? 'pedido' : 'pedidos'}`
+      : null,
+    customer.lastOrderOn
+      ? `último em ${formatShortDate(new Date(`${customer.lastOrderOn}T12:00:00Z`))}`
+      : null,
+  ];
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="-mx-2 grid min-h-16 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-2.5 text-left -outline-offset-2 hover:bg-surface-subtle md:grid-cols-[minmax(0,1fr)_7rem_8rem_8rem]"
+    >
+      <span className="min-w-0">
+        <span className="block truncate text-[15px] font-semibold md:text-[14px]">
+          {customer.name}
+        </span>
+        <span className="block truncate text-xs text-text-muted">
+          {/* No celular, o contato só aparece quando não há pedidos a contar. */}
+          <span className={customer.orders > 0 ? 'max-md:hidden' : ''}>
+            {contact}
+            {customer.orders > 0 ? ' · ' : ''}
+          </span>
+          {about.filter(Boolean).join(' · ')}
+        </span>
+      </span>
+      <span className="hidden md:block">
+        {customer.products.length > 0 ? (
+          <>
+            <PhotoStack products={customer.products} size="sm" />
+            <span className="sr-only">
+              Mais compra: {customer.products.map((product) => product.name).join(', ')}
+            </span>
+          </>
+        ) : null}
+      </span>
+      <span className="hidden text-right md:block">
+        {customer.orders > 0 ? (
+          <>
+            <span className="font-display block text-[14px] font-semibold">
+              {amount(customer.purchasedMinor)}
+            </span>
+            <span className="block text-xs text-text-muted">comprado</span>
+          </>
+        ) : null}
+      </span>
+      <span className="text-right">
+        {owes ? (
+          <>
+            <span className="font-display block text-[14px] font-semibold text-warning">
+              {amount(customer.balanceMinor)}
+            </span>
+            <span className="block text-xs text-text-muted">a receber</span>
+          </>
+        ) : (
+          <span className="text-xs text-text-muted">
+            {customer.orders > 0 ? 'em dia' : 'sem pedidos'}
+          </span>
+        )}
+      </span>
+    </button>
   );
 }

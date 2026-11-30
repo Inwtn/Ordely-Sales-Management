@@ -3,6 +3,7 @@ import type { CycleDto, CycleRowDto, CycleSummaryDto } from '@ordely/contracts';
 import { type CurrencyCode, acquisitionState, costInBase, isCurrencyCode } from '@ordely/domain';
 import type { Transaction } from '../orders/transaction.js';
 import { freeDemand, baseCurrencyOf, suggestedRates } from './currency.js';
+import { photoVersionOf } from '../catalog/photo.js';
 
 type Reader = Pick<
   Transaction,
@@ -59,6 +60,7 @@ export async function readCycle(db: Reader, cycleId: string): Promise<CycleDto> 
           estimatedCostMinor: true,
           estimatedCostCurrency: true,
           category: { select: { name: true } },
+          photo: { select: { updatedAt: true } },
         },
       },
     },
@@ -161,6 +163,7 @@ export async function readCycle(db: Reader, cycleId: string): Promise<CycleDto> 
       name: row.product.name,
       sku: row.product.sku,
       categoryName: row.product.category?.name ?? null,
+      photoVersion: photoVersionOf(row.product.photo),
       needed,
       missing,
       bought: total,

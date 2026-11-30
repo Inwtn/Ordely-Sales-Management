@@ -19,6 +19,7 @@ import { paymentMethodLabels } from '@/features/orders/labels';
 import { useSession } from '@/features/session/session-gate';
 import { StoreLogo } from '@/features/session/store-logo';
 import { ME_KEY } from '@/features/session/use-me';
+import { shrinkImage } from '@/lib/image';
 import { settingsApi } from './api';
 import { Section } from './section';
 
@@ -217,24 +218,6 @@ function Messages({ store }: { store: OrganizationDto }) {
 
 const LOGO_SIDE = 512;
 
-/** Reduz e converte no navegador, para o arquivo caber no limite do servidor. */
-async function shrink(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file);
-  for (const side of [LOGO_SIDE, LOGO_SIDE / 2]) {
-    const scale = Math.min(1, side / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    // Sem suporte a WebP, o navegador devolve PNG.
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/webp', 0.9),
-    );
-    if (blob && blob.size <= LOGO_MAX_BYTES) return blob;
-  }
-  throw new Error('A imagem é grande demais. Use uma menor.');
-}
-
 export function LogoSection() {
   const { organization } = useSession();
   const notify = useToast();
@@ -243,11 +226,7 @@ export function LogoSection() {
   const input = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const image = await shrink(file).catch((error: unknown) => {
-        throw error instanceof Error && error.message.startsWith('A imagem')
-          ? error
-          : new Error('Não foi possível ler a imagem. Use PNG, JPEG ou WebP.');
-      });
+      const image = await shrinkImage(file, LOGO_SIDE, LOGO_MAX_BYTES);
       await settingsApi.saveLogo(image);
     },
     onSuccess: async () => {

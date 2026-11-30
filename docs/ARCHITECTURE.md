@@ -164,7 +164,7 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 
 Um recurso de outra organização responde `404`, nunca `403`.
 
-**Arquivos enviados.** Só a logo da loja. Chega como o próprio arquivo (teto de 256 KB, reduzido antes no navegador), tem o tipo conferido pela assinatura dos bytes (SVG recusado) e é servida por uma rota com sessão, com `nosniff`. Fica no banco; um armazenamento de arquivos entra quando houver imagens de produto.
+**Arquivos enviados.** A logo da loja e a foto de cada produto. Chegam como o próprio arquivo (teto de 256 KB, reduzido antes no navegador), têm o tipo conferido pela assinatura dos bytes (SVG recusado) e são servidos por rotas com sessão, com `nosniff`. A foto leva a versão no endereço e pode ficar guardada no navegador de quem a viu (`Cache-Control: private`). Ficam no banco; um armazenamento de arquivos entra se o volume de fotos pesar nele.
 
 **Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor.
 

@@ -311,6 +311,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Estado (30/11/2026): construída, ainda não publicada**
 - Feito: todo o escopo acima. Telas Financeiro (PRODUCT §6.13) e Estoque (PRODUCT §6.6), que substitui a de sobras, e o gráfico de lucro realizado por mês no painel. No mesmo dia, a pedido do dono do projeto: painel com a análise do negócio (PRODUCT §8), estoque em lista e uma paginação única em todas as listas. A primeira versão do painel, em blocos, foi reprovada e refeita (DESIGN §9); falta a aprovação visual. Ainda em 30/11/2026, fichas completas de pedido, cliente, produto e lista de compras (PRODUCT §6.11), com anotação no histórico, duplicar pedido e recibo sem valor fiscal.
+- Ainda em 30/11/2026, depois de três maquetes: listas com foto do produto, sub-abas por etapa e categoria e o pedido num trilho ao lado (DESIGN §1). Traz uma migração (`product_photos`).
 - Critérios cobertos por testes de integração (totais contra consultas de referência, estoque contra as compras) e de navegador (escritos; conferir a execução na CI).
 - Pendente: a meta de 300 ms é conferida na CI, com Postgres de verdade; publicar; conferir no endereço publicado.
 

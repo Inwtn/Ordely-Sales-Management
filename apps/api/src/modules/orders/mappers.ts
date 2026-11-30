@@ -1,5 +1,6 @@
 import type { OrderDto, OrderSummaryDto, PaymentDto } from '@ordely/contracts';
 import { PAYMENT_DELETION_WINDOW_MS, canStillDeletePayment, itemSubtotal } from '@ordely/domain';
+import { photoVersionOf } from '../catalog/photo.js';
 
 export const customerSelect = { id: true, name: true, phone: true, whatsapp: true } as const;
 
@@ -10,7 +11,7 @@ export const detailInclude = {
   items: {
     orderBy: { position: ascending },
     include: {
-      product: { select: { sku: true } },
+      product: { select: { sku: true, photo: { select: { updatedAt: true } } } },
       cycle: { select: { id: true, name: true } },
     },
   },
@@ -52,7 +53,7 @@ interface OrderDetailRow extends OrderRow {
     id: string;
     productId: string;
     productName: string;
-    product: { sku: string };
+    product: { sku: string; photo: { updatedAt: Date } | null };
     cycle: { id: string; name: string } | null;
     quantity: number;
     allocatedQuantity: number;
@@ -90,9 +91,43 @@ const baseOf = (row: OrderRow) => ({
   createdAt: row.createdAt.toISOString(),
 });
 
-export const toSummary = (row: OrderRow & { _count: { items: number } }): OrderSummaryDto => ({
+/** O que a lista precisa de cada item: o resumo das unidades e os três primeiros. */
+export const summaryItems = {
+  orderBy: { position: ascending },
+  select: {
+    productId: true,
+    productName: true,
+    quantity: true,
+    allocatedQuantity: true,
+    deliveredQuantity: true,
+    product: { select: { photo: { select: { updatedAt: true } } } },
+  },
+};
+
+interface SummaryItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  allocatedQuantity: number;
+  deliveredQuantity: number;
+  product: { photo: { updatedAt: Date } | null };
+}
+
+const total = (items: readonly SummaryItem[], pick: (item: SummaryItem) => number) =>
+  items.reduce((sum, item) => sum + pick(item), 0);
+
+export const toSummary = (row: OrderRow & { items: SummaryItem[] }): OrderSummaryDto => ({
   ...baseOf(row),
-  itemCount: row._count.items,
+  itemCount: row.items.length,
+  units: total(row.items, (item) => item.quantity),
+  allocatedUnits: total(row.items, (item) => item.allocatedQuantity),
+  deliveredUnits: total(row.items, (item) => item.deliveredQuantity),
+  preview: row.items.slice(0, 3).map((item) => ({
+    productId: item.productId,
+    name: item.productName,
+    quantity: item.quantity,
+    photoVersion: photoVersionOf(item.product.photo),
+  })),
 });
 
 /** Quanto de cada pagamento ainda não foi estornado. */
@@ -127,6 +162,7 @@ export function toDetail(row: OrderDetailRow, context: OrderContext, now = new D
       subtotalMinor: String(itemSubtotal(item)),
       leftoverAvailable: Math.min(wanted(item), context.leftovers.get(item.productId) ?? 0),
       cycle: item.cycle,
+      photoVersion: photoVersionOf(item.product.photo),
     })),
     deliveries: row.deliveries.map((delivery) => ({
       id: delivery.id,

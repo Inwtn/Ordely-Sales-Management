@@ -9,6 +9,12 @@ import {
   chooseAction,
 } from '../support/app.js';
 
+/** Um quadrado laranja de 4 × 4. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP43+r7HxkzkC4AAPxPLQFO6903AAAAAElFTkSuQmCC',
+  'base64',
+);
+
 test('parte de uma ficha para o próximo passo', async ({ page }, info) => {
   await signUp(page, 'Ana', uniqueEmail('fichas'));
   await createOrganization(page, 'Loja da Ana');
@@ -42,6 +48,13 @@ test('parte de uma ficha para o próximo passo', async ({ page }, info) => {
 
   await page.goto(`/produtos/${product.id}`);
   await expect(page.getByRole('link', { name: /João #1/ })).toBeVisible();
+  await page.getByLabel('Arquivo da foto').setInputFiles({
+    name: 'fone.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await expect(page.getByText('Foto atualizada.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trocar foto' })).toBeVisible();
   await expectAccessible(page, 'ficha do produto com movimento');
   await page.getByRole('link', { name: 'Novo pedido com ele' }).click();
   await expect(page.getByLabel('Preço de Fone em BRL')).toHaveValue('100,00');

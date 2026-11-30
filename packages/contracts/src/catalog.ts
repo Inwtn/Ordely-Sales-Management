@@ -37,8 +37,22 @@ export const productSchema = z.object({
   estimatedCost: moneySchema.nullable(),
   suggestedPriceMinor: z.string().nullable(),
   active: z.boolean(),
+  /** Muda a cada foto nova; nulo sem foto. */
+  photoVersion: z.string().nullable(),
 });
 export type ProductDto = z.infer<typeof productSchema>;
+
+/** O produto como aparece nas listas: nome e foto. */
+export const productPreviewSchema = z.object({
+  productId: z.uuid(),
+  name: z.string(),
+  photoVersion: z.string().nullable(),
+});
+export type ProductPreviewDto = z.infer<typeof productPreviewSchema>;
+
+/** Fotos dos produtos: mesmos formatos e teto da logo da loja. */
+export const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const PHOTO_MAX_BYTES = 256 * 1024;
 export const productPageSchema = pageSchema(productSchema);
 
 /** Código que o próximo produto deve receber; só a criação o confirma. */

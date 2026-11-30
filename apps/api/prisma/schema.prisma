@@ -129,6 +129,7 @@ model Organization {
   expenses      Expense[]
   currencyRates CurrencyRate[]
   logo          OrganizationLogo?
+  productPhotos ProductPhoto[]
 
   @@map("organizations")
 }
@@ -255,12 +256,28 @@ model Product {
   orderItems   OrderItem[]
   cycles       CycleProduct[]
   purchases    PurchaseLine[]
+  photo        ProductPhoto?
 
   @@unique([organizationId, id])
   @@index([organizationId, searchName])
   @@index([organizationId, categoryId])
   @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_search_name_trgm_idx")
   @@map("products")
+}
+
+/// Foto do produto, fora da tabela de produtos para os bytes não virem nas listas.
+model ProductPhoto {
+  productId      String   @id @map("product_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  contentType    String   @map("content_type")
+  data           Bytes
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, productId])
+  @@map("product_photos")
 }
 
 // Pedidos e pagamentos (DOMAIN_MODEL.md §4.4)

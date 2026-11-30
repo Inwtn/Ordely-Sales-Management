@@ -3,12 +3,15 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   Patch,
   Post,
+  Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   type CategoryInput,
@@ -62,6 +65,27 @@ export class ProductsController {
     @Body(new ZodPipe(productUpdateSchema)) input: ProductUpdate,
   ) {
     return this.products.update(id, input);
+  }
+
+  @Requires('sales.read')
+  @Get(':productId/photo')
+  // O endereço leva a versão da foto: o navegador pode guardá-la, só para esta pessoa.
+  @Header('Cache-Control', 'private, max-age=604800, immutable')
+  async photo(@Param('productId', resourceId) id: string): Promise<StreamableFile> {
+    const { contentType, data } = await this.products.photo(id);
+    return new StreamableFile(data, { type: contentType });
+  }
+
+  @Requires('products.manage')
+  @Put(':productId/photo')
+  savePhoto(@Param('productId', resourceId) id: string, @Body() body: unknown) {
+    return this.products.savePhoto(id, body);
+  }
+
+  @Requires('products.manage')
+  @Delete(':productId/photo')
+  removePhoto(@Param('productId', resourceId) id: string) {
+    return this.products.removePhoto(id);
   }
 }
 

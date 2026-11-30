@@ -46,6 +46,7 @@ erDiagram
     organizations ||--o{ product_categories : owns
     organizations ||--o{ products : owns
     product_categories |o--o{ products : groups
+    products ||--o| product_photos : shows
 
     customers ||--o{ orders : places
     orders ||--|{ order_items : contains
@@ -133,6 +134,8 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 Índices: trigram em `search_name` (mesma coluna dos clientes); `UNIQUE (organization_id, lower(sku))`.
 
 Depois de uma troca de prefixo, um código novo pode coincidir com um antigo (`P1` + `05` e `P` + `105`): a criação pula para o próximo número ao encontrar conflito no índice único. O número é reservado por uma atualização atômica fora da transação do produto: uma falha deixa um intervalo na sequência, nunca um número repetido.
+
+**product_photos** · product_id (chave), organization_id, content_type (`image/png`, `image/jpeg` ou `image/webp`), data (até 256 KB), updated_at. Tabela à parte, como a logo.
 
 ### 4.4 Orders
 

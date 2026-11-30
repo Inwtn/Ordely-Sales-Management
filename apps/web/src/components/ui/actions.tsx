@@ -76,7 +76,9 @@ export function Actions({ actions }: { actions: (Action | false | null | undefin
         );
       })}
       {grouped.length > 0 ? (
-        <DropdownMenu.Root>
+        // Sem modo modal: ele esconderia do leitor de tela o resto da página, que continua
+        // focável (o link "Ir para o conteúdo").
+        <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger ref={trigger} className={buttonClass()}>
             Ações <ChevronDown size={16} aria-hidden />
           </DropdownMenu.Trigger>

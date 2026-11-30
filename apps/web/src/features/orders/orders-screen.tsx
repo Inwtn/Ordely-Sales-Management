@@ -1,38 +1,107 @@
 'use client';
 
-import type { OrderFilter, OrderSummaryDto } from '@ordely/contracts';
+import type { OrderFilter, OrderOverviewDto, OrderSummaryDto } from '@ordely/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { Button, buttonClass } from '@/components/ui/button';
-import { Figures } from '@/components/ui/figures';
 import { SearchField } from '@/components/ui/field';
-import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pagination, pageRange, usePage } from '@/components/ui/pagination';
-import { ListSkeleton, RecordList } from '@/components/ui/record-list';
-import { FinancialIndicator, FulfillmentIndicator } from '@/components/ui/status-indicator';
+import { ListSkeleton } from '@/components/ui/record-list';
+import { StageTabs, TabTotal } from '@/components/ui/stage-tabs';
 import { customersApi } from '@/features/customers/api';
 import { useFilters, useSearchShortcut } from '@/features/list/use-filters';
 import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
-import { formatDate } from '@/lib/format';
+import { useMedia } from '@/lib/use-media';
 import { messages } from '@/messages/pt-BR';
 import { ordersApi } from './api';
-import { amountIn, balanceOf } from './labels';
+import { amountIn } from './labels';
+import { OrderRail } from './order-rail';
+import { OrderRows } from './order-rows';
 
-/** Valor no endereço e rótulo de cada filtro rápido. */
-const FILTERS: [OrderFilter, string, string][] = [
-  ['all', '', 'Todos'],
-  ['awaiting', 'aguardando', 'Aguardando compra'],
-  ['ready', 'prontos', 'Prontos'],
-  ['with_balance', 'saldo', 'Com saldo'],
-  ['draft', 'rascunhos', 'Rascunhos'],
-  ['cancelled', 'cancelados', 'Cancelados'],
+interface Stage {
+  filter: OrderFilter;
+  slug: string;
+  label: string;
+  /** O que a soma da aba quer dizer, e qual soma mostrar. */
+  sum: { of: 'totalMinor' | 'balanceMinor'; text: string };
+  empty: string;
+}
+
+const stage = (
+  filter: OrderFilter,
+  slug: string,
+  label: string,
+  of: Stage['sum']['of'],
+  text: string,
+  empty: string,
+): Stage => ({ filter, slug, label, sum: { of, text }, empty });
+
+const STAGES: Stage[] = [
+  stage(
+    'ready',
+    'prontos',
+    'Entregar',
+    'balanceMinor',
+    'a receber na entrega',
+    'Nada para entregar agora.',
+  ),
+  stage(
+    'awaiting',
+    'aguardando',
+    'Comprar',
+    'totalMinor',
+    'em pedidos esperando compra',
+    'Nada para comprar agora.',
+  ),
+  stage(
+    'to_receive',
+    'receber',
+    'Receber',
+    'balanceMinor',
+    'em aberto de pedidos entregues',
+    'Nenhum pedido entregue com saldo.',
+  ),
+  stage(
+    'done',
+    'concluidos',
+    'Concluídos',
+    'totalMinor',
+    'entregues e pagos',
+    'Nenhum pedido concluído ainda.',
+  ),
+  stage('all', 'todos', 'Todos', 'totalMinor', 'vendidos', messages.empty.orders),
+  stage('draft', 'rascunhos', 'Rascunhos', 'totalMinor', 'em rascunhos', 'Nenhum rascunho.'),
+  stage(
+    'cancelled',
+    'cancelados',
+    'Cancelados',
+    'totalMinor',
+    'cancelados',
+    'Nenhum pedido cancelado.',
+  ),
+  // Só aparece quando um atalho leva até ela.
+  stage(
+    'with_balance',
+    'saldo',
+    'Com saldo',
+    'balanceMinor',
+    'a receber',
+    'Nenhum pedido com saldo.',
+  ),
 ];
 
+/** Sem escolha, abre na primeira etapa que tem algo a fazer. */
+function firstStage(counts: OrderOverviewDto['counts']): OrderFilter {
+  return (['ready', 'awaiting', 'to_receive'] as const).find((name) => counts[name] > 0) ?? 'all';
+}
+
 const ORDERS_PAGE = 30;
+const WIDE = '(min-width: 1280px)';
 
 export function OrdersScreen() {
   const router = useRouter();
@@ -41,13 +110,20 @@ export function OrdersScreen() {
   const amount = amountIn(organization.baseCurrency);
   const { params, set, search, setSearch, term } = useFilters();
   const searchRef = useSearchShortcut();
-  const filter = FILTERS.find(([, slug]) => slug === (params.get('filtro') ?? ''))?.[0] ?? 'all';
   const customerId = params.get('cliente') ?? undefined;
+  const chosen = STAGES.find((item) => item.slug === params.get('filtro'));
 
   const overview = useQuery({
     queryKey: ['orders', 'overview', customerId ?? ''],
     queryFn: () => ordersApi.overview(customerId),
   });
+  const counts = overview.data?.counts;
+  // Quem busca um nome ou filtra um cliente procura em todas as etapas.
+  const fallback: OrderFilter | undefined =
+    term || customerId ? 'all' : counts ? firstStage(counts) : undefined;
+  const filter = chosen?.filter ?? fallback;
+  const current = STAGES.find((item) => item.filter === filter);
+
   const customer = useQuery({
     queryKey: ['customers', 'one', customerId],
     queryFn: () => customersApi.get(customerId!),
@@ -57,7 +133,7 @@ export function OrdersScreen() {
     queryKey: ['orders', 'list', filter, term, customerId ?? ''],
     queryFn: ({ pageParam }) =>
       ordersApi.list({
-        filter,
+        filter: filter!,
         search: term,
         ...(customerId ? { customerId } : {}),
         ...(pageParam ? { cursor: pageParam } : {}),
@@ -66,6 +142,7 @@ export function OrdersScreen() {
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+    enabled: filter !== undefined,
   });
   // O servidor pagina por cursor: as páginas já lidas ficam guardadas para voltar.
   const [wanted, setPage] = usePage(`${filter}|${term}|${customerId ?? ''}`);
@@ -73,159 +150,145 @@ export function OrdersScreen() {
   const page = Math.min(wanted, loaded);
   const orders = list.data?.pages[page - 1]?.items;
 
+  // Nas telas largas, o pedido abre ao lado; nas outras, na tela dele.
+  const wide = useMedia(WIDE);
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const selected = !wide
+    ? null
+    : picked === null
+      ? null
+      : (orders?.find((order) => order.id === picked)?.id ?? orders?.[0]?.id ?? null);
+  const open = (order: OrderSummaryDto) =>
+    wide ? setPicked(order.id) : router.push(`/pedidos/${order.id}`);
+
   async function turn(next: number) {
     if (next > loaded) await list.fetchNextPage();
     setPage(next);
     window.scrollTo({ top: 0 });
   }
 
-  const balance = (order: OrderSummaryDto) =>
-    balanceOf(order) > 0n ? amount(balanceOf(order)) : '';
-  const counts = overview.data?.counts;
-  const filtered = Boolean(term || customerId || filter !== 'all');
   // As contagens não consideram a busca: com ela, não se sabe o total.
-  const total = term ? undefined : counts?.[filter];
+  const total = term || !filter ? undefined : counts?.[filter];
+  const sums = filter ? overview.data?.amounts?.[filter] : undefined;
+  // Em "Todos", só os confirmados contam: rascunho e cancelado não são venda.
+  const sum = filter === 'all' ? overview.data?.purchasedMinor : current && sums?.[current.sum.of];
+  const inProgress = counts ? counts.ready + counts.awaiting + counts.to_receive : 0;
+  const tabs = STAGES.filter(
+    (item) =>
+      item.filter === filter ||
+      (item.filter !== 'with_balance' &&
+        ((item.filter !== 'draft' && item.filter !== 'cancelled') ||
+          (counts?.[item.filter] ?? 0) > 0)),
+  );
+  const filtered = Boolean(term || customerId);
 
   return (
-    <>
-      <PageHeader
-        title={messages.nav.orders}
-        // No celular, o botão "+" da barra inferior já faz isso.
-        actions={
-          selling ? (
-            <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
-              <Plus size={16} aria-hidden /> {messages.nav.newOrder}
-            </Link>
-          ) : null
-        }
-      />
-      <Figures
-        figures={[
-          // Os totais do negócio são do financeiro; o saldo de um cliente filtrado, de todos.
-          ...(can('finance.read') || customerId
-            ? [
-                {
-                  label: 'A receber',
-                  value: overview.data?.receivableMinor
-                    ? amount(overview.data.receivableMinor)
-                    : '–',
-                  strong: true,
-                },
-                {
-                  label: 'Vendido',
-                  value: overview.data?.purchasedMinor ? amount(overview.data.purchasedMinor) : '–',
-                },
-              ]
-            : []),
-          { label: 'Aguardando compra', value: counts?.awaiting ?? '–' },
-          { label: 'Prontos', value: counts?.ready ?? '–' },
-        ]}
-      />
-      <div className="mb-3 flex flex-col gap-2">
-        <SearchField
-          ref={searchRef}
-          label="Buscar por cliente ou número"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+    <div className={selected ? 'grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6' : ''}>
+      <div className="min-w-0">
+        <PageHeader
+          title={messages.nav.orders}
+          description={
+            counts
+              ? `${inProgress} em andamento${
+                  overview.data?.receivableMinor && (can('finance.read') || customerId)
+                    ? ` · ${amount(overview.data.receivableMinor)} a receber`
+                    : ''
+                }`
+              : undefined
+          }
+          // No celular, o botão "+" da barra inferior já faz isso.
+          actions={
+            selling ? (
+              <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
+                <Plus size={16} aria-hidden /> {messages.nav.newOrder}
+              </Link>
+            ) : null
+          }
         />
-        <FilterTabs
-          label="Filtro"
-          value={filter}
-          onChange={(value) => set('filtro', FILTERS.find(([name]) => name === value)![1])}
-          options={FILTERS.map(([value, , label]) => ({
-            value,
-            label,
-            count: counts?.[value] ?? 0,
-          }))}
-        />
-        {customerId ? (
-          <Button className="self-start" onClick={() => set('cliente', '')}>
-            Cliente: {customer.data?.name ?? '…'} <X size={14} aria-label="remover filtro" />
-          </Button>
+        <div className="flex flex-col gap-2">
+          <SearchField
+            full
+            ref={searchRef}
+            label="Buscar por cliente ou número"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {customerId ? (
+            <Button className="self-start" onClick={() => set('cliente', '')}>
+              Cliente: {customer.data?.name ?? '…'} <X size={14} aria-label="remover filtro" />
+            </Button>
+          ) : null}
+          <StageTabs
+            label="Etapa"
+            tabs={tabs.map((item) => ({ value: item.filter, label: item.label }))}
+            value={filter ?? 'all'}
+            onChange={(value) => set('filtro', STAGES.find((item) => item.filter === value)!.slug)}
+          />
+        </div>
+        {current && counts ? (
+          <TabTotal value={sums && sum && !term ? amount(sum) : undefined}>
+            {sums && sum && !term ? <span>{current.sum.text}</span> : null}
+            {total === undefined ? null : (
+              <span>
+                {total} {total === 1 ? 'pedido' : 'pedidos'}
+              </span>
+            )}
+          </TabTotal>
         ) : null}
-      </div>
 
-      {!orders ? (
-        list.error ? (
-          <QueryState error={list.error} onRetry={() => list.refetch()} />
-        ) : (
-          <ListSkeleton />
-        )
-      ) : orders.length === 0 ? (
-        <EmptyState>
-          {filtered ? (
-            <>
-              <p>Nenhum pedido com esses filtros.</p>
-              <Button
-                className="mt-3"
-                onClick={() => {
-                  setSearch('');
-                  router.replace('/pedidos', { scroll: false });
-                }}
-              >
-                Limpar filtros
-              </Button>
-            </>
+        {!orders ? (
+          list.error || overview.error ? (
+            <QueryState
+              error={list.error ?? overview.error}
+              onRetry={() => {
+                void overview.refetch();
+                void list.refetch();
+              }}
+            />
           ) : (
-            <>
-              <p>{messages.empty.orders}</p>
-              {selling ? (
-                <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
-                  Registrar o primeiro pedido
-                </Link>
-              ) : null}
-            </>
-          )}
-        </EmptyState>
-      ) : (
-        <>
-          <RecordList
-            label={messages.nav.orders}
-            rows={orders}
-            onOpen={(order) => router.push(`/pedidos/${order.id}`)}
-            columns={[
-              { header: 'Cliente', cell: (order) => order.customer.name },
-              {
-                header: 'Pedido',
-                cell: (order) => (
-                  <span className="font-mono">
-                    #{order.number} · {formatDate(new Date(order.createdAt), new Date())}
-                  </span>
-                ),
-              },
-              {
-                header: 'Situação',
-                cell: (order) => <FulfillmentIndicator status={order.fulfillmentStatus} />,
-              },
-              {
-                header: 'Pagamento',
-                cell: (order) => <FinancialIndicator status={order.financialStatus} />,
-              },
-              { header: 'Total', cell: (order) => amount(order.totalMinor), numeric: true },
-              { header: 'Saldo', cell: balance, numeric: true },
-            ]}
-            summary={(order) => ({
-              title: order.customer.name,
-              value: amount(order.totalMinor),
-              meta: (
-                <span className="flex items-center gap-2">
-                  <span className="font-mono">#{order.number}</span>
-                  <FulfillmentIndicator status={order.fulfillmentStatus} />
-                  {balance(order) ? <span className="truncate">deve {balance(order)}</span> : null}
-                </span>
-              ),
-            })}
-          />
-          <Pagination
-            label="pedidos"
-            range={pageRange(page, ORDERS_PAGE, orders.length, total)}
-            total={total}
-            hasNext={page < loaded || Boolean(list.hasNextPage)}
-            busy={list.isFetchingNextPage}
-            onChange={turn}
-          />
-        </>
-      )}
-    </>
+            <ListSkeleton />
+          )
+        ) : orders.length === 0 ? (
+          <EmptyState>
+            {filtered ? (
+              <>
+                <p>Nenhum pedido com esses filtros.</p>
+                <Button
+                  className="mt-3"
+                  onClick={() => {
+                    setSearch('');
+                    router.replace('/pedidos', { scroll: false });
+                  }}
+                >
+                  Limpar filtros
+                </Button>
+              </>
+            ) : (
+              <>
+                <p>{counts?.all === 0 ? messages.empty.orders : current?.empty}</p>
+                {selling && counts?.all === 0 ? (
+                  <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
+                    Registrar o primeiro pedido
+                  </Link>
+                ) : null}
+              </>
+            )}
+          </EmptyState>
+        ) : (
+          <>
+            <OrderRows orders={orders} selected={selected} onOpen={open} />
+            <Pagination
+              label="pedidos"
+              range={pageRange(page, ORDERS_PAGE, orders.length, total)}
+              total={total}
+              hasNext={page < loaded || Boolean(list.hasNextPage)}
+              busy={list.isFetchingNextPage}
+              onChange={turn}
+            />
+          </>
+        )}
+      </div>
+      {selected ? <OrderRail id={selected} onClose={() => setPicked(null)} /> : null}
+    </div>
   );
 }

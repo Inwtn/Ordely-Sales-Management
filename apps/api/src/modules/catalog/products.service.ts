@@ -5,12 +5,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  NextSkuDto,
-  ProductDto,
-  ProductInput,
-  ProductQuery,
-  ProductUpdate,
+import {
+  PHOTO_MAX_BYTES,
+  type NextSkuDto,
+  type ProductDto,
+  type ProductInput,
+  type ProductQuery,
+  type ProductUpdate,
 } from '@ordely/contracts';
 import { can, formatSku, searchKey } from '@ordely/domain';
 import { isUniqueViolation } from '../../infrastructure/database-errors.js';
@@ -18,6 +19,8 @@ import { inOrderOf, searchByName, sql } from '../../infrastructure/search.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
+import { imageTypeOf } from '../identity/image-type.js';
+import { photoVersionOf } from './photo.js';
 
 /**
  * Quantos números podem ser pulados: depois de uma troca de prefixo, um código novo pode
@@ -25,7 +28,10 @@ import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
  */
 const SKU_ATTEMPTS = 200;
 
-const include = { category: { select: { id: true, name: true } } } as const;
+const include = {
+  category: { select: { id: true, name: true } },
+  photo: { select: { updatedAt: true } },
+} as const;
 
 interface ProductRow {
   id: string;
@@ -38,6 +44,7 @@ interface ProductRow {
   estimatedCostCurrency: string | null;
   suggestedPriceMinor: bigint | null;
   active: boolean;
+  photo: { updatedAt: Date } | null;
 }
 
 const toDto = (row: ProductRow): ProductDto => ({
@@ -53,6 +60,7 @@ const toDto = (row: ProductRow): ProductDto => ({
       : { amountMinor: String(row.estimatedCostMinor), currency: row.estimatedCostCurrency },
   suggestedPriceMinor: row.suggestedPriceMinor === null ? null : String(row.suggestedPriceMinor),
   active: row.active,
+  photoVersion: photoVersionOf(row.photo),
 });
 
 /** Campos informados, já na forma em que são gravados; os ausentes não mudam. */
@@ -184,6 +192,38 @@ export class ProductsService {
       include,
     });
     return this.view(product);
+  }
+
+  async photo(id: string): Promise<{ contentType: string; data: Uint8Array }> {
+    const photo = await this.prisma.productPhoto.findUnique({ where: { productId: id } });
+    if (!photo) throw new NotFoundException();
+    return photo;
+  }
+
+  /** O tipo é o que os primeiros bytes mostram, não o que o remetente declara. */
+  async savePhoto(id: string, body: unknown): Promise<ProductDto> {
+    await this.get(id);
+    const data = Buffer.isBuffer(body) ? body : undefined;
+    const contentType = data && imageTypeOf(data);
+    if (!data || !contentType || data.length > PHOTO_MAX_BYTES) {
+      throw new ValidationFailed([
+        { path: 'photo', message: 'Envie uma imagem PNG, JPEG ou WebP de até 256 KB.' },
+      ]);
+    }
+    const { organizationId } = this.tenant.require();
+    const stored = { contentType, data: new Uint8Array(data) };
+    await this.prisma.productPhoto.upsert({
+      where: { productId: id },
+      create: { productId: id, organizationId, ...stored },
+      update: stored,
+    });
+    return this.get(id);
+  }
+
+  async removePhoto(id: string): Promise<ProductDto> {
+    await this.get(id);
+    await this.prisma.productPhoto.deleteMany({ where: { productId: id } });
+    return this.get(id);
   }
 
   /**

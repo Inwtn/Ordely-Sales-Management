@@ -28,7 +28,7 @@ export function PageHeader({
     <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-3 pt-2 md:mb-4 md:pt-1">
       <Lead back={back} />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[20px] font-bold leading-7 tracking-tight md:text-[24px] md:leading-8">
+        <h1 className="font-display truncate text-[22px] font-bold leading-7 md:text-[28px] md:leading-9">
           {title}
         </h1>
         {description ? <p className="truncate text-[13px] text-text-muted">{description}</p> : null}
@@ -81,7 +81,7 @@ export function Summary({
           <div className="flex flex-col gap-1.5 md:gap-3 xl:flex-row xl:items-end xl:justify-between xl:gap-6">
             {figure !== undefined ? (
               <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="font-mono text-[30px] font-bold leading-9 tracking-tighter text-accent-text md:text-[48px] md:leading-[52px]">
+                <span className="font-display text-[30px] font-bold leading-9 text-accent-text md:text-[48px] md:leading-[52px]">
                   {figure}
                 </span>
                 <span className="text-[13px] text-text-muted">{caption}</span>
@@ -95,7 +95,7 @@ export function Summary({
                     className={`px-3 first:pl-0 ${stat.wide ? 'hidden md:block' : ''}`}
                   >
                     <dt className="text-[12px] text-text-muted">{stat.label}</dt>
-                    <dd className="font-mono text-[13px] tracking-tight md:text-[17px]">
+                    <dd className="font-display text-[14px] font-semibold md:text-[18px]">
                       {stat.value}
                     </dd>
                   </div>
@@ -133,7 +133,7 @@ export function Panel({
       className={`min-w-0 border-t border-border-strong ${className}`}
     >
       <header className="flex min-h-12 items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">
+        <h2 className="font-display text-[16px] font-bold">
           {title}
           {count === undefined ? null : (
             <span className="ml-2 font-mono text-[13px] font-normal text-text-muted">{count}</span>

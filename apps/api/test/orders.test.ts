@@ -349,8 +349,28 @@ describe.skipIf(!databaseUrl)('orders', () => {
     expect(await numbers({ cursor: '2' })).toEqual([1]);
 
     const overview = await ana.get('/api/v1/orders/overview').expect(200);
+    const sum = (totalMinor: string, balanceMinor = totalMinor) => ({ totalMinor, balanceMinor });
     expect(overview.body).toEqual({
-      counts: { all: 4, draft: 1, awaiting: 2, ready: 0, with_balance: 1, cancelled: 1 },
+      counts: {
+        all: 4,
+        draft: 1,
+        awaiting: 2,
+        ready: 0,
+        with_balance: 1,
+        to_receive: 0,
+        done: 0,
+        cancelled: 1,
+      },
+      amounts: {
+        all: sum('40000', '30000'),
+        draft: sum('10000'),
+        awaiting: sum('20000', '10000'),
+        ready: sum('0'),
+        with_balance: sum('10000'),
+        to_receive: sum('0'),
+        done: sum('0'),
+        cancelled: sum('10000'),
+      },
       purchasedMinor: '20000',
       receivableMinor: '10000',
     });

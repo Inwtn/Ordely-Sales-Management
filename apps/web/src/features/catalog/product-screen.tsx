@@ -20,6 +20,7 @@ import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { formatShortDate } from '@/lib/format';
 import { catalogApi } from './api';
+import { PhotoField } from './photo-field';
 import { ProductForm } from './product-form';
 
 const PAGE = 10;
@@ -128,6 +129,9 @@ function ProductView({ product }: { product: ProductDto }) {
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {data?.purchases ? <Purchases purchases={data.purchases} amount={amount} /> : null}
+          <Panel title="Foto">
+            <PhotoField product={product} editable={can('products.manage')} />
+          </Panel>
           <Panel title="Cadastro">
             <Facts
               facts={[

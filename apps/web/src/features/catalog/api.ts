@@ -36,6 +36,9 @@ export const catalogApi = {
     productSchema.parse(await api.post('/products', input)),
   updateProduct: async (id: string, input: ProductUpdate) =>
     productSchema.parse(await api.patch(`/products/${id}`, input)),
+  savePhoto: async (id: string, image: Blob) =>
+    productSchema.parse(await api.putFile(`/products/${id}/photo`, image)),
+  removePhoto: async (id: string) => productSchema.parse(await api.delete(`/products/${id}/photo`)),
   categories: () => api.get('/categories', categoryListSchema),
   createCategory: async (name: string) =>
     categorySchema.parse(await api.post('/categories', { name })),

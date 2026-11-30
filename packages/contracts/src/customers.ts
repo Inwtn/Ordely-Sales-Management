@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { productPreviewSchema } from './catalog.js';
 import { optionalText, pageQueryShape, pageSchema, requiredName } from './fields.js';
 
 const email = z
@@ -33,11 +34,22 @@ export const customerSchema = z.object({
   archived: z.boolean(),
 });
 export type CustomerDto = z.infer<typeof customerSchema>;
-export const customerPageSchema = pageSchema(customerSchema);
+
+/** Na lista: o que a pessoa deve, o que já comprou e os produtos que mais leva. */
+export const customerRowSchema = customerSchema.extend({
+  orders: z.number().int(),
+  lastOrderOn: z.iso.date().nullable(),
+  purchasedMinor: z.string(),
+  balanceMinor: z.string(),
+  products: z.array(productPreviewSchema),
+});
+export type CustomerRowDto = z.infer<typeof customerRowSchema>;
+export const customerPageSchema = pageSchema(customerRowSchema);
 
 export const customerQuerySchema = z.object({
   ...pageQueryShape,
-  status: z.enum(['active', 'archived']).default('active'),
+  /** `owing`: clientes ativos com saldo. */
+  status: z.enum(['active', 'owing', 'archived']).default('active'),
   /** Clientes que já usam este telefone, para o aviso de duplicidade. */
   phone: z.string().trim().max(30).optional(),
 });

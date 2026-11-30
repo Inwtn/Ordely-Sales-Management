@@ -20,7 +20,7 @@ import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
 import { AllocationLedger } from '../fulfillment/ledger.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { conflict } from './errors.js';
-import { customerSelect, refundableOf, toSummary } from './mappers.js';
+import { customerSelect, refundableOf, summaryItems, toSummary } from './mappers.js';
 import { insertPayment } from './payments.service.js';
 import { OrdersReader } from './reader.js';
 import { type LockedOrder, type Transaction, lockOrder, recalculateOrder } from './transaction.js';
@@ -34,6 +34,12 @@ const FILTERS = {
     lifecycle: 'confirmed',
     financialStatus: { in: ['pending', 'partially_paid'] },
   },
+  to_receive: {
+    lifecycle: 'confirmed',
+    fulfillmentStatus: 'delivered',
+    financialStatus: { in: ['pending', 'partially_paid'] },
+  },
+  done: { lifecycle: 'confirmed', fulfillmentStatus: 'delivered', financialStatus: 'paid' },
   cancelled: { lifecycle: 'cancelled' },
 } satisfies Record<OrderFilter, object>;
 
@@ -74,7 +80,7 @@ export class OrdersService {
           cursor ? { number: { lt: cursor } } : {},
         ],
       },
-      include: { customer: { select: customerSelect }, _count: { select: { items: true } } },
+      include: { customer: { select: customerSelect }, items: summaryItems },
       orderBy: { number: 'desc' },
       take: limit + 1,
     });
@@ -98,9 +104,19 @@ export class OrdersService {
     const base = customerId ? { customerId } : {};
     const names = Object.keys(FILTERS) as OrderFilter[];
     const counts: [OrderFilter, number][] = [];
+    const amounts: [OrderFilter, { totalMinor: string; balanceMinor: string }][] = [];
     for (const name of names) {
-      const count = await this.prisma.order.count({ where: { AND: [base, FILTERS[name]] } });
-      counts.push([name, count]);
+      const { _count, _sum } = await this.prisma.order.aggregate({
+        where: { AND: [base, FILTERS[name]] },
+        _count: { _all: true },
+        _sum: { totalMinor: true, paidMinor: true },
+      });
+      counts.push([name, _count._all]);
+      const total = _sum.totalMinor ?? 0n;
+      amounts.push([
+        name,
+        { totalMinor: String(total), balanceMinor: String(total - (_sum.paidMinor ?? 0n)) },
+      ]);
     }
     const { _sum } = await this.prisma.order.aggregate({
       where: { ...base, lifecycle: 'confirmed' },
@@ -111,6 +127,9 @@ export class OrdersService {
     const shown = Boolean(customerId) || can(this.tenant.require().role, 'finance.read');
     return {
       counts: Object.fromEntries(counts) as OrderOverviewDto['counts'],
+      amounts: shown
+        ? (Object.fromEntries(amounts) as NonNullable<OrderOverviewDto['amounts']>)
+        : null,
       purchasedMinor: shown ? String(purchased) : null,
       receivableMinor: shown ? String(purchased - (_sum.paidMinor ?? 0n)) : null,
     };

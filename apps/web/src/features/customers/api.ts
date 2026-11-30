@@ -7,7 +7,7 @@ import {
 } from '@ordely/contracts';
 import { api } from '@/lib/api';
 
-export type CustomerStatus = 'active' | 'archived';
+export type CustomerStatus = 'active' | 'owing' | 'archived';
 
 export const customersApi = {
   list: (query: { status: CustomerStatus; search: string; offset?: number; limit?: number }) => {

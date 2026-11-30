@@ -21,7 +21,7 @@ export function FilterTabs<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-5 overflow-x-auto border-b border-border px-4 md:mx-0 md:max-w-full md:px-0"
+      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-5 overflow-x-auto [scrollbar-width:none] border-b border-border px-4 md:mx-0 md:max-w-full md:px-0"
     >
       {options.map((option) => {
         const active = option.value === value;

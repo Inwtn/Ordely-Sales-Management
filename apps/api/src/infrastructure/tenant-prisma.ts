@@ -11,6 +11,7 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Customer: 'organizationId',
   ProductCategory: 'organizationId',
   Product: 'organizationId',
+  ProductPhoto: 'organizationId',
   Order: 'organizationId',
   OrderItem: 'organizationId',
   Payment: 'organizationId',

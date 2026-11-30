@@ -1,9 +1,29 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { CustomerDto, CustomerInput, CustomerQuery, CustomerUpdate } from '@ordely/contracts';
+import type {
+  CustomerDto,
+  CustomerInput,
+  CustomerQuery,
+  CustomerRowDto,
+  CustomerUpdate,
+} from '@ordely/contracts';
 import { normalizePhone, searchKey } from '@ordely/domain';
 import { inOrderOf, searchByName, sql } from '../../infrastructure/search.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
+import { businessDay } from '../../infrastructure/business-time.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
+import { photoVersionOf } from '../catalog/photo.js';
+
+/** Quantos produtos a lista mostra de cada cliente. */
+const TOP_PRODUCTS = 3;
+
+const owing = {
+  orders: {
+    some: {
+      lifecycle: 'confirmed' as const,
+      financialStatus: { in: ['pending' as const, 'partially_paid' as const] },
+    },
+  },
+};
 
 interface CustomerRow {
   id: string;
@@ -49,9 +69,15 @@ export class CustomersService {
     private readonly tenant: TenantContext,
   ) {}
 
-  async list(query: CustomerQuery): Promise<{ items: CustomerDto[]; total: number }> {
+  async list(query: CustomerQuery): Promise<{ items: CustomerRowDto[]; total: number }> {
+    const page = await this.page(query);
+    return { items: await this.withActivity(page.items), total: page.total };
+  }
+
+  private async page(query: CustomerQuery): Promise<{ items: CustomerDto[]; total: number }> {
     const { search, status, phone, limit, offset } = query;
     const archivedAt = status === 'archived' ? { not: null } : null;
+    const where = status === 'owing' ? { archivedAt, ...owing } : { archivedAt };
 
     if (phone !== undefined) {
       const normalized = normalizePhone(phone);
@@ -68,12 +94,12 @@ export class CustomersService {
     if (!search) {
       const [rows, total] = await Promise.all([
         this.prisma.customer.findMany({
-          where: { archivedAt },
+          where,
           orderBy: [{ searchName: 'asc' }, { id: 'asc' }],
           take: limit,
           skip: offset,
         }),
-        this.prisma.customer.count({ where: { archivedAt } }),
+        this.prisma.customer.count({ where }),
       ]);
       return { items: rows.map(toDto), total };
     }
@@ -83,7 +109,16 @@ export class CustomersService {
       table: 'customers',
       organizationId: this.tenant.require().organizationId,
       term: search,
-      filters: [status === 'archived' ? sql`archived_at IS NOT NULL` : sql`archived_at IS NULL`],
+      filters: [
+        status === 'archived' ? sql`archived_at IS NOT NULL` : sql`archived_at IS NULL`,
+        ...(status === 'owing'
+          ? [
+              sql`EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = customers.id
+                AND o.organization_id = customers.organization_id AND o.lifecycle = 'confirmed'
+                AND o.financial_status IN ('pending', 'partially_paid'))`,
+            ]
+          : []),
+      ],
       alsoMatch:
         digits.length >= 4
           ? sql`(phone LIKE ${`%${digits}%`} OR whatsapp LIKE ${`%${digits}%`})`
@@ -93,6 +128,57 @@ export class CustomersService {
     });
     const rows = await this.prisma.customer.findMany({ where: { id: { in: ids } } });
     return { items: inOrderOf(ids, rows).map(toDto), total };
+  }
+
+  /** O resumo de cada cliente da página, em duas consultas para a página toda. */
+  private async withActivity(customers: CustomerDto[]): Promise<CustomerRowDto[]> {
+    const ids = customers.map((customer) => customer.id);
+    if (ids.length === 0) return [];
+    const { organizationId } = this.tenant.require();
+    const totals = await this.prisma.order.groupBy({
+      by: ['customerId'],
+      where: { customerId: { in: ids }, lifecycle: 'confirmed' },
+      _count: { _all: true },
+      _sum: { totalMinor: true, paidMinor: true },
+      _max: { confirmedAt: true },
+    });
+    const bought = await this.prisma.$queryRaw<
+      { customerId: string; productId: string; name: string; units: bigint }[]
+    >`
+      SELECT o.customer_id AS "customerId", i.product_id AS "productId",
+        max(i.product_name) AS name, sum(i.quantity) AS units
+      FROM order_items i
+      JOIN orders o ON o.id = i.order_id AND o.organization_id = i.organization_id
+      WHERE i.organization_id = ${organizationId}::uuid AND o.lifecycle = 'confirmed'
+        AND o.customer_id = ANY(${ids}::uuid[])
+      GROUP BY o.customer_id, i.product_id
+      ORDER BY units DESC, name`;
+    const photos = await this.prisma.productPhoto.findMany({
+      where: { productId: { in: [...new Set(bought.map((row) => row.productId))] } },
+      select: { productId: true, updatedAt: true },
+    });
+    const photoOf = new Map(photos.map((photo) => [photo.productId, photoVersionOf(photo)]));
+    const byCustomer = new Map(totals.map((row) => [row.customerId, row]));
+    return customers.map((customer) => {
+      const total = byCustomer.get(customer.id);
+      const purchased = total?._sum.totalMinor ?? 0n;
+      const last = total?._max.confirmedAt;
+      return {
+        ...customer,
+        orders: total?._count._all ?? 0,
+        lastOrderOn: last ? businessDay(last) : null,
+        purchasedMinor: String(purchased),
+        balanceMinor: String(purchased - (total?._sum.paidMinor ?? 0n)),
+        products: bought
+          .filter((row) => row.customerId === customer.id)
+          .slice(0, TOP_PRODUCTS)
+          .map((row) => ({
+            productId: row.productId,
+            name: row.name,
+            photoVersion: photoOf.get(row.productId) ?? null,
+          })),
+      };
+    });
   }
 
   async get(id: string): Promise<CustomerDto> {

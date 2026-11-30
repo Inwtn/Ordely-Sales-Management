@@ -2,6 +2,7 @@ import type { OrderDto, OrderItemDto, OrderResultDto } from '@ordely/contracts';
 import Link from 'next/link';
 import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { ProductPhoto } from '@/components/ui/product-photo';
 import { Units } from '@/components/ui/units';
 import { bestFigure } from '@/features/results/profit';
 import { waitingDelivery } from './delivery';
@@ -83,42 +84,55 @@ export function OrderItems({
             return (
               <tr key={item.id}>
                 <th scope="row" className="w-full max-w-0 py-3 text-left font-normal">
-                  <Link
-                    href={`/produtos/${item.productId}`}
-                    className="line-clamp-2 text-[14px] font-semibold leading-5 hover:text-accent-text"
-                  >
-                    {item.productName}
-                  </Link>
-                  <span className="block font-mono text-xs text-text-muted">
-                    {item.quantity} × {amount(item.unitPriceMinor)} · {item.sku}
+                  <span className="flex items-start gap-3">
+                    <ProductPhoto
+                      product={{
+                        productId: item.productId,
+                        name: item.productName,
+                        photoVersion: item.photoVersion,
+                      }}
+                      size="lg"
+                      className="max-md:hidden"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <Link
+                        href={`/produtos/${item.productId}`}
+                        className="line-clamp-2 text-[14px] font-semibold leading-5 hover:text-accent-text"
+                      >
+                        {item.productName}
+                      </Link>
+                      <span className="block font-mono text-xs text-text-muted">
+                        {item.quantity} × {amount(item.unitPriceMinor)} · {item.sku}
+                      </span>
+                      {item.cycle ? (
+                        <span className="block truncate text-xs text-text-muted">
+                          {linkLists ? (
+                            <Link href={`/compras/${item.cycle.id}`} className="text-accent-text">
+                              {item.cycle.name}
+                            </Link>
+                          ) : (
+                            item.cycle.name
+                          )}
+                        </span>
+                      ) : null}
+                      {item.deliveredQuantity > 0 ? (
+                        <span className="block text-xs text-text-muted">
+                          {item.deliveredQuantity} de {item.quantity}{' '}
+                          {item.deliveredQuantity === 1 ? 'entregue' : 'entregues'}
+                        </span>
+                      ) : null}
+                      {waitingDelivery(item) > 0 && handlingStock ? (
+                        <Button
+                          size="sm"
+                          className="mt-2"
+                          aria-label={`Liberar unidades de ${item.productName}`}
+                          onClick={() => onRelease(item)}
+                        >
+                          Liberar unidades
+                        </Button>
+                      ) : null}
+                    </span>
                   </span>
-                  {item.cycle ? (
-                    <span className="block truncate text-xs text-text-muted">
-                      {linkLists ? (
-                        <Link href={`/compras/${item.cycle.id}`} className="text-accent-text">
-                          {item.cycle.name}
-                        </Link>
-                      ) : (
-                        item.cycle.name
-                      )}
-                    </span>
-                  ) : null}
-                  {item.deliveredQuantity > 0 ? (
-                    <span className="block text-xs text-text-muted">
-                      {item.deliveredQuantity} de {item.quantity}{' '}
-                      {item.deliveredQuantity === 1 ? 'entregue' : 'entregues'}
-                    </span>
-                  ) : null}
-                  {waitingDelivery(item) > 0 && handlingStock ? (
-                    <Button
-                      size="sm"
-                      className="mt-2"
-                      aria-label={`Liberar unidades de ${item.productName}`}
-                      onClick={() => onRelease(item)}
-                    >
-                      Liberar unidades
-                    </Button>
-                  ) : null}
                 </th>
                 {confirmed ? (
                   <>

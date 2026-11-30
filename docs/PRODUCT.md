@@ -192,6 +192,8 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 - **[DECIDIDO]** (28/11/2026) Variações (tamanho, cor): no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade depois do piloto, porque elas mexem em catálogo, consolidação e busca.
 - **[DECIDIDO]** (28/11/2026) Produtos duplicados ("iPhone 15" e "iphone15"): sugerir os parecidos ao digitar o nome, sem bloquear a criação. Mesclar duplicados fica para depois.
 
+- **[DECIDIDO]** (30/11/2026) Cada produto pode ter **uma foto** (PNG, JPEG ou WebP até 256 KB, reduzida no navegador antes do envio). Quem edita produtos troca e remove; quem vende vê. A foto de um produto novo é enviada junto do cadastro. Ela não faz parte do snapshot do pedido: trocar a foto muda o que os pedidos antigos mostram.
+
 ### 6.4 Pedidos
 
 **Estrutura**

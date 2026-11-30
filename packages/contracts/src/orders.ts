@@ -115,6 +115,7 @@ export const orderItemSchema = z.object({
   leftoverAvailable: z.number().int(),
   /** A última lista de compras em que o item entrou. */
   cycle: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  photoVersion: z.string().nullable(),
 });
 
 export const deliveryInputSchema = z.object({
@@ -172,7 +173,23 @@ const orderBase = {
   createdAt: z.iso.datetime(),
 };
 
-export const orderSummarySchema = z.object({ ...orderBase, itemCount: z.number().int() });
+export const orderSummarySchema = z.object({
+  ...orderBase,
+  itemCount: z.number().int(),
+  /** Unidades pedidas, compradas e entregues, somando os itens. */
+  units: z.number().int(),
+  allocatedUnits: z.number().int(),
+  deliveredUnits: z.number().int(),
+  /** Os três primeiros itens, para a lista mostrar o que foi pedido. */
+  preview: z.array(
+    z.object({
+      productId: z.uuid(),
+      name: z.string(),
+      quantity: z.number().int(),
+      photoVersion: z.string().nullable(),
+    }),
+  ),
+});
 export type OrderSummaryDto = z.infer<typeof orderSummarySchema>;
 
 export const orderSchema = z.object({
@@ -195,6 +212,10 @@ export const orderFilterSchema = z.enum([
   'awaiting',
   'ready',
   'with_balance',
+  /** Entregue, com saldo. */
+  'to_receive',
+  /** Entregue e pago. */
+  'done',
   'cancelled',
 ]);
 export type OrderFilter = z.infer<typeof orderFilterSchema>;
@@ -220,6 +241,10 @@ export type OrderTotalsQuery = z.infer<typeof orderTotalsQuerySchema>;
 
 export const orderOverviewSchema = z.object({
   counts: z.record(orderFilterSchema, z.number().int()),
+  /** Total e saldo dos pedidos de cada filtro; nulo para quem não vê o financeiro. */
+  amounts: z
+    .record(orderFilterSchema, z.object({ totalMinor: sumAmount, balanceMinor: sumAmount }))
+    .nullable(),
   /** Pedidos confirmados: quanto foi comprado e quanto falta receber. */
   /** Nulos para quem não vê o financeiro, quando não é o saldo de um cliente. */
   purchasedMinor: sumAmount.nullable(),

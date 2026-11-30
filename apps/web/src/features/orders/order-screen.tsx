@@ -1,7 +1,7 @@
 'use client';
 
 import type { OrderDto, OrderItemDto, PaymentDto } from '@ordely/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader, Panel as Block } from '@/components/page-header';
@@ -18,26 +18,18 @@ import { orderResultKey, resultsApi } from '@/features/results/api';
 import { OrderResultSection } from '@/features/results/order-result';
 import { profitFigure } from '@/features/results/profit';
 import { formatDate, formatShortDate } from '@/lib/format';
-import { ORDERS_KEY, orderKey, ordersApi } from './api';
-import { Deliveries, DeliverySheet, ReleaseSheet, waitingDelivery } from './delivery';
-import { amountIn, balanceOf, isAdvance, paymentMethodLabels } from './labels';
-import { CancelSheet, PaymentSheet, RefundSheet } from './payment-sheets';
+import { orderKey, ordersApi } from './api';
+import { Deliveries, ReleaseSheet } from './delivery';
+import { balanceOf, isAdvance, paymentMethodLabels } from './labels';
+import { useOrderActions } from './order-actions';
+import { RefundSheet } from './payment-sheets';
 import { OrderHistory } from './order-history';
 import { OrderItems } from './order-items';
 import { OrderCustomer } from './order-side';
 import { OrderStages } from './order-stages';
 import { Receipt } from './receipt';
-import { orderSummaryText, whatsappUrl } from './share';
-import { ShareSheet } from './share-sheet';
 
-type Panel =
-  | 'payment'
-  | 'share'
-  | 'cancel'
-  | 'delivery'
-  | { refund: PaymentDto }
-  | { release: OrderItemDto }
-  | null;
+type Panel = { refund: PaymentDto } | { release: OrderItemDto } | null;
 
 export function OrderScreen({ id }: { id: string }) {
   const order = useQuery({ queryKey: orderKey(id), queryFn: () => ordersApi.get(id) });
@@ -50,9 +42,8 @@ export function OrderScreen({ id }: { id: string }) {
 }
 
 function OrderView({ order }: { order: OrderDto }) {
-  const queryClient = useQueryClient();
-  const notify = useToast();
   const { organization, can } = useSession();
+  const notify = useToast();
   const selling = can('sales.write');
   const delivering = can('delivery.write');
   // Liberar unidades e usar sobra mexem no estoque do pedido.
@@ -60,21 +51,16 @@ function OrderView({ order }: { order: OrderDto }) {
   const [panel, setPanel] = useState<Panel>(null);
   const ask = useConfirm();
   const close = () => setPanel(null);
-  const amount = amountIn(order.currency);
-
+  const {
+    actions,
+    sheets,
+    amount,
+    apply: applied,
+  } = useOrderActions(order, [{ label: 'Imprimir recibo', onSelect: () => window.print() }]);
   const apply = (saved: OrderDto, message: string) => {
-    queryClient.setQueryData(orderKey(saved.id), saved);
-    void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
-    // Entregas, liberações e cancelamentos mudam a lista de compras e as sobras.
-    void queryClient.invalidateQueries({ queryKey: ['purchasing'] });
-    notify(message);
+    applied(saved, message);
     close();
   };
-  const confirm = useMutation({
-    mutationFn: () => ordersApi.confirm(order.id),
-    onSuccess: (saved) => apply(saved, 'Pedido confirmado.'),
-    onError: (error) => notify(error.message),
-  });
   const remove = useMutation({
     mutationFn: (paymentId: string) => ordersApi.removePayment(order.id, paymentId),
     onSuccess: (saved) => apply(saved, 'Pagamento excluído.'),
@@ -95,11 +81,6 @@ function OrderView({ order }: { order: OrderDto }) {
   const draft = order.lifecycle === 'draft';
   const cancelled = order.lifecycle === 'cancelled';
   const balance = balanceOf(order);
-  const anyDelivered = order.items.some((item) => item.deliveredQuantity > 0);
-  const deliverable =
-    delivering &&
-    order.lifecycle === 'confirmed' &&
-    order.items.some((item) => waitingDelivery(item) > 0);
   const leftovers = order.items.reduce((sum, item) => sum + item.leftoverAvailable, 0);
 
   const result = useQuery({
@@ -113,7 +94,6 @@ function OrderView({ order }: { order: OrderDto }) {
     order.totalMinor === '0'
       ? 0
       : Number((BigInt(order.paidMinor) * 100n) / BigInt(order.totalMinor));
-  const phone = order.customer.whatsapp ?? order.customer.phone;
 
   return (
     <>
@@ -137,41 +117,7 @@ function OrderView({ order }: { order: OrderDto }) {
             <FulfillmentIndicator status={order.fulfillmentStatus} />
             <FinancialIndicator status={order.financialStatus} />
           </p>
-          {/* A primeira ação principal que valer fica à vista: confirmar, entregar ou receber. */}
-          <Actions
-            actions={[
-              draft &&
-                selling && {
-                  label: 'Confirmar pedido',
-                  primary: true,
-                  disabled: confirm.isPending,
-                  onSelect: () => confirm.mutate(),
-                },
-              deliverable && {
-                label: 'Confirmar entrega',
-                primary: true,
-                onSelect: () => setPanel('delivery'),
-              },
-              balance > 0n &&
-                selling && {
-                  label: 'Registrar pagamento',
-                  primary: true,
-                  onSelect: () => setPanel('payment'),
-                },
-              !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
-              { label: 'Enviar resumo', onSelect: () => setPanel('share') },
-              selling && { label: 'Duplicar', href: `/pedidos/novo?copiar=${order.id}` },
-              { label: 'Imprimir recibo', onSelect: () => window.print() },
-              !cancelled && selling && { label: 'Editar', href: `/pedidos/${order.id}/editar` },
-              !cancelled &&
-                selling &&
-                !anyDelivered && {
-                  label: 'Cancelar pedido',
-                  danger: true,
-                  onSelect: () => setPanel('cancel'),
-                },
-            ]}
-          />
+          <Actions actions={actions} />
         </div>
         <KeyFigures
           figures={[
@@ -295,19 +241,7 @@ function OrderView({ order }: { order: OrderDto }) {
         </div>
       </div>
       <Receipt order={order} store={organization} amount={amount} />
-      {panel === 'payment' ? <PaymentSheet order={order} onClose={close} onSaved={apply} /> : null}
-      {panel === 'cancel' ? <CancelSheet order={order} onClose={close} onSaved={apply} /> : null}
-      {panel === 'share' ? (
-        <ShareSheet
-          title="Enviar resumo"
-          text={orderSummaryText(order, organization)}
-          phone={order.customer.whatsapp ?? order.customer.phone}
-          onClose={close}
-        />
-      ) : null}
-      {panel === 'delivery' ? (
-        <DeliverySheet order={order} onClose={close} onSaved={apply} />
-      ) : null}
+      {sheets}
       {panel && typeof panel === 'object' && 'refund' in panel ? (
         <RefundSheet order={order} payment={panel.refund} onClose={close} onSaved={apply} />
       ) : null}

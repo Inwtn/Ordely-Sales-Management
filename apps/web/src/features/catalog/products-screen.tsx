@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { ProductPhoto } from '@/components/ui/product-photo';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { RecordList } from '@/components/ui/record-list';
@@ -145,7 +146,22 @@ export function ProductsScreen() {
             rows={items}
             onOpen={open}
             columns={[
-              { header: 'Produto', cell: (product) => product.name },
+              {
+                header: 'Produto',
+                cell: (product) => (
+                  <span className="flex items-center gap-3">
+                    <ProductPhoto
+                      product={{
+                        productId: product.id,
+                        name: product.name,
+                        photoVersion: product.photoVersion,
+                      }}
+                      size="sm"
+                    />
+                    <span className="truncate">{product.name}</span>
+                  </span>
+                ),
+              },
               {
                 header: 'SKU',
                 cell: (product) => <span className="font-mono">{product.sku}</span>,

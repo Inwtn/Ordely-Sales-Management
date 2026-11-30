@@ -76,7 +76,14 @@ describe('sharing', () => {
   });
 
   it('lists the open orders of a customer', () => {
-    const text = plain(balanceText('João Silva', [{ ...order, itemCount: 1 }], store, '6000'));
+    const text = plain(
+      balanceText(
+        'João Silva',
+        [{ ...order, itemCount: 1, units: 2, allocatedUnits: 0, deliveredUnits: 0, preview: [] }],
+        store,
+        '6000',
+      ),
+    );
     expect(text).toContain('#12: total R$ 90,00, saldo R$ 60,00');
     expect(text).toContain('Saldo total: R$ 60,00');
   });

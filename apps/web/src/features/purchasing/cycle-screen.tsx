@@ -2,15 +2,17 @@
 
 import type { CycleDto, CycleRowDto } from '@ordely/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
 import { Actions } from '@/components/ui/actions';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
+import { ProductPhoto } from '@/components/ui/product-photo';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { Sheet } from '@/components/ui/sheet';
+import { StageTabs, TabTotal } from '@/components/ui/stage-tabs';
 import { Tile } from '@/components/ui/tile';
 import { useToast } from '@/components/ui/toast';
 import { Units } from '@/components/ui/units';
@@ -51,6 +53,9 @@ type Panel =
   | 'orderList'
   | 'purchaseList'
   | null;
+
+const ALL = 'Todas';
+const categoryOf = (row: CycleRowDto) => row.categoryName ?? 'Sem categoria';
 
 type View = 'products' | 'orders' | 'purchases';
 const VIEWS: Record<View, string> = {
@@ -96,8 +101,19 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
     (Object.keys(LIST_FILTERS) as ListFilter[]).find(
       (name) => slug && LIST_FILTERS[name].slug === slug,
     ) ?? fallback;
-  const searched = cycle.rows.filter((row) => matchesSearch(row, term));
-  const visible = searched.filter(LIST_FILTERS[filter].match);
+  const categories = byCategory(cycle.rows).map(([name]) => name);
+  const wanted = params.get('categoria') ?? '';
+  const category = categories.includes(wanted) ? wanted : ALL;
+  const inCategory = cycle.rows.filter(
+    (row) => matchesSearch(row, term) && (category === ALL || categoryOf(row) === category),
+  );
+  // Em "Todas", os produtos de uma categoria continuam juntos.
+  const visible = byCategory(inCategory.filter(LIST_FILTERS[filter].match)).flatMap(
+    ([, rows]) => rows,
+  );
+  const toSpend = visible
+    .filter((row) => !row.unavailable)
+    .reduce((sum, row) => sum + BigInt(row.remainingEstimateMinor ?? '0'), 0n);
   const selected =
     panel && typeof panel === 'object'
       ? cycle.rows.find((row) => row.productId === panel.productId)
@@ -149,7 +165,33 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
         <Summary
           title={cycle.name}
           back={{ href: '/compras', label: 'Compras' }}
-          aside={actions}
+          aside={
+            <>
+              {/* No desktop, o que mais há na lista; no celular, pelo menu. */}
+              <div
+                role="group"
+                aria-label="Ver"
+                className="hidden gap-0.5 rounded-md bg-surface-subtle p-0.5 md:flex"
+              >
+                {(Object.keys(VIEWS) as View[]).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={view === value}
+                    onClick={() => setView(value)}
+                    className={`h-9 rounded-sm px-3 text-[13px] font-semibold ${
+                      view === value
+                        ? 'bg-surface text-text shadow-sm'
+                        : 'text-text-muted hover:text-text'
+                    }`}
+                  >
+                    {VIEWS[value]}
+                  </button>
+                ))}
+              </div>
+              {actions}
+            </>
+          }
           description={open ? 'Lista aberta' : 'Lista fechada'}
           figure={cycle.missingUnits}
           caption={cycle.missingUnits === 1 ? 'unidade falta' : 'unidades faltam'}
@@ -175,62 +217,67 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           ) : null}
         </Summary>
 
-        {/* No desktop, abas; no celular, as outras visões abrem em folhas, pelo menu. */}
-        <div
-          role="group"
-          aria-label="Ver"
-          className="mb-3 hidden gap-5 border-b border-border md:flex"
-        >
-          {(Object.keys(VIEWS) as View[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              onClick={() => setView(value)}
-              className={`h-10 border-b-2 text-[13px] -outline-offset-2 ${
-                view === value
-                  ? 'border-accent font-semibold text-text'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              {VIEWS[value]}
-            </button>
-          ))}
-        </div>
         {view === 'orders' ? <CycleOrders orders={cycle.orders} amount={amount} /> : null}
         {view === 'purchases' ? <CyclePurchases cycle={cycle} amount={amount} onFix={fix} /> : null}
 
         <div className={view === 'products' ? '' : 'hidden'}>
-          <div className="mb-1 flex flex-col gap-2 md:mb-4">
-            <SearchField
-              ref={searchRef}
-              label="Produto, SKU ou cliente"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <FilterTabs
-              label="Situação"
-              value={filter}
-              onChange={(value) =>
-                set('filtro', value === fallback ? '' : LIST_FILTERS[value].slug || 'falta')
-              }
-              options={(Object.keys(LIST_FILTERS) as ListFilter[]).map((value) => ({
-                value,
-                label: LIST_FILTERS[value].label,
-                count: searched.filter(LIST_FILTERS[value].match).length,
-              }))}
-            />
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+              <div className="min-w-0 flex-1">
+                <SearchField
+                  full
+                  ref={searchRef}
+                  label="Produto, SKU ou cliente"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
+              <FilterTabs
+                label="Situação"
+                value={filter}
+                onChange={(value) =>
+                  set('filtro', value === fallback ? '' : LIST_FILTERS[value].slug || 'falta')
+                }
+                options={(Object.keys(LIST_FILTERS) as ListFilter[]).map((value) => ({
+                  value,
+                  label: LIST_FILTERS[value].label,
+                  count: inCategory.filter(LIST_FILTERS[value].match).length,
+                }))}
+              />
+            </div>
             {open && cycle.ordersOutside > 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">
-                <p>
+              // No celular, uma linha só: o primeiro produto precisa aparecer cedo.
+              <div className="flex items-center justify-between gap-2 rounded-md bg-accent-subtle py-1 pr-1 pl-3 md:px-4 md:py-3">
+                <p className="min-w-0 text-[13px] leading-4 md:text-[14px] md:leading-5">
                   {cycle.ordersOutside === 1
                     ? '1 pedido esperando fora desta lista.'
                     : `${cycle.ordersOutside} pedidos esperando fora desta lista.`}
                 </p>
-                <Button onClick={() => setPanel('orders')}>Adicionar pedidos</Button>
+                <Button size="sm" aria-label="Adicionar pedidos" onClick={() => setPanel('orders')}>
+                  Adicionar<span className="max-md:hidden"> pedidos</span>
+                </Button>
               </div>
             ) : null}
+            {categories.length > 1 ? (
+              <StageTabs
+                label="Categoria"
+                tabs={[ALL, ...categories].map((name) => ({ value: name, label: name }))}
+                value={category}
+                onChange={(value) => set('categoria', value === ALL ? '' : value)}
+              />
+            ) : null}
           </div>
+          {categories.length > 1 && visible.length > 0 ? (
+            // No celular, em "Todas", o cabeçalho já diz quanto falta gastar.
+            <div className={category === ALL ? 'max-md:hidden' : ''}>
+              <TabTotal value={toSpend > 0n ? `≈ ${amount(String(toSpend))}` : undefined}>
+                {toSpend > 0n ? <span>a gastar</span> : null}
+                <span>
+                  {visible.length} {visible.length === 1 ? 'produto' : 'produtos'}
+                </span>
+              </TabTotal>
+            </div>
+          ) : null}
 
           {visible.length === 0 ? (
             <EmptyState>
@@ -254,24 +301,18 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
               )}
             </EmptyState>
           ) : (
-            byCategory(visible).map(([category, rows]) => (
-              <Fragment key={category}>
-                <h2 className="px-1 py-1 text-[13px] font-semibold text-text-muted md:py-2">
-                  {category} <span className="font-mono font-normal">{rows.length}</span>
-                </h2>
-                <ul className="mb-3 divide-y divide-border border-y border-border-strong">
-                  {rows.map((row) => (
-                    <li key={row.productId}>
-                      <ProductLine
-                        row={row}
-                        amount={amount}
-                        onOpen={() => setPanel({ productId: row.productId })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </Fragment>
-            ))
+            <ul className="mt-1 mb-4 border-t border-border">
+              {visible.map((row) => (
+                <li key={row.productId} className="border-b border-border">
+                  <ProductLine
+                    row={row}
+                    category={categories.length > 1 && category === ALL ? categoryOf(row) : null}
+                    amount={amount}
+                    onOpen={() => setPanel({ productId: row.productId })}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         <CycleResultSection cycleId={cycle.id} base={base} open={open} />
@@ -330,10 +371,13 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
 
 function ProductLine({
   row,
+  category,
   amount,
   onOpen,
 }: {
   row: CycleRowDto;
+  /** Mostrada na linha quando a lista mistura categorias. */
+  category: string | null;
   amount: (minor: string) => string;
   onOpen: () => void;
 }) {
@@ -342,7 +386,7 @@ function ProductLine({
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left hover:bg-surface-subtle"
+      className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2.5 text-left -outline-offset-2 hover:bg-surface-subtle"
     >
       <Tile
         state={row.unavailable ? 'unavailable' : row.missing === 0 ? 'done' : 'pending'}
@@ -355,12 +399,13 @@ function ProductLine({
               : `Faltam ${row.missing}`
         }
       />
+      <ProductPhoto product={row} />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-[15px] font-semibold leading-5 md:text-[14px]">
           {row.name}
         </span>
         <span className="block truncate text-xs text-text-muted">
-          {waiting || STATE_LABELS[row.state]}
+          {[category, waiting || STATE_LABELS[row.state]].filter(Boolean).join(' · ')}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 lg:flex-row lg:items-center lg:gap-6">
