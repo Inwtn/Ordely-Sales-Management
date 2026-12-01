@@ -185,7 +185,7 @@ describe.skipIf(!databaseUrl)('finance and stock', () => {
   it('records a refund as money going out of the entries', async () => {
     const order = await sell('João', fone, 1, paid('4000', '2026-11-10T12:00:00.000Z'));
     await post(`orders/${order.id}/cancel`, { paid: 'refund' }).expect(200);
-    const month = new Date().toISOString().slice(0, 7);
+    const month = businessMonth(new Date());
     const refunds = (await finance(month)).entries.filter((e) => e.kind === 'refund');
     expect(refunds).toEqual([
       expect.objectContaining({ amountMinor: '-4000', cancelledOrder: true }),
