@@ -18,17 +18,25 @@ export function PageHeader({
   back,
   description,
   actions,
+  oneLine = false,
 }: {
   title: string;
   back?: Back;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Corta o título em vez de quebrar a linha, para a altura não depender do nome. */
+  oneLine?: boolean;
 }) {
   return (
     <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-3 pt-2 md:mb-4 md:pt-1">
       <Lead back={back} />
       <div className="min-w-0 flex-1">
-        <h1 className="font-display truncate text-[22px] font-bold leading-7 md:text-[28px] md:leading-9">
+        {/* O equilíbrio de linhas dos títulos (globals.css) vence `truncate` sem o `!`. */}
+        <h1
+          className={`font-display truncate text-[22px] font-bold leading-7 md:text-[28px] md:leading-9 ${
+            oneLine ? 'max-md:truncate!' : ''
+          }`}
+        >
           {title}
         </h1>
         {description ? <p className="truncate text-[13px] text-text-muted">{description}</p> : null}
@@ -57,6 +65,7 @@ export function Summary({
   figure,
   caption,
   stats = [],
+  oneLine = false,
   children,
 }: {
   title: string;
@@ -66,6 +75,7 @@ export function Summary({
   figure?: ReactNode;
   caption?: ReactNode;
   stats?: Stat[];
+  oneLine?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -75,6 +85,7 @@ export function Summary({
         {...(back ? { back } : {})}
         description={description}
         actions={aside}
+        oneLine={oneLine}
       />
       {figure !== undefined || stats.length > 0 ? (
         <div className="mb-2 border-y border-border py-2.5 md:mb-4 md:py-4">
@@ -88,14 +99,15 @@ export function Summary({
               </p>
             ) : null}
             {stats.length > 0 ? (
-              <dl className="grid auto-cols-fr grid-flow-col divide-x divide-border border-t border-border pt-1.5 md:pt-3 xl:min-w-[460px] xl:border-0 xl:pt-0">
+              <dl className="grid auto-cols-auto grid-flow-col divide-x divide-border border-t border-border pt-1.5 md:pt-3 xl:min-w-[460px] xl:auto-cols-[minmax(max-content,1fr)] xl:border-0 xl:pt-0">
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
                     className={`px-3 first:pl-0 ${stat.wide ? 'hidden md:block' : ''}`}
                   >
                     <dt className="text-[12px] text-text-muted">{stat.label}</dt>
-                    <dd className="font-display text-[14px] font-semibold md:text-[18px]">
+                    {/* O valor não se separa do "≈" nem da moeda; quem quebra é o rótulo. */}
+                    <dd className="font-display whitespace-nowrap text-[14px] font-semibold md:text-[18px]">
                       {stat.value}
                     </dd>
                   </div>

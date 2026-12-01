@@ -9,7 +9,7 @@ import { Button, buttonClass } from './button';
 export interface Action {
   label: string;
   icon?: ReactNode;
-  /** A ação principal fica à vista, em laranja. */
+  /** A ação principal fica à vista, na cor de ação. */
   primary?: boolean;
   /** Um endereço (link) ou algo a fazer. */
   href?: string;

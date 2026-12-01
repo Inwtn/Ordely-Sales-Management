@@ -7,8 +7,8 @@ import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
-// Títulos e valores em destaque, na largura expandida (DESIGN §3).
-const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' });
+// Títulos e valores em destaque (DESIGN §3).
+const archivo = Archivo({ subsets: ['latin'], variable: '--font-archivo' });
 
 const productionDomain = process.env['VERCEL_PROJECT_PRODUCTION_URL'];
 const appUrl =

@@ -9,7 +9,7 @@ const styles: Record<TileState, string> = {
   draft: 'border border-dashed border-border-strong text-text-muted',
 };
 
-/** Quadro à esquerda de cada linha: laranja só quando há unidades a comprar. */
+/** Quadro à esquerda de cada linha: violeta só quando há unidades a comprar. */
 export function Tile({ state, count, label }: { state: TileState; count: number; label: string }) {
   return (
     <span

@@ -1,6 +1,6 @@
 # Ordely — Direção visual e design system
 
-> **Status: direção atual escolhida em 28/11/2026 (E8)**: mistura das opções "Fluxo" e "Gerencial", entre três aplicadas ao painel e à lista de compras. Substitui a direção "Operacional" (commit `002adc8` e anteriores), da qual ficam o laranja como ação e a barra por unidade. Antes recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
+> **Status: direção atual escolhida em 28/11/2026 (E8)**: mistura das opções "Fluxo" e "Gerencial", entre três aplicadas ao painel e à lista de compras. Substitui a direção "Operacional" (commit `002adc8` e anteriores), da qual ficam uma cor só para a ação (hoje o violeta) e a barra por unidade. Antes recebemos o catálogo de marca (`docs/brand/`), que define símbolo, logotipo, paleta, tipografia e a frase de apresentação. Tokens, tipografia e componentes abaixo são os que estão no código.
 
 ---
 
@@ -8,9 +8,10 @@
 
 Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/public/`.
 
-- **Folha de marca:** [`identidade-visual.png`](brand/identidade-visual.png), recebida em 29/11/2026. É a única fonte: os vetores foram redesenhados a partir dela. A marca anterior está em [`brand/anterior/`](brand/anterior/).
+- **Cor (30/11/2026):** a marca passou de laranja para **violeta**, a pedido do dono do projeto, porque o laranja lembrava o de outro produto (Claude). O desenho não mudou.
+- **Fonte:** os vetores de [`brand/`](brand/). Foram redesenhados a partir da [folha de marca laranja](brand/anterior/identidade-visual-laranja.png), recebida em 29/11/2026, que vale para o desenho e não para a cor. A marca anterior a ela está na mesma pasta.
 - **Frase:** "Da demanda à compra, em um só lugar."
-- **Símbolo:** uma fita laranja em degradê que forma um "O" aberto, com cauda. Em [`ordely-symbol.svg`](brand/ordely-symbol.svg) e, no app, no componente `BrandMark`.
+- **Símbolo:** uma fita violeta em degradê que forma um "O" aberto, com cauda. Em [`ordely-symbol.svg`](brand/ordely-symbol.svg) e, no app, no componente `BrandMark`.
 - **Logotipo:** símbolo + "Ordely" em Inter 700, espaçamento −0,035 em, com ™.
 - **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, com o símbolo sobre carvão. Imagem de compartilhamento 1200 × 630.
 
@@ -18,7 +19,7 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 |---|---|
 | Escuro | [`ordely-logo-on-dark.svg`](brand/ordely-logo-on-dark.svg) |
 | Claro | [`ordely-logo-on-light.svg`](brand/ordely-logo-on-light.svg) |
-| Laranja | [`ordely-logo-on-orange.svg`](brand/ordely-logo-on-orange.svg), com o [símbolo branco](brand/ordely-symbol-white.svg) |
+| Violeta | [`ordely-logo-on-violet.svg`](brand/ordely-logo-on-violet.svg), com o [símbolo branco](brand/ordely-symbol-white.svg) |
 
 O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
 
@@ -30,9 +31,9 @@ O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
 
 ---
 
-**Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login.png`](brand/login.png), a arte anterior com o logotipo e a frase novos) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
+**Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login.png`](brand/login.png), a arte anterior com o logotipo e a frase novos, recolorida para violeta) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
 
-**E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): cabeçalho carvão com o ícone do app e o nome, título, uma frase, um botão laranja com texto carvão, o prazo do link e o endereço por extenso. Sempre acompanha a versão em texto.
+**E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): cabeçalho carvão com o ícone do app e o nome, título, uma frase, um botão violeta com texto branco, o prazo do link e o endereço por extenso. Sempre acompanha a versão em texto.
 
 ---
 
@@ -47,7 +48,7 @@ Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. 
 - **Filetes no lugar de caixas** nas listas, nos formulários e nas telas de um registro. Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
 - **Números grandes sobre a página**, entre dois filetes: o saldo de um pedido, o que falta comprar numa lista. Sem cartão em volta.
 - **Cantos quase retos.** Nada em formato de pílula.
-- **Laranja significa "agir".** Nas listas, o quadro laranja é a quantidade que falta comprar. Fora delas, laranja é a ação primária.
+- **Violeta significa "agir".** Nas listas, o quadro violeta é a quantidade que falta comprar. Fora delas, violeta é a ação primária.
 - **Uma barra por unidade.** Cada unidade pedida é uma barra, preenchida quando atendida.
 
 ### Listas com foto (30/11/2026)
@@ -58,7 +59,7 @@ O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, repro
 - **Sub-abas** para a etapa ou a categoria, só com o nome; o total da aba escolhida fica na linha de baixo.
 - **O próximo passo em palavras** ("Entregar 2 un.", "Receber") no lugar de selos.
 - **O registro escolhido num trilho ao lado**, nas telas a partir de 1280 px; nas menores, abre a tela dele.
-- **Archivo expandida** em títulos e valores; Inter no resto, inclusive nas abas.
+- **Archivo** em títulos e valores, na largura normal (a expandida foi retirada a pedido do dono do projeto em 30/11/2026); Inter no resto, inclusive nas abas.
 - Continuam fora: quadro em colunas (reprovado), gráficos pequenos em linhas de lista (reprovados) e cartões de número.
 
 ### Referências de aprendizado (sem copiar)
@@ -85,22 +86,22 @@ Definidos em `apps/web/src/app/globals.css`.
 | `--text` | `#11151B` | `#E8EBF0` | Texto principal (carvão da marca) |
 | `--text-muted` | `#5E687C` | `#A0A9B8` | Rótulos e metadados |
 | `--text-faint` | `#8A93A1` | `#6B7485` | **Só elementos não textuais** |
-| `--accent` | `#FF854D` | `#FF854D` | Preenchimento: falta comprar, ação primária |
-| `--on-accent` | `#11151B` | `#11151B` | Texto sobre o laranja |
-| `--accent-text` | `#A94008` | `#FF854D` | Texto, link, ícone e foco em laranja |
+| `--accent` | `#6A42E0` | `#7350E6` | Preenchimento: falta comprar, ação primária |
+| `--on-accent` | `#FFFFFF` | `#FFFFFF` | Texto sobre o violeta |
+| `--accent-text` | `#5630C4` | `#B6A1FF` | Texto, link, ícone e foco em violeta |
 | `--success` | `#12713C` | `#4CCF86` | Comprado, entregue, pago |
 | `--warning` | `#8A5300` | `#F2B04A` | Parcial, aguardando |
 | `--danger` | `#B42318` | `#FF7A6E` | Erro, indisponível, ação destrutiva |
 | `--on-danger` | `#FFFFFF` | `#11151B` | Texto sobre o vermelho |
 | `--ink` | `#11151B` | `#06080A` | Navegação e avisos |
-| `--chart-sold` | `#E4621F` | `#E4621F` | Gráfico: vendido |
-| `--chart-received` | `#2F5FC4` | `#4C7FE0` | Gráfico: recebido |
+| `--chart-sold` | `#6A42E0` | `#8F72F0` | Gráfico: vendido |
+| `--chart-received` | `#0B857A` | `#2BB8A6` | Gráfico: recebido |
 
 **Dois ajustes à paleta da marca, por contraste:**
-- o laranja `#FF854D` com texto branco, ou como texto sobre claro, fica entre 2,1:1 e 2,4:1. Por isso o texto sobre laranja é carvão (7,6:1) e o texto laranja sobre claro usa `#A94008`;
+- o laranja original da folha foi trocado pelo violeta. O texto sobre violeta é branco (6,1:1 no claro) e o texto violeta usa um tom próprio em cada tema (`#5630C4` e `#B6A1FF`);
 - o cinza `#667085` fica em 4,4:1 sobre a superfície `#F0F1F3`. O app usa `#5E687C` (4,96:1).
 
-**Superfície escura (`.ink-surface`).** Navegação, a primeira etapa da faixa do painel e avisos são escuros nos dois temas. A classe redefine os tokens localmente (laranja `#FF854D`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
+**Superfície escura (`.ink-surface`).** Navegação, a primeira etapa da faixa do painel e avisos são escuros nos dois temas. A classe redefine os tokens localmente (violeta `#7350E6`, texto branco), então os mesmos componentes funcionam dentro e fora dela.
 
 Contraste verificado no navegador: todo texto visível das telas do protótipo atinge WCAG AA (4,5:1) nos temas claro e escuro. O tema segue o sistema, com opção de forçar claro ou escuro.
 
@@ -109,7 +110,7 @@ Contraste verificado no navegador: todo texto visível das telas do protótipo a
 ## 3. Tipografia
 
 - **Inter** para a interface e a marca (tipografia do catálogo).
-- **Archivo** na largura expandida (classe `font-display`) para títulos de tela e de seção, valores em destaque e nomes de grupo (30/11/2026).
+- **Archivo** na largura normal (classe `font-display`) para títulos de tela e de seção, valores em destaque e nomes de grupo (30/11/2026). Nunca a variante expandida.
 - **JetBrains Mono** para valores em tabelas, SKU e contagens, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
 
 Servidas pelo próprio app (`next/font`).
@@ -132,7 +133,7 @@ Servidas pelo próprio app (`next/font`).
 - Raios: 4 px em botões, campos, listas suspensas e quadros; 8 px em painéis, diálogos, fotos e no destaque da linha. Redondo só o ponto de situação e o botão de opção.
 - Sem sombra em superfícies estáticas. Só painéis, diálogos, listas suspensas e avisos.
 - Conteúdo com no máximo 1240 px.
-- Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela (conferido nos testes de navegador).
+- Na lista de compras em 390 × 844, o primeiro produto começa antes da metade da tela, mesmo com nome longo, categorias e aviso de pedido fora da lista (conferido nos testes de navegador). Para isso, no celular, o nome da lista ocupa uma linha, cortado no fim, e "Sem estimativa" só aparece quando há algum produto sem ela.
 
 ---
 
@@ -148,7 +149,7 @@ Lucide, 16 px em linhas e botões, 20 px na navegação móvel. Ícone acompanha
 
 | Quadro | Significado |
 |---|---|
-| Laranja com número | Unidades que faltam comprar |
+| Violeta com número | Unidades que faltam comprar |
 | Neutro com ✓ verde (ícone) | Tudo comprado |
 | Neutro com ✕ vermelho (ícone) | Indisponível |
 | Tracejado | Rascunho |
@@ -178,16 +179,16 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 
 | Componente | Notas |
 |---|---|
-| **Button** | `primary` (laranja), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto. |
+| **Button** | `primary` (violeta), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto. |
 | **Actions** | As ações de uma tela. **Até duas ficam à vista; com mais, só a principal, e o resto entra no botão "Ações"** (decidido pelo dono do projeto em 30/11/2026). Sem principal, tudo entra no menu. O que é destrutivo vai ao fim, em vermelho; o que o perfil ou o momento não permitem não aparece. |
 | **BackButton** | O único botão de voltar: círculo com seta, à esquerda do título, lido como "Voltar para …". Leva à tela de cima, não ao histórico do navegador. |
 | **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o número principal entre dois filetes, nas telas de um registro. |
 | **Panel** | Seção com filete no alto e título, sem caixa. |
 | **Pagination** | A única navegação entre páginas: o trecho mostrado ("1–30 de 41") à esquerda; "Anterior", "Página X de Y" e "Próxima" à direita. No celular, os botões ficam só com a seta. Some quando tudo cabe numa página. |
-| **FilterTabs** | Abas com contagem; a ativa tem um traço laranja embaixo. |
+| **FilterTabs** | Abas com contagem; a ativa tem um traço violeta embaixo. |
 | **StageTabs** e **TabTotal** | Sub-abas de etapa ou categoria, só com o nome e a fatia da fita; o total da escolhida vem na linha de baixo. |
 | **ProductPhoto** e **PhotoStack** | A foto do produto, ou a inicial. A pilha sobrepõe só quem tem foto. |
-| **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno laranja; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
+| **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno violeta; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
 | **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
 | **DateField** | Calendário em português (`react-day-picker`). |
@@ -282,7 +283,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 ### Fichas
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
-- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em laranja; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
+- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
 - **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
 - **Cliente:** Novo pedido, Receber, Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
 - **Produto:** Novo pedido com ele, Compra avulsa, Editar, Duplicar e Inativar; pedidos; compras recentes e cadastro. O clique na lista abre a ficha.
@@ -291,7 +292,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Lista, e não cartões (decidido pelo dono do projeto em 30/11/2026).
 - Cabeçalho: **unidades em mãos** como número principal, com sobras, para entregar e o custo parado em sobras; "Compra avulsa".
 - Busca por produto ou SKU e filtros Tudo · Com sobra · Para entregar.
-- Uma linha por produto, 20 por página: em mãos, sobra, para entregar, custo parado, quem espera, "Alocar" e "Dar baixa". A linha se abre nas compras que sobraram (custo e origem) e nos pedidos que esperam. Nas telas estreitas ficam o nome, o número em mãos e o botão de abrir.
+- Uma linha por produto, 20 por página: em mãos, sobra, para entregar, custo parado, quem aguarda entrega, "Alocar" e "Dar baixa". A sobra que um pedido ainda precisa comprar diz "faltam N em pedidos". A linha se abre nas compras que sobraram (custo e origem) e nos pedidos que aguardam entrega. Nas telas estreitas ficam o nome, o número em mãos e o botão de abrir.
 - Primeiro as sobras que um pedido está esperando.
 
 ### Financeiro
@@ -300,7 +301,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Movimentos de 15 em 15 e quem deve de 8 em 8, com `Pagination`; o CSV leva todos.
 
 ### Pedidos, Clientes e Produtos (listas)
-- Pedidos (30/11/2026): abas Entregar, Comprar, Receber, Concluídos, Todos e, quando houver, Rascunhos e Cancelados. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada linha: fotos, cliente e número, produtos, próximo passo, total e saldo. A partir de 1280 px, o pedido escolhido abre no trilho com etapas, ações, itens, conta e histórico.
+- Pedidos (30/11/2026): abas Todos, Entregar, Comprar, Receber, Rascunhos, Concluídos e Cancelados, nesta ordem (decidida pelo dono do projeto); Rascunhos e Cancelados só aparecem quando há algum. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada linha: fotos, cliente e número, produtos, próximo passo, total e saldo. A partir de 1280 px, o pedido escolhido abre no trilho com etapas, ações, itens, conta e histórico.
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações
@@ -318,7 +319,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - **Resultado dos seis meses**, uma tabela com vendas, recebido, lucro realizado, pedidos e ticket médio e a variação para o mês anterior. O gráfico de vendido e recebido é a primeira linha da tabela e divide as colunas com ela. No celular ficam o mês escolhido e a variação, sem o gráfico.
 - Abaixo, à esquerda, **o que vendeu** no mês numa tabela só, agrupada por produtos, categorias ou clientes, com a parte de cada um.
 - À direita (no celular, antes), a **lista de atenção** (PRODUCT §8), uma linha por assunto que se abre nos itens com a ação direta; e **quem deve**: o total, a barra por idade do saldo e os cinco maiores, com a data do mais antigo.
-- Vendido é sempre laranja e recebido, azul.
+- Vendido é sempre violeta e recebido, verde-azulado.
 - Quem não vê o financeiro fica com a faixa de etapas e a lista de atenção.
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 

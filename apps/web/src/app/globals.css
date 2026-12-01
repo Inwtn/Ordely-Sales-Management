@@ -21,18 +21,18 @@
   --text: #11151b;
   --text-muted: #5e687c;
   --text-faint: #8a93a1;
-  --accent: #ff854d;
-  --accent-hover: #f6732f;
-  --accent-subtle: #ffeee5;
-  --on-accent: #11151b;
-  --accent-text: #a94008;
+  --accent: #6a42e0;
+  --accent-hover: #5832c4;
+  --accent-subtle: #eee9ff;
+  --on-accent: #ffffff;
+  --accent-text: #5630c4;
   --success: #12713c;
   --warning: #8a5300;
   --danger: #b42318;
   --on-danger: #ffffff;
   --ink: #11151b;
-  --chart-sold: #e4621f;
-  --chart-received: #2f5fc4;
+  --chart-sold: #6a42e0;
+  --chart-received: #0b857a;
   color-scheme: light;
 }
 
@@ -46,17 +46,18 @@
     --text: #e8ebf0;
     --text-muted: #a0a9b8;
     --text-faint: #6b7485;
-    --accent: #ff854d;
-    --accent-hover: #ffa277;
-    --accent-subtle: #35231b;
-    --on-accent: #11151b;
-    --accent-text: #ff854d;
+    --accent: #7350e6;
+    --accent-hover: #6a42e0;
+    --accent-subtle: #271f47;
+    --on-accent: #ffffff;
+    --accent-text: #b6a1ff;
     --success: #4ccf86;
     --warning: #f2b04a;
     --danger: #ff7a6e;
     --on-danger: #11151b;
     --ink: #06080a;
-    --chart-received: #4c7fe0;
+    --chart-sold: #8f72f0;
+    --chart-received: #2bb8a6;
     color-scheme: dark;
   }
 }
@@ -70,17 +71,18 @@
   --text: #e8ebf0;
   --text-muted: #a0a9b8;
   --text-faint: #6b7485;
-  --accent: #ff854d;
-  --accent-hover: #ffa277;
-  --accent-subtle: #35231b;
-  --on-accent: #11151b;
-  --accent-text: #ff854d;
+  --accent: #7350e6;
+  --accent-hover: #6a42e0;
+  --accent-subtle: #271f47;
+  --on-accent: #ffffff;
+  --accent-text: #b6a1ff;
   --success: #4ccf86;
   --warning: #f2b04a;
   --danger: #ff7a6e;
   --on-danger: #11151b;
   --ink: #06080a;
-  --chart-received: #4c7fe0;
+  --chart-sold: #8f72f0;
+  --chart-received: #2bb8a6;
   color-scheme: dark;
 }
 
@@ -93,10 +95,10 @@
   --text: #ffffff;
   --text-muted: #aab3c1;
   --text-faint: #6b7485;
-  --accent: #ff854d;
-  --accent-hover: #ffa277;
-  --on-accent: #11151b;
-  --accent-text: #ff854d;
+  --accent: #7350e6;
+  --accent-hover: #6a42e0;
+  --on-accent: #ffffff;
+  --accent-text: #b6a1ff;
   --success: #4ccf86;
   --warning: #f2b04a;
   --danger: #ff7a6e;
@@ -183,9 +185,8 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Títulos e valores em destaque: Archivo expandida, com algarismos tabulares. */
+/* Títulos e valores em destaque: Archivo na largura normal, com algarismos tabulares. */
 .font-display {
-  font-stretch: 112%;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.015em;
 }

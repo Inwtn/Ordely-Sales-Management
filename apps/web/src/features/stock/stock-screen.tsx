@@ -144,7 +144,7 @@ function Stock({ data, base }: { data: LeftoverListDto; base: CurrencyCode }) {
                     Custo parado
                   </th>
                   <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">
-                    Quem espera
+                    Aguardam entrega
                   </th>
                   <th scope="col" className="py-2.5">
                     <span className="sr-only">Ações</span>
@@ -225,7 +225,8 @@ function Product({
       <tr aria-label={row.name} className="text-[13px]">
         <th scope="row" className="w-full max-w-0 py-2.5 pr-3 font-normal lg:w-1/3">
           <span className="block truncate font-semibold">{row.name}</span>
-          <span className="block truncate text-xs text-text-muted">
+          {/* Nas telas estreitas quebra de linha: cortado, o aviso perde o sentido. */}
+          <span className="block text-xs text-text-muted lg:truncate">
             <span className="font-mono">{row.sku}</span>
             {/* Nas telas estreitas, as colunas escondidas viram esta linha. */}
             <span className="lg:hidden">
@@ -233,7 +234,10 @@ function Product({
               <span className="md:hidden">{surplus ? ` · sobra ${surplus.available}` : ''}</span>
             </span>
             {surplus && surplus.pending > 0 ? (
-              <span className="text-warning"> · pedidos esperam {surplus.pending}</span>
+              <span className="text-warning">
+                {' '}
+                · {surplus.pending === 1 ? 'falta' : 'faltam'} {surplus.pending} em pedidos
+              </span>
             ) : null}
           </span>
         </th>

@@ -16,9 +16,9 @@ export function BrandMark({ size = 22 }: { size?: number }) {
           x2="90"
           y2="620"
         >
-          <stop offset="0" stopColor="#FC9F46" />
-          <stop offset="0.5" stopColor="#FD8730" />
-          <stop offset="1" stopColor="#F85612" />
+          <stop offset="0" stopColor="#9A78EE" />
+          <stop offset="0.5" stopColor="#8159EB" />
+          <stop offset="1" stopColor="#5629E1" />
         </linearGradient>
         <linearGradient
           id={`${id}-side`}
@@ -28,10 +28,10 @@ export function BrandMark({ size = 22 }: { size?: number }) {
           x2="780"
           y2="900"
         >
-          <stop offset="0" stopColor="#DE430C" />
-          <stop offset="0.17" stopColor="#FF7A22" />
-          <stop offset="0.52" stopColor="#FD6819" />
-          <stop offset="1" stopColor="#E0430D" />
+          <stop offset="0" stopColor="#431FBC" />
+          <stop offset="0.17" stopColor="#7246EA" />
+          <stop offset="0.52" stopColor="#6437E7" />
+          <stop offset="1" stopColor="#4520BF" />
         </linearGradient>
         <linearGradient
           id={`${id}-base`}
@@ -41,8 +41,8 @@ export function BrandMark({ size = 22 }: { size?: number }) {
           x2="660"
           y2="720"
         >
-          <stop offset="0" stopColor="#FD9B3A" />
-          <stop offset="1" stopColor="#FE7924" />
+          <stop offset="0" stopColor="#8E67ED" />
+          <stop offset="1" stopColor="#7348EA" />
         </linearGradient>
       </defs>
       <path

@@ -42,6 +42,7 @@ const stage = (
 ): Stage => ({ filter, slug, label, sum: { of, text }, empty });
 
 const STAGES: Stage[] = [
+  stage('all', 'todos', 'Todos', 'totalMinor', 'vendidos', messages.empty.orders),
   stage(
     'ready',
     'prontos',
@@ -66,6 +67,7 @@ const STAGES: Stage[] = [
     'em aberto de pedidos entregues',
     'Nenhum pedido entregue com saldo.',
   ),
+  stage('draft', 'rascunhos', 'Rascunhos', 'totalMinor', 'em rascunhos', 'Nenhum rascunho.'),
   stage(
     'done',
     'concluidos',
@@ -74,8 +76,6 @@ const STAGES: Stage[] = [
     'entregues e pagos',
     'Nenhum pedido concluído ainda.',
   ),
-  stage('all', 'todos', 'Todos', 'totalMinor', 'vendidos', messages.empty.orders),
-  stage('draft', 'rascunhos', 'Rascunhos', 'totalMinor', 'em rascunhos', 'Nenhum rascunho.'),
   stage(
     'cancelled',
     'cancelados',

@@ -164,6 +164,8 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
       <div className="print:hidden">
         <Summary
           title={cycle.name}
+          // No celular, um nome longo não pode empurrar o primeiro produto (DESIGN §4).
+          oneLine
           back={{ href: '/compras', label: 'Compras' }}
           aside={
             <>
@@ -198,7 +200,12 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           stats={[
             { label: 'Gasto', value: amount(cycle.spentMinor) },
             { label: 'Falta gastar', value: `≈ ${amount(cycle.remainingEstimateMinor)}` },
-            { label: 'Sem estimativa', value: `${cycle.productsWithoutEstimate} prod.` },
+            {
+              label: 'Sem estimativa',
+              value: `${cycle.productsWithoutEstimate} prod.`,
+              // Em zero, não ocupa espaço no celular.
+              wide: cycle.productsWithoutEstimate === 0,
+            },
             { label: 'Pedidos na lista', value: amount(String(ordersTotal)), wide: true },
             {
               label: 'Despesas',

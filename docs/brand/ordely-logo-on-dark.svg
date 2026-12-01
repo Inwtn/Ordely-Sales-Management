@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="380" viewBox="0 0 720 190">
   <defs>
     <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="860" y1="70" x2="90" y2="620">
-      <stop offset="0" stop-color="#FC9F46"/>
-      <stop offset="0.5" stop-color="#FD8730"/>
-      <stop offset="1" stop-color="#F85612"/>
+      <stop offset="0" stop-color="#9A78EE"/>
+      <stop offset="0.5" stop-color="#8159EB"/>
+      <stop offset="1" stop-color="#5629E1"/>
     </linearGradient>
     <linearGradient id="side" gradientUnits="userSpaceOnUse" x1="940" y1="225" x2="780" y2="900">
-      <stop offset="0" stop-color="#DE430C"/>
-      <stop offset="0.17" stop-color="#FF7A22"/>
-      <stop offset="0.52" stop-color="#FD6819"/>
-      <stop offset="1" stop-color="#E0430D"/>
+      <stop offset="0" stop-color="#431FBC"/>
+      <stop offset="0.17" stop-color="#7246EA"/>
+      <stop offset="0.52" stop-color="#6437E7"/>
+      <stop offset="1" stop-color="#4520BF"/>
     </linearGradient>
     <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="100" y1="900" x2="660" y2="720">
-      <stop offset="0" stop-color="#FD9B3A"/>
-      <stop offset="1" stop-color="#FE7924"/>
+      <stop offset="0" stop-color="#8E67ED"/>
+      <stop offset="1" stop-color="#7348EA"/>
     </linearGradient>
   </defs>
   <g transform="translate(40 36) scale(0.122) translate(-60 -58)">

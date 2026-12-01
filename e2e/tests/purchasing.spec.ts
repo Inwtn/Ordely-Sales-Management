@@ -184,3 +184,42 @@ test('guarda o que já existia como sobra e usa nos pedidos', async ({ page }) =
   await sheet.getByRole('button', { name: 'Registrar baixa' }).click();
   await expect(page.getByText('1 disponível')).toBeVisible();
 });
+
+test('no celular, nome longo e avisos não tiram o primeiro produto da metade de cima', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'DESIGN §4 vale para o celular.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const customer = await post(page, '/customers', { name: 'João' });
+  const order = async (name: string, category: string) => {
+    const { id: categoryId } = await post(page, '/categories', { name: category });
+    const product = await post(page, '/products', {
+      name,
+      categoryId,
+      estimatedCost: { amountMinor: '250000', currency: 'BRL' },
+    });
+    await post(page, '/orders', {
+      customerId: customer.id,
+      items: [{ productId: product.id, quantity: 9, unitPriceMinor: '300000' }],
+    });
+  };
+  await order('Fone', 'Eletrônicos');
+  await order('Garrafa', 'Acessórios');
+  const cycle = await post(page, '/purchase-cycles', {
+    name: 'Paraguai, segunda viagem de dezembro',
+    startsOn: '2026-12-12',
+  });
+  // Confirmado depois da lista: aparece o aviso de pedido fora dela.
+  await order('Capa', 'Capas');
+
+  await page.goto(`/compras/${cycle.id}`);
+  await expect(page.getByRole('button', { name: 'Adicionar pedidos' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Categoria' })).toBeVisible();
+  const box = await page.getByRole('button', { name: /Garrafa/ }).boundingBox();
+  expect(box!.y).toBeLessThan(page.viewportSize()!.height / 2);
+  // O "≈" fica junto do valor.
+  const estimate = page.getByRole('definition').filter({ hasText: '≈' });
+  expect((await estimate.boundingBox())!.height).toBeLessThan(30);
+  await expectAccessible(page, 'lista de compras no celular');
+});

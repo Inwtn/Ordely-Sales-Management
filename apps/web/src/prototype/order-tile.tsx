@@ -1,7 +1,7 @@
 import { Tile } from '@/components/ui/tile';
 import type { OrderView } from './selectors';
 
-/** Mesmo código da lista de compras: o número laranja é o que ainda falta comprar. */
+/** Mesmo código da lista de compras: o número violeta é o que ainda falta comprar. */
 export function OrderTile({ view }: { view: OrderView }) {
   const missing = view.items.reduce(
     (total, item) => total + item.quantity - item.allocatedQuantity,

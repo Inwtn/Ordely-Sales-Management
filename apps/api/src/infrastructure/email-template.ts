@@ -56,12 +56,12 @@ export function actionEmail(appUrl: string, content: ActionEmail): Email {
 <h1 style="margin:0 0 12px;font-size:22px;line-height:28px;font-weight:700;">${escapeHtml(title)}</h1>
 <p style="margin:0 0 24px;font-size:15px;line-height:24px;">${escapeHtml(message)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td align="center" style="background:#FF854D;border-radius:4px;">
-<a href="${url}" style="display:block;padding:14px 20px;font-size:15px;line-height:20px;font-weight:700;color:#11151B;text-decoration:none;">${escapeHtml(action.label)}</a>
+<td align="center" style="background:#6A42E0;border-radius:4px;">
+<a href="${url}" style="display:block;padding:14px 20px;font-size:15px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;">${escapeHtml(action.label)}</a>
 </td>
 </tr></table>
 <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#5E687C;">${escapeHtml(note)}</p>
-<p style="margin:20px 0 0;padding-top:20px;border-top:1px solid #DDE1E7;font-size:12px;line-height:18px;color:#5E687C;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${url}" style="color:#A94008;word-break:break-all;">${url}</a></p>
+<p style="margin:20px 0 0;padding-top:20px;border-top:1px solid #DDE1E7;font-size:12px;line-height:18px;color:#5E687C;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${url}" style="color:#5630C4;word-break:break-all;">${url}</a></p>
 </td></tr>
 <tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:18px;color:#5E687C;">Da demanda à compra, em um só lugar.</td></tr>
 </table>
