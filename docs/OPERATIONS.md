@@ -21,8 +21,15 @@ Ensaio de restauração, a registrar aqui com data e duração:
 
 1. No Neon, criar um **branch** do banco a partir de um instante anterior (restauração por tempo).
 2. Apontar uma cópia local para ele (`DATABASE_URL`) e rodar `pnpm db:migrate`; não deve haver migration pendente.
-3. Conferir contagens de organizações, pedidos e pagamentos e abrir um pedido conhecido.
-4. Apagar o branch de teste.
+3. Rodar `DATABASE_URL=<endereço do branch> pnpm --filter @ordely/api db:check`. Ele confere as migrations, mostra as contagens e até quando vão os dados (o último pedido, pagamento e evento deve ser o do instante pedido) e compara cada contador gravado com a soma dos registros. Sai com erro se algo não bater.
+4. Abrir um pedido conhecido no app apontado para a cópia.
+5. Apagar o branch de teste.
+
+Registro dos ensaios (data, como, duração e resultado):
+
+| Data | Como | Duração | Resultado |
+|---|---|---|---|
+| — | nenhum ensaio feito ainda | — | — |
 
 | Data | Quem | Resultado |
 |---|---|---|
