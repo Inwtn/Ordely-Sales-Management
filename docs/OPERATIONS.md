@@ -10,19 +10,18 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
 
 ## Backup e restauração
 
-**Pendente para o piloto.** O requisito é backup diário com 7 dias de retenção e restauração testada. O plano gratuito do Neon guarda só 6 horas de histórico, que não atende.
+**Pendente para o piloto.** O requisito é backup diário com 7 dias de retenção e restauração testada.
 
-**[DECIDIDO]** (01/12/2026) **Plano pago do Neon** (Launch), com restauração por tempo. Falta, a cargo do dono do projeto, no console da Neon:
+**[DECIDIDO]** (01/12/2026) **Nada será pago por enquanto.** Isso desfaz a escolha do plano pago do Neon, feita no mesmo dia. Com o plano gratuito o histórico é de **apenas 6 horas**: protege de um erro recente, mas **não** de um problema percebido no dia seguinte, nem de uma falha do provedor. Por isso o requisito acima **continua sem ser atendido**, e não se deve começar o piloto com dados de clientes de verdade antes de um destes dois caminhos, ambos sem custo:
 
-1. Mudar o projeto para o plano pago.
-2. Nas configurações do projeto, ajustar a janela de histórico (restore window) para **7 dias**: o padrão dos planos pagos é 1 dia.
-3. Fazer o ensaio abaixo e registrá-lo na tabela.
+1. **Cópia diária própria.** Um job agendado faz o `pg_dump`, cifra com uma chave que só o dono do projeto tem e guarda o arquivo **fora do repositório público**, que tem dados pessoais de clientes (por exemplo, num segundo repositório privado). Exige criar o repositório e uma chave de acesso.
+2. **Cópia manual**, feita pelo dono em dias fixos, do próprio computador. Mais simples, depende de lembrar.
 
-A janela é cobrada pelo armazenamento do histórico de mudanças (US$ 0,20 por GB ao mês na Launch, em consulta de 01/12/2026; conferir o valor atual em [neon.com/docs/introduction/plans](https://neon.com/docs/introduction/plans)). A alternativa descartada foi a cópia diária própria com `pg_dump`, que teria de ser guardada **cifrada e fora do GitHub**, porque o repositório é público e a cópia tem dados pessoais de clientes. Fica como plano B se o custo ou a janela não servirem.
+O plano pago do Neon (janela de 7 dias, cobrada pelo histórico de mudanças: US$ 0,20 por GB ao mês na Launch, em consulta de 01/12/2026, em [neon.com/docs/introduction/plans](https://neon.com/docs/introduction/plans)) fica para quando houver receita.
 
 Ensaio de restauração, a registrar aqui com data e duração:
 
-1. No Neon, criar um **branch** do banco a partir de um instante anterior (restauração por tempo).
+1. No Neon, criar um **branch** do banco a partir de um instante anterior (restauração por tempo). No plano gratuito o instante precisa estar nas últimas 6 horas; serve para ensaiar o procedimento.
 2. Apontar uma cópia local para ele (`DATABASE_URL`) e rodar `pnpm db:migrate`; não deve haver migration pendente.
 3. Rodar `DATABASE_URL=<endereço do branch> pnpm --filter @ordely/api db:check`. Ele confere as migrations, mostra as contagens e até quando vão os dados (o último pedido, pagamento e evento deve ser o do instante pedido) e compara cada contador gravado com a soma dos registros. Sai com erro se algo não bater.
 4. Abrir um pedido conhecido no app apontado para a cópia.
