@@ -309,11 +309,12 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Dependências:** E9.
 
-**Estado (30/11/2026): construída, ainda não publicada**
-- Feito: todo o escopo acima. Telas Financeiro (PRODUCT §6.13) e Estoque (PRODUCT §6.6), que substitui a de sobras, e o gráfico de lucro realizado por mês no painel. No mesmo dia, a pedido do dono do projeto: painel com a análise do negócio (PRODUCT §8), estoque em lista e uma paginação única em todas as listas. A primeira versão do painel, em blocos, foi reprovada e refeita (DESIGN §9); falta a aprovação visual. Ainda em 30/11/2026, fichas completas de pedido, cliente, produto e lista de compras (PRODUCT §6.11), com anotação no histórico, duplicar pedido e recibo sem valor fiscal.
+**Estado (01/12/2026): publicada**
+- Feito: todo o escopo acima. Telas Financeiro (PRODUCT §6.13) e Estoque (PRODUCT §6.6), que substitui a de sobras, e o gráfico de lucro realizado por mês no painel. Em 30/11/2026, a pedido do dono do projeto: painel com a análise do negócio (PRODUCT §8), estoque em lista e uma paginação única em todas as listas. A primeira versão do painel, em blocos, foi reprovada e refeita (DESIGN §9). Ainda em 30/11/2026, fichas completas de pedido, cliente, produto e lista de compras (PRODUCT §6.11), com anotação no histórico, duplicar pedido e recibo sem valor fiscal.
 - Ainda em 30/11/2026, depois de três maquetes: listas com foto do produto, sub-abas por etapa e categoria e o pedido num trilho ao lado (DESIGN §1). Traz uma migração (`product_photos`).
-- Critérios cobertos por testes de integração (totais contra consultas de referência, estoque contra as compras) e de navegador (escritos; conferir a execução na CI).
-- Pendente: a meta de 300 ms é conferida na CI, com Postgres de verdade; publicar; conferir no endereço publicado.
+- 01/12/2026, a pedido do dono do projeto: a marca passou de laranja a violeta (DESIGN §0), os títulos voltaram à largura normal, as abas de pedidos começam por Todos, a lista de compras no celular mantém o primeiro produto na metade de cima mesmo com nome longo, o estoque diz "faltam N em pedidos" e a lista de compras ganhou **Registrar várias compras** (PRODUCT §6.5).
+- Conferido: a CI, com Postgres de verdade, roda os testes de integração (totais contra consultas de referência, estoque contra as compras), a meta de 300 ms (p95) com 10 mil pedidos nas telas do financeiro, do estoque, do painel e das listas, e os testes de navegador em desktop e celular. No endereço publicado, as rotas novas exigem sessão.
+- Pendente: a aprovação visual do painel pelo dono do projeto e conferir as telas, já com login, no endereço publicado.
 
 **Critérios de aceite**
 - Cada total bate com uma consulta de referência escrita no teste.
