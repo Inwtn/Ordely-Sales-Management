@@ -223,3 +223,51 @@ test('no celular, nome longo e avisos não tiram o primeiro produto da metade de
   expect((await estimate.boundingBox())!.height).toBeLessThan(30);
   await expectAccessible(page, 'lista de compras no celular');
 });
+
+test('registra várias compras de uma vez, sem perder o que foi digitado', async ({ page }) => {
+  const customer = await post(page, '/customers', { name: 'João' });
+  const items = [];
+  for (const [name, quantity, amountMinor] of [
+    ['Fone', 2, '4000'],
+    ['Relógio', 3, '2000'],
+    ['Capa', 1, null],
+  ] as const) {
+    const estimatedCost = amountMinor ? { amountMinor, currency: 'BRL' } : null;
+    const product = await post(page, '/products', { name, estimatedCost });
+    items.push({ productId: product.id, quantity, unitPriceMinor: '9000' });
+  }
+  await post(page, '/orders', { customerId: customer.id, items });
+  const cycle = await post(page, '/purchase-cycles', { name: 'Viagem', startsOn: '2026-12-12' });
+  const sheet = page.getByRole('dialog');
+  const line = (name: string) => sheet.getByRole('group', { name });
+  const quantity = (name: string) => line(name).getByLabel('Quantidade');
+  const cost = (name: string) => line(name).getByLabel('Custo de cada unidade em BRL');
+
+  await page.goto(`/compras/${cycle.id}`);
+  await chooseAction(page, 'Registrar várias compras');
+  // Todo campo de quantidade começa vazio, e o custo vem com o estimado.
+  await expect(quantity('Fone')).toHaveValue('');
+  await expect(cost('Fone')).toHaveValue('40,00');
+  await quantity('Fone').fill('2');
+  await expect(line('Fone')).toContainText('Recebem: João 2');
+
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+  await chooseAction(page, 'Registrar várias compras');
+  await expect(quantity('Fone')).toHaveValue('2');
+  await expect(sheet.getByText('Voltamos ao que você tinha digitado.')).toBeVisible();
+
+  // Sem custo numa linha, nada é gravado.
+  await quantity('Capa').fill('1');
+  await quantity('Relógio').fill('4');
+  await expect(line('Relógio')).toContainText('Recebem: João 3 · 1 vira sobra');
+  await sheet.getByRole('button', { name: 'Registrar 3 compras' }).click();
+  await expect(line('Capa').getByRole('alert')).toHaveText('Informe o custo de cada unidade.');
+  await cost('Capa').fill('1000');
+  await cost('Fone').fill('4100');
+  await expectAccessible(page, 'várias compras');
+  await sheet.getByRole('button', { name: 'Registrar 3 compras' }).click();
+
+  await expect(page.getByText('3 compras registradas.')).toBeVisible();
+  await expect(page.getByText('Não falta comprar nada nesta lista.')).toBeVisible();
+  await expectNoAction(page, 'Registrar várias compras');
+});

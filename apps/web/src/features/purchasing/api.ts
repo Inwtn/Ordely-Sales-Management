@@ -2,9 +2,11 @@ import {
   type CycleInput,
   type CycleProductUpdate,
   type MoveAllocationInput,
+  type PurchaseBatchInput,
   type PurchaseInput,
   type PurchaseUpdate,
   type WriteOffInput,
+  createdPurchasesSchema,
   createdSchema,
   cycleListSchema,
   cycleSchema,
@@ -39,6 +41,11 @@ export const purchasingApi = {
         input,
         once(key),
       ),
+    ),
+  /** Várias compras da lista: todas gravadas, ou nenhuma. */
+  buyMany: async (cycleId: string, input: PurchaseBatchInput, key: string) =>
+    createdPurchasesSchema.parse(
+      await api.post(`/purchase-cycles/${cycleId}/purchases/batch`, input, once(key)),
     ),
   updatePurchase: (id: string, input: PurchaseUpdate) => api.patch(`/purchases/${id}`, input),
   removePurchase: (id: string) => api.delete(`/purchases/${id}`),

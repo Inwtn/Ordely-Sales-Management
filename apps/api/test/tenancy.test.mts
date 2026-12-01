@@ -47,6 +47,15 @@ const bodies: Record<string, object> = {
     quantity: 1,
     unitCost: { amountMinor: '1', currency: 'BRL' },
   },
+  'POST /api/v1/purchase-cycles/:cycleId/purchases/batch': {
+    purchases: [
+      {
+        productId: '019a0000-0000-7000-8000-000000000000',
+        quantity: 1,
+        unitCost: { amountMinor: '1', currency: 'BRL' },
+      },
+    ],
+  },
   'PATCH /api/v1/purchases/:purchaseId': { quantity: 1 },
   'POST /api/v1/leftovers/:productId/write-off': { quantity: 1, reason: 'Invasão' },
 };

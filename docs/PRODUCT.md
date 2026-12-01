@@ -283,6 +283,7 @@ Para cada produto do ciclo, a lista mostra:
 - **[DECIDIDO]** Uma compra registra produto, quantidade, custo unitário e moeda. Um mesmo produto pode ter várias compras no ciclo, em lojas e preços diferentes.
 - **[DECIDIDO]** Pode-se comprar mais do que o necessário. O excedente vira sobra.
 - **[DECIDIDO]** Pode-se comprar um produto que não estava na lista. Ele entra no ciclo e, sem demanda, vira sobra.
+- **[DECIDIDO]** (01/12/2026) **Registrar várias compras** de uma vez: todos os produtos que faltam na lista (sem os indisponíveis), cada um com a quantidade vazia e o custo estimado preenchido, para conferir. Vale uma moeda com a sua taxa para a tela, e cada produto pode ter outra. Produto sem quantidade é ignorado. O envio grava todas as compras ou nenhuma, e a alocação é a automática (seção 6.6). O que foi digitado fica guardado no aparelho até ser enviado ou limpo. Importar planilha não entrou.
 - **[DECIDIDO]** Para corrigir uma compra errada, ela é editada ou excluída enquanto o ciclo está aberto, desde que as unidades não tenham sido entregues. As alocações afetadas são refeitas.
 
 ### 6.6 Alocação e sobras

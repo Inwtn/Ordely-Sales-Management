@@ -21,6 +21,7 @@ import {
   type CycleOrdersInput,
   type CycleProductUpdate,
   type MoveAllocationInput,
+  type PurchaseBatchInput,
   type PurchaseInput,
   type PurchaseUpdate,
   type WriteOffInput,
@@ -31,6 +32,7 @@ import {
   cycleOrdersSchema,
   cycleProductUpdateSchema,
   moveAllocationSchema,
+  purchaseBatchSchema,
   purchaseInputSchema,
   purchaseUpdateSchema,
   writeOffSchema,
@@ -105,6 +107,15 @@ export class CyclesController {
     @Headers('idempotency-key') key?: string,
   ) {
     return this.purchases.record(id, input, requireKey(key));
+  }
+
+  @Post(':cycleId/purchases/batch')
+  buyMany(
+    @Param('cycleId', resourceId) id: string,
+    @Body(new ZodPipe(purchaseBatchSchema)) input: PurchaseBatchInput,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.purchases.recordMany(id, input.purchases, requireKey(key));
   }
 
   @Post(':cycleId/close')

@@ -59,6 +59,18 @@ export const purchaseInputSchema = z.object({
 });
 export type PurchaseInput = z.infer<typeof purchaseInputSchema>;
 
+export const MAX_BATCH_PURCHASES = 100;
+
+/** Várias compras de uma lista de uma vez: ou todas são gravadas, ou nenhuma. */
+export const purchaseBatchSchema = z.object({
+  purchases: z
+    .array(purchaseInputSchema)
+    .min(1, 'Informe pelo menos uma compra.')
+    .max(MAX_BATCH_PURCHASES, `Registre até ${MAX_BATCH_PURCHASES} compras de uma vez.`),
+});
+export type PurchaseBatchInput = z.infer<typeof purchaseBatchSchema>;
+export const createdPurchasesSchema = z.object({ ids: z.array(z.uuid()) });
+
 export const purchaseUpdateSchema = z.object({
   quantity: quantity.optional(),
   unitCost: unitCost.optional(),

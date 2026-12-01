@@ -123,6 +123,46 @@ describe.skipIf(!databaseUrl)('purchasing, allocation and delivery', () => {
     await ana.post(`/api/v1/purchase-cycles/${cycle.id}/purchases`).send(purchase(1)).expect(400);
   });
 
+  it('records several purchases at once, allocating them to the oldest orders', async () => {
+    await order('Ana', [[relogio, 2]]);
+    const cycle = await newCycle();
+    const key = randomUUID();
+    const send = (purchases: object[], withKey = key) =>
+      post(`purchase-cycles/${cycle.id}/purchases/batch`, { purchases }, withKey);
+    const batch = [purchase(5), purchase(3, relogio, '900')];
+
+    const first = await send(batch).expect(201);
+    expect(first.body.ids).toHaveLength(2);
+    expect(await allocated()).toEqual([2, 1, 2]);
+    const after = await cycleOf(cycle);
+    expect(row(after)).toMatchObject({ missing: 1, bought: 5 });
+    expect(row(after, relogio)).toMatchObject({ missing: 0, bought: 3 });
+    expect(await surplusOf(relogio)).toBe(1);
+
+    // Repetir o envio devolve as mesmas compras; outro conteúdo na mesma chave é recusado.
+    const again = await send(batch).expect(201);
+    expect(again.body.ids).toEqual(first.body.ids);
+    await send([purchase(5)]).expect(409);
+    await send([purchase(4), batch[1]!]).expect(409);
+    expect(await context.prisma.purchaseLine.count()).toBe(2);
+  });
+
+  it('records none of the purchases when one of them is refused', async () => {
+    const cycle = await newCycle();
+    const path = `purchase-cycles/${cycle.id}/purchases/batch`;
+    const dollars = { ...purchase(1), unitCost: { amountMinor: '100', currency: 'USD' } };
+    const refused = await post(path, { purchases: [purchase(5), dollars] }).expect(400);
+    expect(refused.body.errors).toEqual([
+      { path: 'purchases.1.exchangeRate', message: 'Informe a taxa de câmbio.' },
+    ]);
+    expect(await context.prisma.purchaseLine.count()).toBe(0);
+    expect(await allocated()).toEqual([0, 0, 0]);
+    await post(path, { purchases: [] }).expect(400);
+
+    await post(`purchase-cycles/${cycle.id}/close`).expect(200);
+    await post(path, { purchases: [purchase(1)] }).expect(409);
+  });
+
   it('accepts a product that was not on the list', async () => {
     const cycle = await newCycle();
     await buy(cycle, 2, relogio).expect(201);

@@ -3,11 +3,21 @@ import type { PurchaseInput, PurchaseUpdate } from '@ordely/contracts';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
-import { AllocationLedger, deliveredConflict } from '../fulfillment/ledger.js';
+import { AllocationLedger, type SurplusLine, deliveredConflict } from '../fulfillment/ledger.js';
 import type { Transaction } from '../orders/transaction.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { baseCurrencyOf, resolveRate } from './currency.js';
 import { conflict } from './errors.js';
+
+/** O que faz um envio repetido ser o mesmo: a lista, o produto e a quantidade. */
+const samePurchase = (
+  line: { purchaseCycleId: string | null; productId: string; quantity: number },
+  cycleId: string | null,
+  input: PurchaseInput,
+) =>
+  line.purchaseCycleId === cycleId &&
+  line.productId === input.productId &&
+  line.quantity === input.quantity;
 
 @Injectable()
 export class PurchasesService {
@@ -27,66 +37,126 @@ export class PurchasesService {
     input: PurchaseInput,
     idempotencyKey: string,
   ): Promise<{ id: string }> {
-    const { organizationId, userId } = this.tenant.require();
     return this.prisma.$transaction(
       async (tx) => {
         await this.ledger.lock(tx);
         if (cycleId) await this.assertOpen(tx, cycleId);
         const repeated = await tx.purchaseLine.findFirst({ where: { idempotencyKey } });
         if (repeated) {
-          const same =
-            repeated.purchaseCycleId === cycleId &&
-            repeated.productId === input.productId &&
-            repeated.quantity === input.quantity;
-          if (!same) throw conflict('IDEMPOTENCY_CONFLICT');
+          if (!samePurchase(repeated, cycleId, input)) throw conflict('IDEMPOTENCY_CONFLICT');
           return { id: repeated.id };
         }
-        const product = await tx.product.findUnique({ where: { id: input.productId } });
-        if (!product) {
-          throw new ValidationFailed([{ path: 'productId', message: 'Produto não encontrado.' }]);
-        }
-        const { currency, amountMinor } = input.unitCost;
-        const exchangeRate = resolveRate(currency, await baseCurrencyOf(tx), input.exchangeRate);
-
-        const line = await tx.purchaseLine.create({
-          data: {
-            organizationId,
-            productId: product.id,
-            purchaseCycleId: cycleId,
-            quantity: input.quantity,
-            unitCostMinor: BigInt(amountMinor),
-            currency,
-            exchangeRate,
-            purchasedAt: input.purchasedAt ? new Date(input.purchasedAt) : new Date(),
-            recordedById: userId,
-            idempotencyKey,
-          },
-        });
-        if (cycleId) {
-          // O produto entra na lista, e uma compra desfaz a marca de indisponível.
-          const filter = { purchaseCycleId: cycleId, productId: product.id };
-          await tx.cycleProduct.createMany({
-            data: [{ organizationId, ...filter }],
-            skipDuplicates: true,
-          });
-          await tx.cycleProduct.updateMany({ where: filter, data: { unavailable: false } });
-          await this.ledger.distribute(
-            tx,
-            [{ id: line.id, productId: product.id, available: input.quantity }],
-            await this.ledger.demand(tx, { cycleId, productIds: [product.id] }),
-          );
-        }
-        await this.log(tx, 'purchase.recorded', line.id, {
-          productId: product.id,
-          quantity: input.quantity,
-          unitCostMinor: amountMinor,
-          currency,
-          exchangeRate,
-        });
+        const line = await this.create(tx, cycleId, input, idempotencyKey);
+        if (cycleId) await this.allocate(tx, cycleId, [line]);
         return { id: line.id };
       },
       { timeout: 20_000 },
     );
+  }
+
+  /**
+   * Várias compras de uma lista numa transação só: uma linha recusada desfaz as demais. Cada
+   * compra ganha a chave do envio com a própria posição, e repetir o envio não duplica nada.
+   */
+  async recordMany(
+    cycleId: string,
+    inputs: readonly PurchaseInput[],
+    idempotencyKey: string,
+  ): Promise<{ ids: string[] }> {
+    // A barra não é aceita na chave enviada: estas nunca batem com a de uma compra avulsa.
+    const keyOf = (index: number) => `${idempotencyKey}/${index}`;
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.ledger.lock(tx);
+        await this.assertOpen(tx, cycleId);
+        const repeated = await tx.purchaseLine.findMany({
+          where: { idempotencyKey: { startsWith: `${idempotencyKey}/` } },
+        });
+        if (repeated.length > 0) {
+          const byKey = new Map(repeated.map((line) => [line.idempotencyKey, line]));
+          const ids = inputs.map((input, index) => {
+            const line = byKey.get(keyOf(index));
+            if (!line || !samePurchase(line, cycleId, input)) {
+              throw conflict('IDEMPOTENCY_CONFLICT');
+            }
+            return line.id;
+          });
+          if (repeated.length !== inputs.length) throw conflict('IDEMPOTENCY_CONFLICT');
+          return { ids };
+        }
+        const lines: SurplusLine[] = [];
+        for (const [index, input] of inputs.entries()) {
+          lines.push(await this.create(tx, cycleId, input, keyOf(index), `purchases.${index}.`));
+        }
+        // Distribuídas juntas: cada pedido é recalculado e registrado no histórico uma vez.
+        await this.allocate(tx, cycleId, lines);
+        return { ids: lines.map((line) => line.id) };
+      },
+      { timeout: 30_000 },
+    );
+  }
+
+  /** Grava a compra e a põe na lista; a distribuição pelos pedidos vem depois. */
+  private async create(
+    tx: Transaction,
+    cycleId: string | null,
+    input: PurchaseInput,
+    idempotencyKey: string,
+    /** Onde a compra está no envio, para o erro apontar a linha certa. */
+    path = '',
+  ): Promise<SurplusLine> {
+    const { organizationId, userId } = this.tenant.require();
+    const product = await tx.product.findUnique({ where: { id: input.productId } });
+    if (!product) {
+      throw new ValidationFailed([
+        { path: `${path}productId`, message: 'Produto não encontrado.' },
+      ]);
+    }
+    const { currency, amountMinor } = input.unitCost;
+    const exchangeRate = resolveRate(
+      currency,
+      await baseCurrencyOf(tx),
+      input.exchangeRate,
+      `${path}exchangeRate`,
+    );
+
+    const line = await tx.purchaseLine.create({
+      data: {
+        organizationId,
+        productId: product.id,
+        purchaseCycleId: cycleId,
+        quantity: input.quantity,
+        unitCostMinor: BigInt(amountMinor),
+        currency,
+        exchangeRate,
+        purchasedAt: input.purchasedAt ? new Date(input.purchasedAt) : new Date(),
+        recordedById: userId,
+        idempotencyKey,
+      },
+    });
+    if (cycleId) {
+      // O produto entra na lista, e uma compra desfaz a marca de indisponível.
+      const filter = { purchaseCycleId: cycleId, productId: product.id };
+      await tx.cycleProduct.createMany({
+        data: [{ organizationId, ...filter }],
+        skipDuplicates: true,
+      });
+      await tx.cycleProduct.updateMany({ where: filter, data: { unavailable: false } });
+    }
+    await this.log(tx, 'purchase.recorded', line.id, {
+      productId: product.id,
+      quantity: input.quantity,
+      unitCostMinor: amountMinor,
+      currency,
+      exchangeRate,
+    });
+    return { id: line.id, productId: product.id, available: input.quantity };
+  }
+
+  /** Leva as unidades compradas à demanda da lista, na ordem dos pedidos. */
+  private async allocate(tx: Transaction, cycleId: string, lines: readonly SurplusLine[]) {
+    const productIds = [...new Set(lines.map((line) => line.productId))];
+    await this.ledger.distribute(tx, lines, await this.ledger.demand(tx, { cycleId, productIds }));
   }
 
   /** Corrige uma compra; as alocações afetadas são refeitas (PRODUCT §6.5). */

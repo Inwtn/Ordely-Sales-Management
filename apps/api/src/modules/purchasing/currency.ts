@@ -9,10 +9,15 @@ export async function baseCurrencyOf(tx: Pick<Transaction, 'organization'>): Pro
 }
 
 /** Na moeda base a taxa é sempre 1; nas demais, a pessoa informa a do momento da compra. */
-export function resolveRate(currency: string, base: string, rate: string | undefined): string {
+export function resolveRate(
+  currency: string,
+  base: string,
+  rate: string | undefined,
+  path = 'exchangeRate',
+): string {
   if (currency === base) return '1';
   if (rate) return rate;
-  throw new ValidationFailed([{ path: 'exchangeRate', message: 'Informe a taxa de câmbio.' }]);
+  throw new ValidationFailed([{ path, message: 'Informe a taxa de câmbio.' }]);
 }
 
 /** A taxa definida pela organização; sem ela, a da compra mais recente na moeda. */

@@ -27,6 +27,7 @@ import { useSession } from '@/features/session/session-gate';
 import { QueryState } from '@/features/settings/section';
 import { downloadCsv } from '@/lib/csv';
 import { PROPOSAL_KEY, cycleKey, purchasingApi } from './api';
+import { BatchPurchaseSheet } from './batch-sheet';
 import { cycleCsv } from './csv';
 import { CycleOrders, CyclePurchases } from './cycle-tables';
 import {
@@ -46,6 +47,7 @@ import { useRefreshPurchasing } from './refresh';
 
 type Panel =
   | { productId: string; purchaseId?: string }
+  | 'batch'
   | 'orders'
   | 'other'
   | 'share'
@@ -145,6 +147,11 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
         // No desktop, os pedidos e as compras são abas.
         { label: 'Pedidos na lista', phoneOnly: true, onSelect: () => setPanel('orderList') },
         { label: 'Compras feitas', phoneOnly: true, onSelect: () => setPanel('purchaseList') },
+        open &&
+          cycle.rows.some(LIST_FILTERS.missing.match) && {
+            label: 'Registrar várias compras',
+            onSelect: () => setPanel('batch'),
+          },
         open && { label: 'Comprar outro produto', onSelect: () => setPanel('other') },
         { label: 'Exportar CSV', onSelect: () => downloadCsv(cycle.name, cycleCsv(cycle, base)) },
         { label: 'Imprimir', onSelect: () => window.print() },
@@ -336,6 +343,9 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           fixing={typeof panel === 'object' ? panel?.purchaseId : undefined}
           onClose={() => setPanel(null)}
         />
+      ) : null}
+      {panel === 'batch' ? (
+        <BatchPurchaseSheet cycle={cycle} base={base} onClose={() => setPanel(null)} />
       ) : null}
       {panel === 'share' ? (
         <ShareSheet
