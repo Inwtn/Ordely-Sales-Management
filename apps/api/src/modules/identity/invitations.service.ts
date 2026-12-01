@@ -28,6 +28,19 @@ import { EmailSenderService } from './email-sender.service.js';
 export const INVITATION_TTL_DAYS = 7;
 export const INVITATIONS_PER_HOUR = 20;
 
+const ROLE_NAMES: Record<RoleDto, string> = {
+  owner: 'Proprietário',
+  manager: 'Gerente',
+  seller: 'Vendedor',
+  buyer: 'Comprador',
+};
+
+/** "8 de dezembro de 2026", no horário de Brasília. */
+const DAY = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'long',
+  timeZone: 'America/Sao_Paulo',
+});
+
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 const invalidInvitation = () =>
@@ -128,6 +141,10 @@ export class InvitationsService {
     });
 
     const organization = await this.tenantPrisma.organization.findFirstOrThrow();
+    const inviter = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true },
+    });
     // O token vai no fragmento: não chega a logs de servidor nem ao cabeçalho Referer.
     const link = new URL(`/convite#${token}`, this.env.APP_URL).toString();
     // O convite vale mesmo sem e-mail: o link volta para ser enviado por outro caminho. Só o
@@ -137,7 +154,12 @@ export class InvitationsService {
         to: email,
         subject: `Convite para ${organization.name} na Ordely`,
         title: 'Você recebeu um convite',
-        message: `Entre na organização ${organization.name} na Ordely.`,
+        message: `${inviter?.name ?? 'Alguém'} convidou você para a ${organization.name} na Ordely.`,
+        details: [
+          { label: 'Loja', value: organization.name },
+          { label: 'Seu perfil', value: ROLE_NAMES[role] },
+          { label: 'Vale até', value: DAY.format(expiresAt) },
+        ],
         action: { label: 'Aceitar convite', url: link },
         note: `O convite vale por ${INVITATION_TTL_DAYS} dias e só para este endereço de e-mail.`,
       }),

@@ -23,7 +23,30 @@ describe('actionEmail', () => {
     expect(email.text).toContain('Aceitar convite: https://app.test/convite?a=1&b=2');
   });
 
-  it('loads the logo from the app', () => {
-    expect(email.html).toContain('src="https://app.test/icon-192.png"');
+  it('shows the details in both versions and escapes them', () => {
+    const detailed = actionEmail('https://app.test', {
+      ...content,
+      message: 'Entre na loja.',
+      details: [
+        { label: 'Loja', value: 'Loja <b>& Cia</b>' },
+        { label: 'Seu perfil', value: 'Vendedor' },
+      ],
+    });
+    expect(detailed.html).toContain('Loja &lt;b&gt;&amp; Cia&lt;/b&gt;');
+    expect(detailed.html).not.toContain('<b>& Cia</b>');
+    expect(detailed.text).toContain('Loja: Loja <b>& Cia</b>\nSeu perfil: Vendedor');
+    // O primeiro endereço do texto continua sendo o da ação: os testes leem o link dele.
+    expect(detailed.text.match(/https?:\/\/\S+/)?.[0]).toBe('https://app.test/convite?a=1&b=2');
+    expect(email.html).not.toContain('Seu perfil');
+  });
+
+  it('has a dark mode and a reminder that the password is never asked', () => {
+    expect(email.html).toContain('prefers-color-scheme:dark');
+    expect(email.html).toContain('A Ordely nunca pede sua senha por e-mail.');
+    expect(email.text).toContain('A Ordely nunca pede sua senha por e-mail.');
+  });
+
+  it('loads the brand art from the app', () => {
+    expect(email.html).toContain('src="https://app.test/ordely-open-graph.png"');
   });
 });

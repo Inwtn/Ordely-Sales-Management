@@ -33,7 +33,7 @@ O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
 
 **Arte das telas de conta.** `apps/web/public/login.webp` (1536 × 1024, comprimida a partir de [`brand/login.png`](brand/login.png), a arte anterior com o logotipo e a frase novos, recolorida para violeta) ocupa o painel lateral a partir de 1024 px, inteira, com as bordas superior e inferior dissolvidas no fundo `#171A21`. Em telas menores aparece só a marca. É uma peça de apresentação: os gradientes e cartões dela não se aplicam ao restante da interface. Imagens não passam por otimização no servidor: comprimir antes de colocar em `public/`.
 
-**E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): cabeçalho carvão com o ícone do app e o nome, título, uma frase, um botão violeta com texto branco, o prazo do link e o endereço por extenso. Sempre acompanha a versão em texto.
+**E-mails.** Um modelo só, em [`email-template.ts`](../apps/api/src/infrastructure/email-template.ts): no topo, a arte de apresentação da marca (a mesma imagem de compartilhamento, `ordely-open-graph.png`, que traz o logotipo e a frase; sem imagens, aparece o nome), título grande, uma frase, um painel com os dados da mensagem (loja, perfil, conta), um botão violeta de largura total com texto branco, o prazo do link e o endereço por extenso. O rodapé lembra que a Ordely nunca pede a senha por e-mail. Tem versão em modo escuro para os leitores que a aceitam e sempre acompanha a versão em texto. Os dados do painel nunca levam endereços: o primeiro endereço do texto é o da ação.
 
 ---
 

@@ -52,6 +52,10 @@ export class EmailSenderService {
           subject: `E-mail de ${name} conectado à Ordely`,
           title: 'E-mail conectado',
           message: `A partir de agora, os e-mails de ${name} saem deste endereço.`,
+          details: [
+            { label: 'Loja', value: name },
+            { label: 'Envia de', value: address },
+          ],
           action: { label: 'Abrir a Ordely', url: this.env.APP_URL },
           note: 'Se não foi você, revogue a senha de app na sua conta Google.',
         }),
