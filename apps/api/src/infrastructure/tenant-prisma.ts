@@ -5,6 +5,7 @@ import type { TenantContext } from './tenant-context.js';
 const TENANT_FIELDS: Readonly<Record<string, string>> = {
   Organization: 'id',
   OrganizationLogo: 'organizationId',
+  OrganizationEmailSender: 'organizationId',
   Membership: 'organizationId',
   Invitation: 'organizationId',
   AuditEvent: 'organizationId',

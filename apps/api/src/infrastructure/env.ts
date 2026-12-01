@@ -19,13 +19,21 @@ const envSchema = z
     AUTH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: optionalSecret,
     GOOGLE_CLIENT_SECRET: optionalSecret,
-    // Envio de e-mails pelo Resend. Sem as duas, produção não envia.
+    // Remetente padrão: uma conta Gmail com senha de app. Tem prioridade sobre o Resend.
+    GMAIL_USER: optionalSecret,
+    // O Google mostra a senha em blocos de quatro: os espaços são ignorados.
+    GMAIL_APP_PASSWORD: optionalSecret.transform((value) => value?.replace(/\s/g, '')),
+    // Alternativa pelo Resend, que exige domínio. Sem nenhum provedor, produção não envia.
     RESEND_API_KEY: optionalSecret,
     EMAIL_FROM: optionalSecret,
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     path: ['GOOGLE_CLIENT_SECRET'],
     message: 'Defina as duas credenciais do Google ou nenhuma.',
+  })
+  .refine((env) => Boolean(env.GMAIL_USER) === Boolean(env.GMAIL_APP_PASSWORD), {
+    path: ['GMAIL_APP_PASSWORD'],
+    message: 'Defina o endereço do Gmail e a senha de app, ou nenhum dos dois.',
   })
   .refine((env) => Boolean(env.RESEND_API_KEY) === Boolean(env.EMAIL_FROM), {
     path: ['EMAIL_FROM'],

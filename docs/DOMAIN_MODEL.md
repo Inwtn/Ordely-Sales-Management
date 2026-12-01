@@ -39,6 +39,7 @@
 erDiagram
     organizations ||--o{ memberships : has
     organizations ||--o| organization_logos : has
+    organizations ||--o| organization_email_senders : has
     users ||--o{ memberships : has
     organizations ||--o{ invitations : has
 
@@ -97,6 +98,8 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 **users** · email (único, gravado em minúsculas pela biblioteca), name, email_verified, image.
 
 **sessions**, **accounts**, **verifications**, **rate_limits** · tabelas usadas pela Better Auth (ARCHITECTURE §6). `sessions.active_organization_id` guarda a organização ativa. `accounts.password` é um hash.
+
+**organization_email_senders** · organization_id (chave), address, secret (senha de app cifrada), updated_at.
 
 **memberships** · user_id, role (`owner` \| `manager` \| `seller` \| `buyer`), deactivated_at (preenchido tira o acesso; o registro fica). `UNIQUE (organization_id, user_id)`.
 

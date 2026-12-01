@@ -1,22 +1,80 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type InvitationDto, type InvitationInput, invitationInputSchema } from '@ordely/contracts';
+import {
+  type CreatedInvitationDto,
+  type InvitationDto,
+  type InvitationInput,
+  invitationInputSchema,
+} from '@ordely/contracts';
 import { canAssignRole } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
+import { whatsappUrl } from '@/features/orders/share';
 import { formatShortDate } from '@/lib/format';
 import { roleLabels, roleOptions } from '@/features/session/roles';
 import { useSession } from '@/features/session/session-gate';
 import { settingsApi } from './api';
 import { ConfirmSheet } from './confirm-sheet';
 import { QueryState, Section } from './section';
+
+const SENT: Record<CreatedInvitationDto['sentBy'], string> = {
+  store: 'Enviado pelo e-mail da loja.',
+  default: 'Enviado pelo e-mail da Ordely.',
+  none: 'O e-mail não saiu. Mande o link por outro caminho.',
+};
+
+/** Convite recém-criado: por onde saiu e o link para mandar à mão. */
+function CreatedInvitation({
+  invitation,
+  store,
+}: {
+  invitation: CreatedInvitationDto;
+  store: string;
+}) {
+  const notify = useToast();
+  const message = `Convite para entrar na ${store} na Ordely: ${invitation.link}`;
+  return (
+    <div role="status" className="border-b border-border py-3">
+      <p className="font-semibold">Convite criado para {invitation.email}</p>
+      <p className={invitation.sentBy === 'none' ? 'text-danger' : 'text-text-muted'}>
+        {SENT[invitation.sentBy]}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(invitation.link);
+              notify('Link copiado.');
+            } catch {
+              notify('Não foi possível copiar o link.');
+            }
+          }}
+        >
+          Copiar link
+        </Button>
+        <a
+          href={whatsappUrl(null, message)}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClass('secondary', 'sm')}
+        >
+          Enviar pelo WhatsApp
+        </a>
+      </div>
+      <p className="mt-2 text-xs text-text-muted">
+        Só quem entrar com {invitation.email} consegue usar o link.
+      </p>
+    </div>
+  );
+}
 
 export function InvitationsSection() {
   const queryClient = useQueryClient();
@@ -25,6 +83,8 @@ export function InvitationsSection() {
   const options = roleOptions.filter((option) => canAssignRole(organization.role, option.value));
   const invitations = useQuery({ queryKey: ['invitations'], queryFn: settingsApi.invitations });
   const [revoking, setRevoking] = useState<InvitationDto | null>(null);
+  // O link só existe na resposta do convite: fica na tela até o próximo.
+  const [created, setCreated] = useState<CreatedInvitationDto | null>(null);
   const form = useForm<InvitationInput>({
     resolver: zodResolver(invitationInputSchema),
     defaultValues: { email: '', role: 'seller' },
@@ -32,13 +92,11 @@ export function InvitationsSection() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['invitations'] });
   const invite = useMutation({
     mutationFn: settingsApi.invite,
-    onSuccess: async (_result, input) => {
+    onSuccess: async (result) => {
       form.reset();
+      setCreated(result);
       await refresh();
-      notify(`Convite enviado para ${input.email}.`);
     },
-    // O convite pode ter sido gravado mesmo que o e-mail tenha falhado.
-    onError: refresh,
   });
   const revoke = useMutation({
     mutationFn: (id: string) => settingsApi.revokeInvitation(id),
@@ -95,6 +153,7 @@ export function InvitationsSection() {
       <div className="empty:hidden">
         <FormError message={invite.error?.message} />
       </div>
+      {created ? <CreatedInvitation invitation={created} store={organization.name} /> : null}
       {invitations.data ? (
         <ul className="divide-y divide-border">
           {invitations.data.map((invitation) => (

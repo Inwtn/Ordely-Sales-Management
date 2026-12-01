@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   type AuthOptionsDto,
+  type EmailSenderInput,
   type InvitationInput,
   type InvitationTokenInput,
   type MemberUpdateInput,
@@ -22,6 +23,7 @@ import {
   type SwitchOrganizationInput,
   invitationInputSchema,
   invitationTokenSchema,
+  emailSenderInputSchema,
   memberUpdateSchema,
   organizationInputSchema,
   organizationUpdateSchema,
@@ -32,6 +34,7 @@ import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
 import { type AuthenticatedSession, CurrentSession, NoTenant, Public, Requires } from './access.js';
 import { AccountService } from './account.service.js';
+import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
 import { OrganizationService } from './organization.service.js';
@@ -79,7 +82,30 @@ export class AccountController {
 
 @Controller('organizations/current')
 export class OrganizationController {
-  constructor(private readonly organization: OrganizationService) {}
+  constructor(
+    private readonly organization: OrganizationService,
+    private readonly sender: EmailSenderService,
+  ) {}
+
+  // A senha de app dá acesso à caixa de e-mail: só o proprietário mexe nela.
+  @Get('email-sender')
+  @Requires('organization.own')
+  emailSender() {
+    return this.sender.current();
+  }
+
+  @Put('email-sender')
+  @Requires('organization.own')
+  connectEmail(@Body(new ZodPipe(emailSenderInputSchema)) input: EmailSenderInput) {
+    return this.sender.connect(input);
+  }
+
+  @Delete('email-sender')
+  @Requires('organization.own')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  disconnectEmail() {
+    return this.sender.disconnect();
+  }
 
   @Get()
   @Requires('sales.read')

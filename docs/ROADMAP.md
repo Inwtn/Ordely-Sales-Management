@@ -282,7 +282,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Objetivo:** o proprietário monta a equipe e decide o que cada pessoa vê e faz.
 
-**Estado:** publicada em 29/11/2026. Falta o domínio de e-mail para os convites chegarem a outras pessoas.
+**Estado:** publicada em 29/11/2026. O envio por Gmail, sem domínio, está implementado e aguarda publicação e a conta do sistema.
 
 **Escopo**
 - Perfis de acesso (PRODUCT §6.1), com custo e lucro visíveis só para quem tiver permissão.
@@ -290,7 +290,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - Configurações da loja: logo, dados de contato, mensagens do WhatsApp, formas de pagamento aceitas e preferências.
 - Configurações da conta: nome, senha, sessões.
 
-**Dependências:** E8 · domínio de e-mail (T5), sem o qual o convite não chega.
+**Dependências:** E8 · uma conta Gmail para o envio (T5).
 
 **Critérios de aceite**
 - Cada rota declara a permissão que exige, e um teste percorre todas para cada perfil.

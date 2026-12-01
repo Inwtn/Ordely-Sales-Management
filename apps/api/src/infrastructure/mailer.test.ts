@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DevelopmentMailer, ResendMailer, UnconfiguredMailer, createMailer } from './mailer.js';
+import type { GmailTransport } from './gmail.js';
+import {
+  DevelopmentMailer,
+  GmailMailer,
+  ResendMailer,
+  UnconfiguredMailer,
+  createMailer,
+} from './mailer.js';
 
 const email = {
   to: 'ana@teste.dev',
@@ -7,6 +14,35 @@ const email = {
   text: 'https://exemplo.test/token',
   html: '<p>Oi</p>',
 };
+
+describe('GmailMailer', () => {
+  const env = {
+    NODE_ENV: 'production',
+    GMAIL_USER: 'ordely@gmail.com',
+    GMAIL_APP_PASSWORD: 'abcdefghijklmnop',
+  };
+
+  it('has priority and signs as Ordely unless the message names the sender', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const mailer = createMailer(
+      { ...env, RESEND_API_KEY: 're_teste', EMAIL_FROM: 'x@exemplo.test' },
+      { send } as unknown as GmailTransport,
+    );
+    expect(mailer).toBeInstanceOf(GmailMailer);
+    await mailer.send(email);
+    await mailer.send({ ...email, fromName: 'Loja da Ana' });
+    expect(send.mock.calls.map(([account, name]) => [account.address, name])).toEqual([
+      ['ordely@gmail.com', 'Ordely'],
+      ['ordely@gmail.com', 'Loja da Ana'],
+    ]);
+  });
+
+  it('answers with a service error when Google refuses', async () => {
+    const send = vi.fn().mockRejectedValue(Object.assign(new Error('535'), { code: 'EAUTH' }));
+    const mailer = createMailer(env, { send } as unknown as GmailTransport);
+    await expect(mailer.send(email)).rejects.toMatchObject({ status: 503 });
+  });
+});
 
 describe('createMailer', () => {
   it('uses Resend when it is configured', () => {

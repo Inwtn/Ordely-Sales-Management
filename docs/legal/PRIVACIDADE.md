@@ -20,7 +20,7 @@
 Não vendemos dados nem usamos os dados dos seus clientes para publicidade.
 
 ## Com quem compartilhamos
-Fornecedores que operam o serviço: Vercel (hospedagem), Neon (banco de dados, região de São Paulo), Resend (e-mails) e Google, apenas para quem escolher entrar com o Google. [Conferir países de tratamento e a base para transferência internacional.]
+Fornecedores que operam o serviço: Vercel (hospedagem), Neon (banco de dados, região de São Paulo), Google (envio de e-mails pelo Gmail e, para quem escolher, entrada com o Google). [Conferir países de tratamento e a base para transferência internacional.]
 
 ## Por quanto tempo
 Enquanto a conta existir. Depois de um pedido de exclusão, em até [prazo]; cópias de segurança expiram em até [prazo].

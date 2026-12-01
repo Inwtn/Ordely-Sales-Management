@@ -118,6 +118,27 @@ export const invitationSchema = z.object({
 export const invitationListSchema = z.array(invitationSchema);
 export type InvitationDto = z.infer<typeof invitationSchema>;
 
+/** Resposta de um convite novo: o link só aparece aqui, porque dele só fica o hash. */
+export const createdInvitationSchema = invitationSchema.extend({
+  link: z.url(),
+  /** `store`: pelo Gmail da loja; `default`: pelo da Ordely; `none`: não saiu. */
+  sentBy: z.enum(['store', 'default', 'none']),
+});
+export type CreatedInvitationDto = z.infer<typeof createdInvitationSchema>;
+
+export const emailSenderInputSchema = z.object({
+  address: emailSchema,
+  appPassword: z
+    .string()
+    // O Google mostra a senha em blocos de quatro.
+    .transform((value) => value.replace(/\s/g, '').toLowerCase())
+    .pipe(z.string().regex(/^[a-z]{16}$/, 'A senha de app tem 16 letras.')),
+});
+export type EmailSenderInput = z.infer<typeof emailSenderInputSchema>;
+
+export const emailSenderSchema = z.object({ address: z.string().nullable() });
+export type EmailSenderDto = z.infer<typeof emailSenderSchema>;
+
 export const invitationTokenSchema = z.object({ token: z.string().min(20).max(200) });
 export type InvitationTokenInput = z.infer<typeof invitationTokenSchema>;
 

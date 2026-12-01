@@ -306,7 +306,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações
-- Três abas: **Loja** (organização, contato, vendas, mensagens, logo e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
+- Três abas: **Loja** (organização, contato, vendas, mensagens, logo, e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
 - Cada bloco salva o que é dele, com o botão no próprio bloco.
 
 ### O que o perfil não permite

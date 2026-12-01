@@ -70,7 +70,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 |---|---|
 | `AUTH_SECRET` | `openssl rand -base64 32`, exclusivo de produção |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
-| `RESEND_API_KEY`, `EMAIL_FROM` | ver "E-mails em produção" |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | ver "E-mails em produção" |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ver "Login com Google" |
 | `APP_URL` | só com domínio próprio; sem ele, usa o endereço de produção da Vercel |
 
@@ -85,9 +85,17 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 
 ### E-mails em produção
 
-Provedor: [Resend](https://resend.com). **Sem domínio verificado, ele só entrega no e-mail da própria conta** (remetente `onboarding@resend.dev`). Para convidar e cadastrar outras pessoas, verificar um domínio ou subdomínio e usar um remetente dele em `EMAIL_FROM`. Hoje: `Ordely <onboarding@resend.dev>`.
+**[DECIDIDO]** (29/11/2026) Sem domínio próprio: os e-mails saem por uma conta **Gmail**.
 
-Sem as duas variáveis, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
+1. Usar de preferência uma conta Gmail só para o sistema.
+2. Na conta Google, ativar a verificação em duas etapas.
+3. Em [Senhas de app](https://myaccount.google.com/apppasswords), criar uma com o nome "Ordely".
+4. Na Vercel, definir `GMAIL_USER` (o endereço) e `GMAIL_APP_PASSWORD` (as 16 letras), marcadas como sensíveis, e fazer um novo deploy.
+
+- Com as duas, o Gmail tem prioridade sobre o Resend (`RESEND_API_KEY` e `EMAIL_FROM`), que exige domínio e pode ser removido depois.
+- O Google limita o envio de uma conta Gmail comum a algumas centenas de mensagens por dia. Suficiente para o piloto; um provedor com domínio passa a valer a pena depois.
+- Sem nenhum provedor, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
+- Cada loja pode ainda conectar o **próprio Gmail** (Configurações → Loja), usado nos convites dela.
 
 ## Antes do piloto (E7)
 

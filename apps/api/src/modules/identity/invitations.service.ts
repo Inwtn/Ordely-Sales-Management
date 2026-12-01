@@ -9,6 +9,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  CreatedInvitationDto,
   InvitationDto,
   InvitationInput,
   InvitationPreviewDto,
@@ -17,12 +18,12 @@ import type {
 import { canAssignRole } from '@ordely/domain';
 import { actionEmail } from '../../infrastructure/email-template.js';
 import { ENV, type Env } from '../../infrastructure/env.js';
-import { Mailer } from '../../infrastructure/mailer.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import type { AuthenticatedSession } from './access.js';
+import { EmailSenderService } from './email-sender.service.js';
 
 export const INVITATION_TTL_DAYS = 7;
 export const INVITATIONS_PER_HOUR = 20;
@@ -54,7 +55,7 @@ export class InvitationsService {
     private readonly prisma: PrismaService,
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
-    private readonly mailer: Mailer,
+    private readonly sender: EmailSenderService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -66,7 +67,7 @@ export class InvitationsService {
     return invitations.map(toDto);
   }
 
-  async invite({ email, role }: InvitationInput): Promise<InvitationDto> {
+  async invite({ email, role }: InvitationInput): Promise<CreatedInvitationDto> {
     const { organizationId, userId } = this.tenant.require();
     this.assertMayAssign(role);
     const sentLastHour = await this.tenantPrisma.invitation.count({
@@ -129,7 +130,9 @@ export class InvitationsService {
     const organization = await this.tenantPrisma.organization.findFirstOrThrow();
     // O token vai no fragmento: não chega a logs de servidor nem ao cabeçalho Referer.
     const link = new URL(`/convite#${token}`, this.env.APP_URL).toString();
-    await this.mailer.send(
+    // O convite vale mesmo sem e-mail: o link volta para ser enviado por outro caminho. Só o
+    // dono do endereço convidado consegue usá-lo.
+    const sentBy = await this.sender.send(
       actionEmail(this.env.APP_URL, {
         to: email,
         subject: `Convite para ${organization.name} na Ordely`,
@@ -139,7 +142,7 @@ export class InvitationsService {
         note: `O convite vale por ${INVITATION_TTL_DAYS} dias e só para este endereço de e-mail.`,
       }),
     );
-    return toDto(invitation);
+    return { ...toDto(invitation), link, sentBy };
   }
 
   async revoke(id: string): Promise<void> {

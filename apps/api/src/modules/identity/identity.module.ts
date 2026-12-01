@@ -13,6 +13,7 @@ import {
   OrganizationController,
 } from './controllers.js';
 import { OriginGuard, PermissionsGuard, SessionGuard, TenantGuard } from './guards.js';
+import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
 import { OrganizationService } from './organization.service.js';
@@ -29,6 +30,7 @@ import { OrganizationService } from './organization.service.js';
     { provide: AUTH, inject: [ENV, PrismaService, Mailer], useFactory: createAuth },
     AccountService,
     OrganizationService,
+    EmailSenderService,
     MembersService,
     InvitationsService,
     // A ordem importa: origem, sessão, organização e, por fim, permissão.

@@ -28,6 +28,8 @@ async function hire(browser: Browser, page: Page, name: string, profile: string)
   await choose(page, 'Perfil', new RegExp(`^${profile}`));
   await page.getByRole('button', { name: 'Convidar' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: email })).toContainText(profile);
+  await expect(page.getByText(`Convite criado para ${email}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copiar link' })).toBeVisible();
 
   const person = await newPerson(browser, page);
   const invitation = await linkSentTo(email, '/convite#');
@@ -123,6 +125,11 @@ const PNG = Buffer.from(
 test('configura a loja, e o que muda aparece no pedido', async ({ page }) => {
   await page.goto('/configuracoes');
   await expectAccessible(page, 'configurações da loja');
+  // Uma senha comum é recusada antes de qualquer conexão.
+  await page.getByLabel('E-mail do Gmail').fill('loja@gmail.com');
+  await page.getByLabel(/^Senha de app/).fill('senha-comum');
+  await page.getByRole('button', { name: 'Conectar Gmail' }).click();
+  await expect(page.getByText('A senha de app tem 16 letras.')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Dinheiro' }).click();
   await page.getByLabel('Prazo de entrega sugerido, em dias').fill('7');
   await page.getByRole('button', { name: 'Salvar vendas' }).click();

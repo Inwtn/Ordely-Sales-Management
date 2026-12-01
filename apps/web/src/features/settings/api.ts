@@ -2,6 +2,9 @@ import {
   type InvitationInput,
   type MemberUpdateInput,
   type OrganizationUpdate,
+  type EmailSenderInput,
+  createdInvitationSchema,
+  emailSenderSchema,
   invitationListSchema,
   memberListSchema,
   organizationSchema,
@@ -16,6 +19,11 @@ export const settingsApi = {
   members: () => api.get('/members', memberListSchema),
   updateMember: (id: string, change: MemberUpdateInput) => api.patch(`/members/${id}`, change),
   invitations: () => api.get('/invitations', invitationListSchema),
-  invite: (input: InvitationInput) => api.post('/invitations', input),
+  invite: async (input: InvitationInput) =>
+    createdInvitationSchema.parse(await api.post('/invitations', input)),
+  emailSender: () => api.get('/organizations/current/email-sender', emailSenderSchema),
+  connectEmail: async (input: EmailSenderInput) =>
+    emailSenderSchema.parse(await api.put('/organizations/current/email-sender', input)),
+  disconnectEmail: () => api.delete('/organizations/current/email-sender'),
   revokeInvitation: (id: string) => api.delete(`/invitations/${id}`),
 };

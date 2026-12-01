@@ -130,6 +130,7 @@ model Organization {
   currencyRates CurrencyRate[]
   logo          OrganizationLogo?
   productPhotos ProductPhoto[]
+  emailSender   OrganizationEmailSender?
 
   @@map("organizations")
 }
@@ -144,6 +145,19 @@ model OrganizationLogo {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("organization_logos")
+}
+
+/// Gmail que a loja conectou para enviar os próprios e-mails.
+model OrganizationEmailSender {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  address        String
+  /// Senha de app cifrada (`infrastructure/secret-box.ts`).
+  secret         String
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_email_senders")
 }
 
 /// Perfis de acesso (PRODUCT §6.1); as permissões de cada um estão em `@ordely/domain`.

@@ -45,7 +45,7 @@
 | Autenticação | Better Auth, montada na API | **decidido** | Ver §6. |
 | Erros | Sentry (web e api) | mantido | |
 | Logs | pino, JSON estruturado | adicionado | Logs com `requestId`, `organizationId` e `userId`. |
-| E-mail | Provedor transacional (Resend ou similar) | adicionado | Convites e recuperação de senha. |
+| E-mail | Gmail por SMTP (`nodemailer`); Resend como alternativa | adicionado | Confirmação de conta, convites e recuperação de senha. |
 | Redis + BullMQ | — | **adiado** | Nenhum job no MVP justifica. Ver ADR-008. |
 | S3 / R2 | — | **adiado** | Sem upload de imagem no MVP. Entra junto com imagens de produto. |
 | PWA | Manifest + ícones | **reduzido** | Instalação na tela inicial, sim. Service worker com cache offline fica para depois do piloto (ADR-011). |
@@ -166,7 +166,9 @@ Um recurso de outra organização responde `404`, nunca `403`.
 
 **Arquivos enviados.** A logo da loja e a foto de cada produto. Chegam como o próprio arquivo (teto de 256 KB, reduzido antes no navegador), têm o tipo conferido pela assinatura dos bytes (SVG recusado) e são servidos por rotas com sessão, com `nosniff`. A foto leva a versão no endereço e pode ficar guardada no navegador de quem a viu (`Cache-Control: private`). Ficam no banco; um armazenamento de arquivos entra se o volume de fotos pesar nele.
 
-**Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor.
+**E-mail da loja.** A senha de app é guardada cifrada (AES-256-GCM, chave derivada de `AUTH_SECRET`, presa à organização), nunca volta numa resposta nem entra na auditoria ou na exportação, e só o Proprietário a define. O servidor de envio é fixo (`smtp.gmail.com`). Se o Gmail da loja falhar, a mensagem sai pelo remetente padrão. Trocar `AUTH_SECRET` invalida essas senhas: as lojas conectam de novo. **Risco assumido:** a senha de app dá acesso à caixa inteira; quem tiver o banco **e** o segredo a lê. Revisar a troca por OAuth do Google antes de crescer.
+
+**Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor. A resposta da criação devolve o link, para ser enviado também por WhatsApp; só o e-mail convidado consegue usá-lo.
 
 **Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos; troca de senha: 5 a cada 5 minutos). Convites: 20 por hora por organização. Sem Redis.
 O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalho, todos dividem o mesmo contador, e se um intermediário não o sobrescrever, ele pode ser falsificado. **Conferir no ambiente publicado antes de abrir a API** (DEPLOYMENT).
@@ -284,7 +286,7 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 | T2 | Login com Google | **Decidido:** sim | — |
 | T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR). Precisa de assinatura no cartão com período de teste e página de pagamento hospedada | E12 |
-| T5 | Provedor de e-mail | **Resend** (publicado e com entrega confirmada). Falta escolher o domínio remetente: sem domínio verificado, só chega ao e-mail da própria conta | Antes de convidar outras pessoas |
+| T5 | Provedor de e-mail | **Decidido** (29/11/2026): Gmail por SMTP com senha de app, sem domínio. Remetente padrão por variável de ambiente; cada loja pode conectar o próprio. Resend fica como alternativa para quando houver domínio | — |
 | T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
 | T7 | Provedor do link de pagamento dos vendedores | **Recomendação:** Mercado Pago primeiro (o vendedor autoriza a plataforma a cobrar na conta dele; vendedores no Brasil). Reavaliar a Stripe, cujo Pix no Brasil aparece como sujeito a convite. Confirmar no piloto | E11 |
 

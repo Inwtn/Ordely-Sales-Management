@@ -39,6 +39,8 @@ export default defineConfig({
         DATABASE_POOL_MAX: process.env['DATABASE_POOL_MAX'] ?? '10',
         GOOGLE_CLIENT_ID: '',
         GOOGLE_CLIENT_SECRET: '',
+        GMAIL_USER: '',
+        GMAIL_APP_PASSWORD: '',
         RESEND_API_KEY: '',
         EMAIL_FROM: '',
         NODE_ENV: 'development',

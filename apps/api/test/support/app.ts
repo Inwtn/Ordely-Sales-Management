@@ -4,6 +4,7 @@ import type { Role } from '@ordely/domain';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
+import { type GmailAccount, GmailTransport } from '../../src/infrastructure/gmail.js';
 import { type Email, Mailer } from '../../src/infrastructure/mailer.js';
 import { PrismaService } from '../../src/infrastructure/prisma.service.js';
 
@@ -11,10 +12,25 @@ export const databaseUrl = process.env['TEST_DATABASE_URL'];
 export const APP_URL = 'http://localhost:3000';
 export const PASSWORD = 'uma-senha-de-teste-longa';
 
+/** Gmail de mentira: nenhum teste sai para a rede. */
+export class MemoryGmail {
+  readonly sent: { account: GmailAccount; fromName: string; email: Email }[] = [];
+  /** Senhas que o "Google" recusa. */
+  readonly refused = new Set<string>();
+
+  send(account: GmailAccount, fromName: string, email: Email): Promise<void> {
+    if (this.refused.has(account.appPassword)) return Promise.reject(new Error('EAUTH'));
+    this.sent.push({ account, fromName, email });
+    return Promise.resolve();
+  }
+}
+
 export class MemoryMailer extends Mailer {
   readonly sent: Email[] = [];
+  failing = false;
 
   send(email: Email): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('offline'));
     this.sent.push(email);
     return Promise.resolve();
   }
@@ -35,6 +51,8 @@ export function setTestEnv(overrides: Record<string, string> = {}): void {
     AUTH_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
+    GMAIL_USER: '',
+    GMAIL_APP_PASSWORD: '',
     RESEND_API_KEY: '',
     EMAIL_FROM: '',
     DATABASE_POOL_MAX: process.env['TEST_DATABASE_POOL_MAX'] ?? '10',
@@ -45,14 +63,17 @@ export function setTestEnv(overrides: Record<string, string> = {}): void {
 export async function createTestApp(env: Record<string, string> = {}) {
   setTestEnv(env);
   const mailer = new MemoryMailer();
+  const gmail = new MemoryGmail();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Mailer)
     .useValue(mailer)
+    .overrideProvider(GmailTransport)
+    .useValue(gmail)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app);
   await app.init();
-  return { app, mailer, prisma: app.get(PrismaService) };
+  return { app, mailer, gmail, prisma: app.get(PrismaService) };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
