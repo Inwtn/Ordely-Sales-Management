@@ -2,10 +2,10 @@
 
 import type { OrderDto, PaymentMethodDto, ProductDto } from '@ordely/contracts';
 import { itemSubtotal } from '@ordely/domain';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
@@ -14,8 +14,10 @@ import { Disclosure } from '@/components/ui/disclosure';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { MoneyInput } from '@/components/ui/money-input';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
-import { Select } from '@/components/ui/select';
+import { ChoiceGroup } from '@/components/ui/choice';
 import { useToast } from '@/components/ui/toast';
+import { customersApi } from '@/features/customers/api';
+import { LEFTOVERS_KEY, purchasingApi } from '@/features/purchasing/api';
 import { useSession } from '@/features/session/session-gate';
 import { ApiError } from '@/lib/api';
 import { ORDERS_KEY, orderKey, ordersApi } from './api';
@@ -62,7 +64,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   const queryClient = useQueryClient();
   const notify = useToast();
   const ask = useConfirm();
-  const { organization } = useSession();
+  const { organization, can } = useSession();
   const currency = asCurrency(order?.currency ?? organization.baseCurrency);
   const amount = amountIn(currency);
 
@@ -83,11 +85,25 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   const methods = acceptedMethods(organization.paymentMethods);
   const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
   const [problem, setProblem] = useState<OrderProblem | null>(null);
+  const [whatsapp, setWhatsapp] = useState('');
   const [dirty, setDirty] = useState(false);
   // O item recém-adicionado sem preço recebe o cursor: é o próximo dado a informar.
   const [pricing, setPricing] = useState<string | null>(null);
   // Uma chave por pedido: um toque duplo ou uma rede instável não criam dois.
   const [key] = useState(() => crypto.randomUUID());
+
+  // ⌘ ou Ctrl com Enter confirma sem sair do teclado: o atalho de quem registra vários pedidos.
+  const submitRef = useRef<(draft: boolean) => void>(() => undefined);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        submitRef.current(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     if (!dirty) return;
@@ -145,6 +161,28 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
     });
   }
 
+  // Quem cuida de compras vê, ao escolher o produto, o que já tem em sobra.
+  const leftoverList = useQuery({
+    queryKey: LEFTOVERS_KEY,
+    queryFn: purchasingApi.leftovers,
+    enabled: can('purchasing') && !order,
+  });
+  const leftovers = new Map(
+    (leftoverList.data?.items ?? [])
+      .filter((row) => row.available > 0)
+      .map((row) => [row.productId, row.available]),
+  );
+  const inOrder = new Map(items.map((item) => [item.productId, item.quantity]));
+
+  // O cliente criado na hora só tem o nome; o WhatsApp opcional deixa o "Enviar resumo" pronto.
+  const addWhatsapp = useMutation({
+    mutationFn: (value: string) => customersApi.update(customer!.id, { whatsapp: value }),
+    onSuccess: async (saved) => {
+      setCustomer((current) => (current ? { ...current, whatsapp: saved.whatsapp } : current));
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+    },
+  });
+
   const totals = totalsOf(items, discount);
 
   const save = useMutation({
@@ -197,6 +235,13 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
     if (!found) save.mutate(draft);
   }
 
+  // O atalho sempre chama o envio da renderização mais recente, com os valores de agora.
+  useEffect(() => {
+    submitRef.current = (draft) => {
+      if (!save.isPending) submit(draft);
+    };
+  });
+
   async function leave() {
     const sure =
       !dirty ||
@@ -232,6 +277,26 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
           ) : (
             <CustomerPicker defaultOpen={!order && !dirty} onPick={change(setCustomer)} />
           )}
+          {customer && !order && !customer.whatsapp && !customer.phone ? (
+            <div className="pt-2">
+              <Field
+                label="WhatsApp (opcional)"
+                hint="Para enviar o resumo do pedido."
+                error={addWhatsapp.error?.message}
+              >
+                <Input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  value={whatsapp}
+                  onChange={(event) => setWhatsapp(event.target.value)}
+                  onBlur={() => {
+                    if (whatsapp.trim()) addWhatsapp.mutate(whatsapp.trim());
+                  }}
+                />
+              </Field>
+            </div>
+          ) : null}
           <FieldProblem message={errorAt('customer')} />
         </Panel>
 
@@ -276,6 +341,12 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
                       />
                     </div>
                   </div>
+                  {leftovers.get(item.productId) ? (
+                    <p className="mt-1.5 text-[13px] text-text-muted">
+                      {leftovers.get(item.productId)} em sobra: dá para usar depois de salvar o
+                      pedido.
+                    </p>
+                  ) : null}
                   {problem?.itemKey === item.key ? (
                     <FieldProblem message={problem.message} />
                   ) : null}
@@ -283,15 +354,19 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
               ))}
             </ul>
           ) : null}
-          <ProductPicker currency={currency} onPick={addProduct} />
+          <ProductPicker
+            currency={currency}
+            onPick={addProduct}
+            inOrder={inOrder}
+            leftovers={leftovers}
+          />
           <FieldProblem message={errorAt('items')} />
         </Panel>
 
         <Panel title="Detalhes">
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-[120px_1fr] gap-3">
-              <Select
-                showLabel
+            <div className="flex flex-col gap-3">
+              <ChoiceGroup
                 label="Desconto em"
                 value={discount.kind}
                 options={[
@@ -336,7 +411,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
         {order ? null : (
           <div className="border-t border-border-strong py-1">
             <Disclosure title="Registrar adiantamento">
-              <div className="grid grid-cols-2 gap-3 pb-3">
+              <div className="flex flex-col gap-3 pb-3">
                 <Field label="Valor recebido" error={errorAt('advance')}>
                   <MoneyInput
                     label="Adiantamento"
@@ -345,13 +420,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
                     onChange={change(setAdvance)}
                   />
                 </Field>
-                <Select
-                  showLabel
-                  label="Forma"
-                  value={method}
-                  options={methods}
-                  onChange={setMethod}
-                />
+                <ChoiceGroup label="Forma" value={method} options={methods} onChange={setMethod} />
               </div>
             </Disclosure>
           </div>

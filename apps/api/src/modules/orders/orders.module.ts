@@ -4,11 +4,12 @@ import { DeliveriesService } from './deliveries.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
+import { ReceiptsController } from './receipts.controller.js';
 import { OrdersReader } from './reader.js';
 
 @Module({
   imports: [FulfillmentModule],
-  controllers: [OrdersController],
+  controllers: [OrdersController, ReceiptsController],
   providers: [OrdersService, PaymentsService, DeliveriesService, OrdersReader],
   exports: [OrdersService],
 })

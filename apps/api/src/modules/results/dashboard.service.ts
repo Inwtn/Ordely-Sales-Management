@@ -17,7 +17,7 @@ import { ReceivablesService, WITH_BALANCE } from './receivables.service.js';
 import { ResultsService } from './results.service.js';
 
 interface AttentionFilter {
-  lifecycle?: 'confirmed';
+  lifecycle?: 'confirmed' | 'draft';
   fulfillmentStatus?: 'ready_for_delivery' | 'delivered' | { not: 'delivered' };
   financialStatus?: { in: ('pending' | 'partially_paid')[] };
   expectedFulfillmentDate?: { lt: Date };
@@ -60,6 +60,7 @@ export class DashboardService {
       expectedFulfillmentDate: { lt: today },
     });
     const ready = await this.group({ fulfillmentStatus: 'ready_for_delivery' });
+    const drafts = await this.group({ lifecycle: 'draft' });
     const unpaid = await this.group({
       fulfillmentStatus: 'delivered',
       financialStatus: { in: ['pending', 'partially_paid'] },
@@ -80,7 +81,7 @@ export class DashboardService {
     return {
       month,
       orders: await this.prisma.order.count(),
-      attention: { late, ready, unpaid, unavailable: await this.unavailable() },
+      attention: { late, ready, unpaid, drafts, unavailable: await this.unavailable() },
       period: await this.figures(month),
       previous: await this.figures(shiftMonth(month, -1)),
       receivableMinor: finance

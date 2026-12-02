@@ -1,9 +1,12 @@
 import type { AttentionOrderDto, DashboardDto } from '@ordely/contracts';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Panel } from '@/components/page-header';
-import { buttonClass } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+import { ORDERS_KEY, ordersApi } from '@/features/orders/api';
 import { useSession } from '@/features/session/session-gate';
 import { formatShortDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
@@ -22,8 +25,8 @@ export function Attention({
   amount: (minor: string) => string;
 }) {
   const purchasing = useSession().can('purchasing');
-  const { late, ready, unpaid, unavailable } = data.attention;
-  const nothing = late.total + ready.total + unpaid.total + unavailable.length === 0;
+  const { late, ready, unpaid, drafts, unavailable } = data.attention;
+  const nothing = late.total + drafts.total + ready.total + unpaid.total + unavailable.length === 0;
   const due = (order: AttentionOrderDto) => {
     const when = order.expectedDate
       ? `previsto para ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
@@ -44,6 +47,15 @@ export function Attention({
           action="Abrir"
           detail={due}
           urgent
+        />
+        <Orders
+          one="Rascunho para confirmar"
+          many="Rascunhos para confirmar"
+          group={drafts}
+          action="Confirmar"
+          detail={(order) => `${amount(order.balanceMinor)} · rascunho`}
+          more="/pedidos?filtro=rascunhos"
+          confirmable
         />
         <Orders
           one="Pronto para entrega"
@@ -91,6 +103,7 @@ function Orders({
   detail,
   more,
   urgent = false,
+  confirmable = false,
 }: {
   one: string;
   many: string;
@@ -99,7 +112,10 @@ function Orders({
   detail: (order: AttentionOrderDto) => string;
   more?: string;
   urgent?: boolean;
+  /** Rascunhos: quem registra pedidos confirma ali mesmo, sem abrir a ficha. */
+  confirmable?: boolean;
 }) {
+  const selling = useSession().can('sales.write');
   const [first] = group.orders;
   if (!first) return null;
   const hidden = group.total - group.orders.length;
@@ -112,15 +128,19 @@ function Orders({
       }`}
       urgent={urgent}
     >
-      {group.orders.map((order) => (
-        <Item
-          key={order.orderId}
-          href={`/pedidos/${order.orderId}`}
-          title={`${order.customerName} #${order.number}`}
-          detail={detail(order)}
-          action={action}
-        />
-      ))}
+      {group.orders.map((order) =>
+        confirmable && selling ? (
+          <ConfirmItem key={order.orderId} order={order} detail={detail(order)} action={action} />
+        ) : (
+          <Item
+            key={order.orderId}
+            href={`/pedidos/${order.orderId}`}
+            title={`${order.customerName} #${order.number}`}
+            detail={detail(order)}
+            action={confirmable ? 'Abrir' : action}
+          />
+        ),
+      )}
       {hidden > 0 ? (
         <li className="py-2 text-xs text-text-muted">
           {more ? (
@@ -191,6 +211,45 @@ function Item({
         </span>
         <span className={buttonClass('secondary', 'sm', 'pointer-events-none')}>{action}</span>
       </Link>
+    </li>
+  );
+}
+
+/** Uma linha de rascunho com o botão que confirma o pedido ali mesmo. */
+function ConfirmItem({
+  order,
+  detail,
+  action,
+}: {
+  order: AttentionOrderDto;
+  detail: string;
+  action: string;
+}) {
+  const queryClient = useQueryClient();
+  const notify = useToast();
+  const confirm = useMutation({
+    mutationFn: () => ordersApi.confirm(order.orderId),
+    onSuccess: async () => {
+      // O pedido confirmado vira demanda: lista de compras e painel mudam junto.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['purchasing'] }),
+      ]);
+      notify(`Pedido #${order.number} confirmado.`);
+    },
+    onError: (error) => notify(error.message, 'error'),
+  });
+  return (
+    <li className="flex min-h-14 items-center justify-between gap-3 py-2">
+      <Link href={`/pedidos/${order.orderId}`} className="min-w-0 hover:text-accent-text">
+        <span className="block truncate font-semibold">
+          {order.customerName} #{order.number}
+        </span>
+        <span className="block truncate text-xs text-text-muted">{detail}</span>
+      </Link>
+      <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
+        {confirm.isPending ? 'Confirmando…' : action}
+      </Button>
     </li>
   );
 }

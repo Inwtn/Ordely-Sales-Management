@@ -10,11 +10,18 @@ import { api } from '@/lib/api';
 export type CustomerStatus = 'active' | 'owing' | 'archived';
 
 export const customersApi = {
-  list: (query: { status: CustomerStatus; search: string; offset?: number; limit?: number }) => {
+  list: (query: {
+    status: CustomerStatus;
+    search: string;
+    offset?: number;
+    limit?: number;
+    sort?: 'name' | 'recent';
+  }) => {
     const params = new URLSearchParams({ status: query.status });
     if (query.search) params.set('search', query.search);
     if (query.offset) params.set('offset', String(query.offset));
     if (query.limit) params.set('limit', String(query.limit));
+    if (query.sort) params.set('sort', query.sort);
     return api.get(`/customers?${params}`, customerPageSchema);
   },
   get: (id: string) => api.get(`/customers/${id}`, customerSchema),

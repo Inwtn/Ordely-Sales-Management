@@ -4,13 +4,15 @@ import { searchKey } from '@ordely/domain';
 import { Command } from 'cmdk';
 import { ChevronsUpDown } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { controlClass } from './field';
 
 export interface ComboboxOption {
   id: string;
   label: string;
   detail?: string;
+  /** Antes do nome: a foto do produto. */
+  lead?: ReactNode;
 }
 
 const MAX_RESULTS = 6;
@@ -28,6 +30,7 @@ export function Combobox({
   onSearch,
   searching = false,
   defaultOpen = false,
+  keepOpen = false,
 }: {
   label: string;
   placeholder: string;
@@ -41,6 +44,8 @@ export function Combobox({
   /** Resposta ainda a caminho: criar fica bloqueado, para não duplicar um registro. */
   searching?: boolean;
   defaultOpen?: boolean;
+  /** Depois de escolher, a lista continua aberta e a busca esvazia: para adicionar vários. */
+  keepOpen?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(defaultOpen);
@@ -110,10 +115,12 @@ export function Combobox({
                 className={itemClass}
                 onSelect={() => {
                   onSelect(option.id);
-                  change(false);
+                  if (keepOpen) type('');
+                  else change(false);
                 }}
               >
-                <span className="truncate">{option.label}</span>
+                {option.lead}
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 {option.detail ? (
                   <span className="shrink-0 text-xs text-text-muted">{option.detail}</span>
                 ) : null}
@@ -126,7 +133,8 @@ export function Combobox({
                 className={`${itemClass} font-medium text-accent-text data-[disabled=true]:opacity-40`}
                 onSelect={() => {
                   onCreate(query.trim());
-                  change(false);
+                  if (keepOpen) type('');
+                  else change(false);
                 }}
               >
                 Criar “{query.trim()}”

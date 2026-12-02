@@ -1,6 +1,12 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { OrderDto, PaymentInput, RefundInput } from '@ordely/contracts';
-import { canStillDeletePayment } from '@ordely/domain';
+import type {
+  OrderDto,
+  PaymentInput,
+  ReceiptDto,
+  ReceiptInput,
+  RefundInput,
+} from '@ordely/contracts';
+import { canStillDeletePayment, distributeReceipt } from '@ordely/domain';
 import { type Tenant, TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -81,6 +87,135 @@ export class PaymentsService {
         idempotencyKey,
       });
     });
+  }
+
+  /**
+   * Um valor recebido de um cliente, repartido entre os pedidos dele com saldo: um pagamento por
+   * pedido, todos ou nenhum. Repetir a mesma chave devolve o que já foi registrado.
+   */
+  async receive(
+    customerId: string,
+    input: ReceiptInput,
+    idempotencyKey: string,
+  ): Promise<ReceiptDto> {
+    const tenant = this.tenant.require();
+    const amountMinor = BigInt(input.amountMinor);
+    return this.prisma.$transaction(async (tx) => {
+      // Cada pagamento leva a chave do recebimento mais o pedido; achar um é achar o recebimento.
+      const earlier = await tx.payment.findMany({
+        where: { idempotencyKey: { startsWith: `${idempotencyKey}:` } },
+        include: { order: { select: { number: true, customerId: true } } },
+        orderBy: { order: { number: 'asc' } },
+      });
+      if (earlier.length > 0) {
+        const total = earlier.reduce((sum, payment) => sum + payment.amountMinor, 0n);
+        if (earlier[0]!.order.customerId !== customerId || total !== amountMinor) {
+          throw conflict('IDEMPOTENCY_CONFLICT');
+        }
+        return this.receiptOf(
+          earlier.map((payment) => ({
+            orderId: payment.orderId,
+            orderNumber: payment.order.number,
+            amountMinor: payment.amountMinor,
+          })),
+        );
+      }
+
+      if (!(await tx.customer.findFirst({ where: { id: customerId }, select: { id: true } }))) {
+        throw new NotFoundException();
+      }
+      // Sempre do mais antigo ao mais novo: dois recebimentos juntos travam na mesma ordem.
+      const open = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM orders
+        WHERE organization_id = ${tenant.organizationId}::uuid
+          AND customer_id = ${customerId}::uuid
+          AND lifecycle = 'confirmed'
+          AND total_minor > paid_minor
+        ORDER BY number
+        FOR UPDATE`;
+      const orders = await tx.order.findMany({
+        where: { id: { in: open.map((row) => row.id) } },
+        orderBy: { number: 'asc' },
+      });
+      const balanceOf = (order: (typeof orders)[number]) => order.totalMinor - order.paidMinor;
+
+      const shares = input.shares
+        ? this.checkedShares(input.shares, amountMinor, orders, balanceOf)
+        : this.automaticShares(amountMinor, orders, balanceOf);
+
+      const applied: { orderId: string; orderNumber: number; amountMinor: bigint }[] = [];
+      for (const order of orders) {
+        const share = shares.get(order.id);
+        if (share === undefined) continue;
+        await insertPayment(tx, this.audit, tenant, {
+          order,
+          input: {
+            amountMinor: String(share),
+            method: input.method,
+            ...(input.paidAt ? { paidAt: input.paidAt } : {}),
+            ...(input.notes ? { notes: input.notes } : {}),
+          },
+          balanceMinor: balanceOf(order),
+          idempotencyKey: `${idempotencyKey}:${order.id}`,
+        });
+        await recalculateOrder(tx, order.id);
+        applied.push({ orderId: order.id, orderNumber: order.number, amountMinor: share });
+      }
+      return this.receiptOf(applied);
+    });
+  }
+
+  private automaticShares<Order extends { id: string; number: number }>(
+    amountMinor: bigint,
+    orders: Order[],
+    balanceOf: (order: Order) => bigint,
+  ): Map<string, bigint> {
+    const { shares, leftoverMinor } = distributeReceipt(
+      amountMinor,
+      orders.map((order) => ({
+        orderId: order.id,
+        orderNumber: order.number,
+        balanceMinor: balanceOf(order),
+      })),
+    );
+    if (leftoverMinor > 0n) throw conflict('RECEIPT_ABOVE_BALANCE');
+    return new Map(shares.map((share) => [share.orderId, share.amountMinor]));
+  }
+
+  /** O ajuste de quem registra: só pedidos abertos deste cliente, sem repetir, somando o valor. */
+  private checkedShares<Order extends { id: string }>(
+    shares: NonNullable<ReceiptInput['shares']>,
+    amountMinor: bigint,
+    orders: Order[],
+    balanceOf: (order: Order) => bigint,
+  ): Map<string, bigint> {
+    const byOrder = new Map<string, bigint>();
+    for (const share of shares) {
+      if (byOrder.has(share.orderId)) throw conflict('RECEIPT_ORDER_NOT_OPEN');
+      byOrder.set(share.orderId, BigInt(share.amountMinor));
+    }
+    for (const orderId of byOrder.keys()) {
+      if (!orders.some((order) => order.id === orderId)) throw conflict('RECEIPT_ORDER_NOT_OPEN');
+    }
+    const sum = [...byOrder.values()].reduce((total, value) => total + value, 0n);
+    if (sum !== amountMinor) throw conflict('RECEIPT_SHARES_MISMATCH');
+    for (const order of orders) {
+      if ((byOrder.get(order.id) ?? 0n) > balanceOf(order)) throw conflict('PAYMENT_ABOVE_BALANCE');
+    }
+    return byOrder;
+  }
+
+  private receiptOf(
+    payments: { orderId: string; orderNumber: number; amountMinor: bigint }[],
+  ): ReceiptDto {
+    return {
+      amountMinor: String(payments.reduce((sum, payment) => sum + payment.amountMinor, 0n)),
+      payments: payments.map((payment) => ({
+        orderId: payment.orderId,
+        orderNumber: payment.orderNumber,
+        amountMinor: String(payment.amountMinor),
+      })),
+    };
   }
 
   refund(

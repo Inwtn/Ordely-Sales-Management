@@ -2,6 +2,7 @@ import type { CycleDto, CycleRowDto, DemandDto } from '@ordely/contracts';
 import { describe, expect, it } from 'vitest';
 import { cycleCsv } from './csv';
 import { LIST_FILTERS, matchesSearch, parseRateInput, previewPurchase } from './list-logic';
+import { type PurchaseValues, purchaseInput, totalDifference, unitCostOf } from './purchase-fields';
 
 const demand = (customerName: string, orderNumber: number, pending: number): DemandDto => ({
   itemId: customerName,
@@ -67,5 +68,56 @@ describe('purchase list', () => {
     expect(line).toBe(
       `Áudio;"'=Fone ""bom""";P01;6;0;6;Não comprado;10,05;USD;;0,00;João 2, Maria 1, Pedro 3`,
     );
+  });
+});
+
+describe('purchase cost by total', () => {
+  const values = (patch: Partial<PurchaseValues>): PurchaseValues => ({
+    quantity: 3,
+    unitCostMinor: 0n,
+    currency: 'BRL',
+    rate: '',
+    costEntry: 'total',
+    totalMinor: 27000n,
+    ...patch,
+  });
+
+  it('divides the total by the quantity', () => {
+    expect(unitCostOf(values({}))).toBe(9000n);
+    expect(totalDifference(values({}))).toBe(0n);
+  });
+
+  it('rounds half up and shows how far the recorded total is from the typed one', () => {
+    // R$ 100,00 em 3 unidades: 33,33 cada, o total gravado fica R$ 0,01 a menos.
+    const typed = values({ totalMinor: 10000n });
+    expect(unitCostOf(typed)).toBe(3333n);
+    expect(totalDifference(typed)).toBe(-1n);
+    // R$ 0,05 em 2 unidades: 2,5 centavos sobe para 3, e o total gravado passa 1 centavo.
+    const half = values({ quantity: 2, totalMinor: 5n });
+    expect(unitCostOf(half)).toBe(3n);
+    expect(totalDifference(half)).toBe(1n);
+  });
+
+  it('keeps the cost of each unit when that is how it was typed', () => {
+    const unit = values({ costEntry: 'unit', unitCostMinor: 1234n, totalMinor: 1n });
+    expect(unitCostOf(unit)).toBe(1234n);
+    expect(totalDifference(unit)).toBe(0n);
+    expect(unitCostOf({ ...unit, costEntry: undefined })).toBe(1234n);
+  });
+
+  it('sends the computed cost of each unit to the API', () => {
+    const result = purchaseInput('p', values({ totalMinor: 10000n }), 'BRL');
+    expect(result).toMatchObject({
+      input: { quantity: 3, unitCost: { amountMinor: '3333', currency: 'BRL' } },
+    });
+  });
+
+  it('asks for the total, and refuses a total too small to divide', () => {
+    expect(purchaseInput('p', values({ totalMinor: 0n }), 'BRL')).toEqual({
+      problem: 'Informe o total pago.',
+    });
+    expect(purchaseInput('p', values({ quantity: 3, totalMinor: 1n }), 'BRL')).toEqual({
+      problem: 'O total é pequeno demais para dividir entre as unidades.',
+    });
   });
 });

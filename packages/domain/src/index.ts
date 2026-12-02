@@ -12,3 +12,4 @@ export * from './phone.js';
 export * from './order.js';
 export * from './cost.js';
 export * from './result.js';
+export * from './receipt.js';

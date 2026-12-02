@@ -91,6 +91,31 @@ export class CustomersService {
       return { items: rows.map(toDto), total: rows.length };
     }
 
+    // Quem comprou há pouco tempo primeiro; sem pedido, por nome. Só entre os ativos, que é o
+    // que o seletor do pedido mostra.
+    if (!search && query.sort === 'recent' && status === 'active') {
+      const ids = await this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT c.id FROM customers c
+        LEFT JOIN orders o
+          ON o.customer_id = c.id AND o.organization_id = c.organization_id
+        WHERE c.organization_id = ${this.tenant.require().organizationId}::uuid
+          AND c.archived_at IS NULL
+        GROUP BY c.id
+        ORDER BY MAX(o.created_at) DESC NULLS LAST, c.search_name, c.id
+        LIMIT ${limit} OFFSET ${offset}`;
+      const [rows, total] = await Promise.all([
+        this.prisma.customer.findMany({ where: { id: { in: ids.map((row) => row.id) } } }),
+        this.prisma.customer.count({ where }),
+      ]);
+      return {
+        items: inOrderOf(
+          ids.map((row) => row.id),
+          rows,
+        ).map(toDto),
+        total,
+      };
+    }
+
     if (!search) {
       const [rows, total] = await Promise.all([
         this.prisma.customer.findMany({

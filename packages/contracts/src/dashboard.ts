@@ -47,6 +47,8 @@ export const dashboardSchema = z.object({
     late: attentionGroup,
     ready: attentionGroup,
     unpaid: attentionGroup,
+    /** Rascunhos à espera de confirmação, entre eles os que chegaram do site. */
+    drafts: attentionGroup,
     unavailable: z.array(
       z.object({
         cycleId: z.uuid(),

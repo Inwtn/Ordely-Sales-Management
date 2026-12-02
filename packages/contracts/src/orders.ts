@@ -3,6 +3,8 @@ import { optionalText } from './fields.js';
 
 export const MAX_ORDER_ITEMS = 100;
 export const MAX_ITEM_QUANTITY = 9_999;
+/** Quantos pedidos um recebimento atinge. */
+export const MAX_RECEIPT_ORDERS = 100;
 
 /** Até 12 dígitos: o total de um pedido cabe com folga num `bigint` do banco. */
 const amount = z.string().regex(/^\d{1,12}$/, 'Informe um valor válido.');
@@ -59,6 +61,33 @@ export const paymentInputSchema = z.object({
   notes: optionalText(300),
 });
 export type PaymentInput = z.infer<typeof paymentInputSchema>;
+
+/**
+ * Um valor recebido de um cliente que paga vários pedidos de uma vez. Sem `shares`, a Ordely
+ * distribui do pedido mais antigo ao mais novo; com `shares`, vale o ajuste de quem registra,
+ * e a soma tem de ser o valor recebido.
+ */
+export const receiptInputSchema = z.object({
+  amountMinor: positiveAmount,
+  method: paymentMethodSchema,
+  paidAt: z.iso.datetime().optional(),
+  notes: optionalText(300),
+  shares: z
+    .array(z.object({ orderId: z.uuid(), amountMinor: positiveAmount }))
+    .min(1)
+    .max(MAX_RECEIPT_ORDERS)
+    .optional(),
+});
+export type ReceiptInput = z.infer<typeof receiptInputSchema>;
+
+export const receiptSchema = z.object({
+  amountMinor: sumAmount,
+  /** Um pagamento por pedido, do mais antigo ao mais novo. */
+  payments: z.array(
+    z.object({ orderId: z.uuid(), orderNumber: z.number().int(), amountMinor: sumAmount }),
+  ),
+});
+export type ReceiptDto = z.infer<typeof receiptSchema>;
 
 export const orderInputSchema = z.object({
   customerId: z.uuid('Escolha o cliente.'),

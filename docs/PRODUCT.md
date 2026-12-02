@@ -172,7 +172,7 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 ### 6.2 Clientes
 
 - **[DECIDIDO]** Só o nome é obrigatório. Telefone, WhatsApp, e-mail, endereço e observações são opcionais.
-- **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome.
+- **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome. (02/12/2026) O pedido novo oferece, logo abaixo, o WhatsApp do cliente criado ali, opcional, para o "Enviar resumo" já abrir a conversa.
 - **[DECIDIDO]** Telefone duplicado gera aviso, não bloqueio (familiares podem compartilhar número).
 - **[DECIDIDO]** Clientes com pedidos são arquivados, nunca excluídos.
 - Valores consolidados (sempre calculados, nunca digitados):
@@ -286,6 +286,7 @@ Para cada produto do ciclo, a lista mostra:
 - **[DECIDIDO]** Pode-se comprar um produto que não estava na lista. Ele entra no ciclo e, sem demanda, vira sobra.
 - **[DECIDIDO]** (01/12/2026) **Registrar várias compras** de uma vez: todos os produtos que faltam na lista (sem os indisponíveis), cada um com a quantidade vazia e o custo estimado preenchido, para conferir. Vale uma moeda com a sua taxa para a tela, e cada produto pode ter outra. Produto sem quantidade é ignorado. O envio grava todas as compras ou nenhuma, e a alocação é a automática (seção 6.6). O que foi digitado fica guardado no aparelho até ser enviado ou limpo. Importar planilha não entrou.
 - **[DECIDIDO]** Para corrigir uma compra errada, ela é editada ou excluída enquanto o ciclo está aberto, desde que as unidades não tenham sido entregues. As alocações afetadas são refeitas.
+- **[DECIDIDO]** (02/12/2026) **Custo pelo total pago.** Ao registrar uma compra, o custo pode ser informado de cada unidade ou como o total pago. Pelo total, o custo unitário gravado é o total ÷ quantidade, arredondado meio para cima na menor unidade da moeda. Como a compra guarda o custo unitário, o total gravado (unitário × quantidade) pode diferir do digitado em poucos centavos; a tela mostra a diferença antes de confirmar. A compra em lote (acima) segue com o custo de cada unidade.
 
 ### 6.6 Alocação e sobras
 
@@ -357,6 +358,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **[DECIDIDO]** (E4) Só pedidos confirmados recebem pagamento: um rascunho precisa ser confirmado antes. Um pedido cancelado aceita estorno, não pagamento.
 - **[DECIDIDO]** Um pagamento registrado não é editado. Para corrigir, registra-se um estorno, o que preserva a trilha financeira. Excluir um pagamento só é permitido nos primeiros 10 minutos depois do registro (erro de digitação), e a exclusão vai para a auditoria.
 - **[DECIDIDO]** A criação de pagamento é idempotente: um duplo clique ou uma rede instável não registram dois pagamentos.
+- **[DECIDIDO]** (02/12/2026) **Receber de um cliente em vários pedidos.** Um valor recebido é repartido entre os pedidos confirmados do cliente que têm saldo, **do mais antigo ao mais novo** (o desempate da alocação, §6.6), e cada parte vira **um pagamento do próprio pedido**, com a mesma forma, data e observação. Quem registra pode ajustar quanto vai a cada pedido antes de confirmar, desde que a soma seja o valor recebido. O valor não passa da soma dos saldos (sem crédito de cliente), nenhuma parte passa do saldo do pedido, e rascunhos e pedidos cancelados ficam de fora. Ou todos os pagamentos são gravados ou nenhum, e repetir a mesma requisição não duplica. Quem registra pagamentos pode receber (§6.1); a ação fica na ficha do cliente.
 - **[ABERTO · recomendação]** Vencimento ou data prevista de recebimento. **Recomendação:** fora do MVP. O saldo devedor por cliente cobre a necessidade inicial.
 
 ### 6.9 Moeda e câmbio
@@ -491,6 +493,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 - pedidos com previsão de atendimento vencida e ainda não entregues;
 - pedidos prontos para entrega;
 - pedidos entregues com saldo pendente;
+- (02/12/2026) rascunhos aguardando confirmação, entre eles os que chegaram do site (§6.14); quem registra pedidos confirma na própria linha;
 - produtos marcados como indisponíveis em ciclos abertos.
 
 **Indicadores**, com o período selecionável (padrão: mês atual). Valores na moeda base; pedidos em rascunho e cancelados nunca entram.

@@ -101,4 +101,35 @@ describe.skipIf(!databaseUrl)('customers', () => {
     expect(response.body.total).toBe(3);
     expect(response.body.items.map((item: { name: string }) => item.name)).toEqual(['Carla']);
   });
+
+  it('lists who bought most recently first, then the rest by name', async () => {
+    const [ana1, bia, caio, davi] = await Promise.all(
+      ['Ana Souza', 'Bia Lima', 'Caio Reis', 'Davi Neto'].map((name) =>
+        createResource(ana, 'customers', { name }),
+      ),
+    );
+    const product = await createResource(ana, 'products', { name: 'Fone' });
+    const order = (customerId: string | undefined) =>
+      ana
+        .post('/api/v1/orders')
+        .set('Idempotency-Key', crypto.randomUUID())
+        .send({
+          customerId,
+          items: [{ productId: product, quantity: 1, unitPriceMinor: '1000' }],
+        })
+        .expect(201);
+    await order(caio);
+    await order(ana1);
+    await order(caio);
+    // Davi e Bia não têm pedido: entram depois, por nome. O mais recente (Caio) vem primeiro.
+    expect(bia && davi).toBeTruthy();
+    expect(await namesFor({ sort: 'recent' })).toEqual([
+      'Caio Reis',
+      'Ana Souza',
+      'Bia Lima',
+      'Davi Neto',
+    ]);
+    expect(await namesFor({ sort: 'recent', limit: '2' })).toEqual(['Caio Reis', 'Ana Souza']);
+    expect(await namesFor({})).toEqual(['Ana Souza', 'Bia Lima', 'Caio Reis', 'Davi Neto']);
+  });
 });

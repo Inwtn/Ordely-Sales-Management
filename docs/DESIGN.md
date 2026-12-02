@@ -268,7 +268,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Filtros rápidos:** Falta comprar · Parcial · Comprado · Indisponível · Todos. Busca por produto, SKU ou cliente.
 - **Agrupamento** por categoria, com título e contagem.
 - **Linha do produto:** quadro com a quantidade que falta · nome · quem espera e quantas unidades · barras de unidades · valor a gastar · valor gasto.
-- **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
+- **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo (de cada unidade ou o total pago, e nesse caso a tela mostra o custo de cada unidade e a diferença de centavos, PRODUCT §6.5), moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
 - **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
 - (01/12/2026) **Registrar várias compras**, no botão "Ações", abre um painel com a moeda no alto e, por produto, quantidade vazia e custo (o rótulo diz "(estimado)" enquanto ninguém o muda), quem recebe e o que vira sobra. O rodapé fixo traz unidades, total na moeda da loja e o botão com a contagem. Com erro, nada é gravado e o produto é marcado.
 - (02/12/2026) No desktop, "Falta gastar" e "Gasto" têm cabeçalho sobre as colunas, e o leitor de tela ouve o rótulo junto de cada valor.
@@ -279,9 +279,9 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 
 ### Novo pedido
 - Uma tela só, sem passos. A escolha do cliente já vem aberta, o cursor vai para o preço do produto sem preço recém-adicionado e, no celular, a barra de navegação dá lugar ao rodapé com o total.
-- Cliente (combobox com criação) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → "Detalhes" sempre visíveis: desconto, previsão e observação (decidido em 28/11/2026, no lugar de recolhidos) → adiantamento opcional.
+- Cliente (combobox com criação; sem busca, quem comprou há pouco vem primeiro, e um cliente criado ali oferece o WhatsApp, opcional) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → "Detalhes" sempre visíveis: desconto, previsão e observação (decidido em 28/11/2026, no lugar de recolhidos) → adiantamento opcional.
 - Total fixo no rodapé, com o botão "Confirmar pedido". "Salvar rascunho" fica como ação secundária.
-- Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".
+- A busca de produto continua aberta depois de cada escolha, para adicionar vários (02/12/2026); um produto sem preço leva o cursor ao campo do preço, e a busca fecha; cada opção traz a foto, quantas unidades já estão no pedido e, para quem cuida de compras, a sobra. Ao escolher um produto com sobra: aviso inline "2 em sobra: dá para usar depois de salvar o pedido" (a sobra só se aloca a um pedido que já existe, §6.6). Forma de pagamento e tipo de desconto são `ChoiceGroup`, e ⌘ ou Ctrl com Enter confirma o pedido.
 
 ### Fichas
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu) no cabeçalho, à direita do título, e no celular numa linha própria abaixo dele (02/12/2026); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
@@ -289,7 +289,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
 - **Pedido do site (01/12/2026):** enquanto é rascunho, uma faixa sob as etapas diz de onde veio e o número no site, lista os itens que a Ordely não pôs no pedido, o desconto ignorado e o pagamento que o site disse ter recebido. O aviso do pagamento segue à vista, mesmo depois de confirmado, até haver um pagamento registrado. No histórico, "Rascunho recebido de Shopify, nº 1001".
 - **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
-- **Cliente:** Novo pedido, Receber, Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
+- **Cliente:** Novo pedido, Receber (abre a folha que reparte o valor entre os pedidos com saldo, do mais antigo ao mais novo, com cada parte ajustável, PRODUCT §6.8), Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
 - **Produto:** Novo pedido com ele, Compra avulsa, Editar, Duplicar e Inativar; pedidos; compras recentes e cadastro. O clique na lista abre a ficha.
 
 ### Estoque
@@ -326,7 +326,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - **Faixa de etapas** no topo: pedidos do mês, unidades a comprar (com os pedidos sem lista), pedidos prontos e valor a receber.
 - **Resultado dos seis meses**, uma tabela com vendas, recebido, lucro realizado, pedidos e ticket médio e a variação para o mês anterior. O gráfico de vendido e recebido é a primeira linha da tabela e divide as colunas com ela. No celular ficam o mês escolhido e a variação, sem o gráfico.
 - Abaixo, à esquerda, **o que vendeu** no mês numa tabela só, agrupada por produtos, categorias ou clientes, com a parte de cada um.
-- À direita (no celular, antes), a **lista de atenção** (PRODUCT §8), uma linha por assunto que se abre nos itens com a ação direta; e **quem deve**: o total, a barra por idade do saldo e os cinco maiores, com a data do mais antigo.
+- À direita (no celular, antes), a **lista de atenção** (PRODUCT §8), uma linha por assunto que se abre nos itens com a ação direta (rascunhos se confirmam na própria linha); e **quem deve**: o total, a barra por idade do saldo e os cinco maiores, com a data do mais antigo.
 - Vendido é sempre violeta e recebido, verde-azulado.
 - Quem não vê o financeiro fica com a faixa de etapas e a lista de atenção.
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.

@@ -112,7 +112,7 @@ describe.skipIf(!databaseUrl)('dashboard', () => {
       where: { id: done.body.deliveries[0].id },
       data: { deliveredAt: new Date('2026-11-20T12:00:00Z') },
     });
-    return { delivered, ready, waiting, cycle };
+    return { delivered, ready, waiting, draft, cycle };
   }
 
   it('matches reference queries for every indicator', async () => {
@@ -190,7 +190,7 @@ describe.skipIf(!databaseUrl)('dashboard', () => {
   });
 
   it('lists what needs attention, with a link target for each', async () => {
-    const { delivered, ready, cycle } = await scenario();
+    const { delivered, ready, draft, cycle } = await scenario();
     await ana
       .patch(`/api/v1/purchase-cycles/${cycle.id}/products/${fone}`)
       .send({ unavailable: true })
@@ -205,6 +205,10 @@ describe.skipIf(!databaseUrl)('dashboard', () => {
     expect(attention.unpaid.orders).toEqual([
       expect.objectContaining({ orderId: delivered.id, balanceMinor: '15000' }),
     ]);
+    expect(attention.drafts).toMatchObject({
+      total: 1,
+      orders: [{ orderId: draft.id, customerName: 'Rascunho', balanceMinor: '99999' }],
+    });
     expect(attention.unavailable).toEqual([
       expect.objectContaining({ cycleId: cycle.id, productName: 'Fone', waiting: 0 }),
     ]);
@@ -215,7 +219,7 @@ describe.skipIf(!databaseUrl)('dashboard', () => {
     expect(response.body).toMatchObject({
       orders: 0,
       receivableMinor: '0',
-      attention: { late: { total: 0 }, unavailable: [] },
+      attention: { late: { total: 0 }, drafts: { total: 0 }, unavailable: [] },
     });
     expect(response.body.month).toMatch(/^\d{4}-\d{2}$/);
     await ana.get('/api/v1/dashboard').query({ month: '2026-13' }).expect(400);

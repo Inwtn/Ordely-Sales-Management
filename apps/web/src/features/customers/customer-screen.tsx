@@ -22,6 +22,7 @@ import { QueryState } from '@/features/settings/section';
 import { formatPhone, formatShortDate } from '@/lib/format';
 import { customersApi } from './api';
 import { CustomerForm } from './customer-form';
+import { ReceiptSheet } from './receipt-sheet';
 
 const ORDERS_PAGE = 10;
 const day = (date: string) => formatShortDate(new Date(`${date}T12:00:00Z`));
@@ -48,6 +49,7 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
   const notify = useToast();
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   // Começam por "orders" para serem relidos quando um pedido ou pagamento muda.
   const overview = useQuery({
     queryKey: ['orders', 'overview', customer.id],
@@ -101,10 +103,12 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
                 primary: true,
                 href: `/pedidos/novo?cliente=${customer.id}`,
               },
+              // Um valor só pode pagar vários pedidos: a folha reparte entre eles.
               selling &&
-                !!history?.oldestOwingOrderId && {
+                owes && {
                   label: 'Receber',
-                  href: `/pedidos/${history.oldestOwingOrderId}`,
+                  disabled: !open.data,
+                  onSelect: () => setReceiving(true),
                 },
               owes && {
                 label: 'Enviar saldo',
@@ -171,6 +175,13 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
       </div>
 
       {editing ? <CustomerForm customer={customer} onClose={() => setEditing(false)} /> : null}
+      {receiving && open.data ? (
+        <ReceiptSheet
+          customer={{ id: customer.id, name: customer.name }}
+          orders={open.data.items}
+          onClose={() => setReceiving(false)}
+        />
+      ) : null}
       {sharing && open.data && balance ? (
         <ShareSheet
           title="Enviar saldo"

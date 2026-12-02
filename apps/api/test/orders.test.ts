@@ -450,4 +450,129 @@ describe.skipIf(!databaseUrl)('orders', () => {
       }),
     ).rejects.toThrow();
   });
+
+  describe('receiving from a customer in several orders', () => {
+    const receive = (body: object, key: string = randomUUID(), customer = joao) =>
+      ana.post(`/api/v1/customers/${customer}/receipts`).set('Idempotency-Key', key).send(body);
+    const pix = (amountMinor: string, extra: object = {}) => ({
+      amountMinor,
+      method: 'pix',
+      ...extra,
+    });
+    // Três pedidos de João: 10.000, 6.000 e 4.000 de saldo.
+    const threeOrders = async () => {
+      const first = await create({ items: [item(fone, 2, '5000')] });
+      const second = await create({ items: [item(fone, 1, '6000')] });
+      const third = await create({ items: [item(relogio, 1, '4000')] });
+      return { first, second, third };
+    };
+
+    it('pays the oldest order first, one payment per order', async () => {
+      const { first, second, third } = await threeOrders();
+      const { body } = await receive(pix('12000')).expect(201);
+      expect(body).toEqual({
+        amountMinor: '12000',
+        payments: [
+          { orderId: first.id, orderNumber: 1, amountMinor: '10000' },
+          { orderId: second.id, orderNumber: 2, amountMinor: '2000' },
+        ],
+      });
+      expect(await read(first.id)).toMatchObject({ paidMinor: '10000', financialStatus: 'paid' });
+      expect(await read(second.id)).toMatchObject({
+        paidMinor: '2000',
+        financialStatus: 'partially_paid',
+      });
+      expect(await read(third.id)).toMatchObject({ paidMinor: '0', financialStatus: 'pending' });
+    });
+
+    it('accepts the split chosen by the seller', async () => {
+      const { first, second, third } = await threeOrders();
+      const shares = [
+        { orderId: third.id, amountMinor: '4000' },
+        { orderId: second.id, amountMinor: '1000' },
+      ];
+      await receive(pix('5000', { shares })).expect(201);
+      expect((await read(third.id)).paidMinor).toBe('4000');
+      expect((await read(second.id)).paidMinor).toBe('1000');
+      expect((await read(first.id)).paidMinor).toBe('0');
+    });
+
+    it('refuses a value above the open balances and records nothing', async () => {
+      const { first } = await threeOrders();
+      await receive(pix('20001')).expect(409);
+      expect((await read(first.id)).payments).toHaveLength(0);
+    });
+
+    it('refuses a split that does not add up or exceeds a balance', async () => {
+      const { first, second } = await threeOrders();
+      const short = [{ orderId: first.id, amountMinor: '3000' }];
+      await receive(pix('5000', { shares: short })).expect(409);
+      const above = [
+        { orderId: second.id, amountMinor: '6001' },
+        { orderId: first.id, amountMinor: '1' },
+      ];
+      await receive(pix('6002', { shares: above })).expect(409);
+      expect((await read(second.id)).payments).toHaveLength(0);
+      expect((await read(first.id)).payments).toHaveLength(0);
+    });
+
+    it('is all or nothing when one order cannot take its part', async () => {
+      const { first, second } = await threeOrders();
+      const shares = [
+        { orderId: first.id, amountMinor: '1000' },
+        { orderId: second.id, amountMinor: '6001' },
+      ];
+      await receive(pix('7001', { shares })).expect(409);
+      expect((await read(first.id)).payments).toHaveLength(0);
+    });
+
+    it('does not take orders of another customer, drafts or cancelled orders', async () => {
+      const { first } = await threeOrders();
+      const maria = await createResource(ana, 'customers', { name: 'Maria' });
+      const hers = await create({ customerId: maria, items: [item(fone, 1, '9000')] });
+      const draft = await create({ draft: true });
+      const foreign = [{ orderId: hers.id, amountMinor: '100' }];
+      await receive(pix('100', { shares: foreign })).expect(409);
+      await receive(pix('100', { shares: [{ orderId: draft.id, amountMinor: '100' }] })).expect(
+        409,
+      );
+      await receive(pix('100'), randomUUID(), maria).expect(201);
+      expect((await read(first.id)).paidMinor).toBe('0');
+      expect((await read(hers.id)).paidMinor).toBe('100');
+    });
+
+    it('does not duplicate when the same request is repeated', async () => {
+      const { first, second } = await threeOrders();
+      const key = randomUUID();
+      const once = await receive(pix('12000'), key).expect(201);
+      const again = await receive(pix('12000'), key).expect(201);
+      expect(again.body).toEqual(once.body);
+      expect((await read(first.id)).payments).toHaveLength(1);
+      expect((await read(second.id)).payments).toHaveLength(1);
+      await receive(pix('500'), key).expect(409);
+    });
+
+    it('refuses a payment method the store does not accept', async () => {
+      await threeOrders();
+      await ana
+        .patch('/api/v1/organizations/current')
+        .send({ paymentMethods: ['pix'] })
+        .expect(200);
+      await receive({ amountMinor: '100', method: 'cash' }).expect(400);
+    });
+
+    it('needs permission to register payments', async () => {
+      await threeOrders();
+      const caio = await addMember(context, ana, 'caio@teste.dev', 'buyer');
+      await caio
+        .post(`/api/v1/customers/${joao}/receipts`)
+        .set('Idempotency-Key', randomUUID())
+        .send(pix('100'))
+        .expect(403);
+    });
+
+    it('answers 404 for a customer that does not exist', async () => {
+      await receive(pix('100'), randomUUID(), randomUUID()).expect(404);
+    });
+  });
 });

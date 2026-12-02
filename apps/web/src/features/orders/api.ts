@@ -4,12 +4,14 @@ import {
   type OrderInput,
   type OrderUpdate,
   type PaymentInput,
+  type ReceiptInput,
   type RefundInput,
   type OrderNoteInput,
   orderHistorySchema,
   orderOverviewSchema,
   orderPageSchema,
   orderSchema,
+  receiptSchema,
 } from '@ordely/contracts';
 import { api } from '@/lib/api';
 
@@ -49,6 +51,9 @@ export const ordersApi = {
   cancel: (id: string, input: CancelOrderInput) => asOrder(api.post(`/orders/${id}/cancel`, input)),
   pay: (id: string, input: PaymentInput, key: string) =>
     asOrder(api.post(`/orders/${id}/payments`, input, once(key))),
+  /** Um valor recebido de um cliente, repartido entre os pedidos dele com saldo. */
+  receive: async (customerId: string, input: ReceiptInput, key: string) =>
+    receiptSchema.parse(await api.post(`/customers/${customerId}/receipts`, input, once(key))),
   refund: (id: string, paymentId: string, input: RefundInput, key: string) =>
     asOrder(api.post(`/orders/${id}/payments/${paymentId}/refund`, input, once(key))),
   deliver: (id: string, items: { itemId: string; quantity: number }[], key: string) =>

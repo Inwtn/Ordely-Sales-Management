@@ -419,6 +419,16 @@ Design system da Parte 2: números, abas, trilho, mensagens de erro e toast; sal
 F5 (pedido mais rápido), F1 (receber do cliente), F2 (cobrança), F8 (atenção completa), F6 (compra pelo total).
 **Aceite:** pedido com cliente novo e dois produtos novos em menos de 30 s, medido com um vendedor do piloto num celular; Pix único quitando três pedidos em uma operação.
 
+**Estado (02/12/2026): feita, menos o F2 e duas partes do F5 e do F8.**
+
+- **F1, receber do cliente.** `POST /customers/:id/receipts`: um valor repartido do pedido mais antigo ao mais novo, um pagamento por pedido, tudo ou nada, idempotente, com ajuste manual validado no servidor. A regra de repartição está em `packages/domain` (`distributeReceipt`, 7 testes) e é a mesma que a tela usa na prévia. Na ficha do cliente, "Receber" abre a folha com a divisão editável. 10 testes de API e 1 fluxo de navegador, nos dois tamanhos de tela. Registrado em PRODUCT §6.8.
+- **F6, compra pelo total.** "Por unidade · Pelo total" no formulário de compra; o custo unitário é o total ÷ quantidade, meio para cima, e a tela mostra a diferença de centavos antes de confirmar. A compra em lote não ganhou a opção. Registrado em PRODUCT §6.5.
+- **F5, pedido mais rápido.** Clientes recentes primeiro (`sort=recent` na API), lista de produtos que continua aberta (foto, "N no pedido" e sobra em cada opção), WhatsApp opcional ao criar o cliente, `ChoiceGroup` para forma de pagamento e tipo de desconto, ⌘ ou Ctrl com Enter confirma.
+  **Não feito:** o último preço daquele cliente. **Desvio:** a sobra aparece como dica ("dá para usar depois de salvar"), e só para quem cuida de compras, porque a lista de sobras exige essa permissão e a sobra só se aloca a um pedido que já existe (PRODUCT §6.6). Um produto sem preço leva o cursor ao preço, e a lista fecha.
+- **F8, atenção.** "Rascunhos para confirmar", com o botão Confirmar na própria linha. **Não feito:** as sobras que um pedido espera, e entregar ou receber direto da linha (hoje abrem a ficha).
+- **F2, cobrança.** Fica para depois da decisão pendente (o "saldo enviado" entra sozinho no histórico do cliente?).
+- **Medição.** Os 30 s do critério de aceite continuam sem medir com uma pessoa num celular. Nada aqui afirma que a meta foi atingida.
+
 ### Fase C: produtividade (2 a 3 semanas)
 
 F3 (lista de pedidos completa), F4 (lote), F7 (⌘K), F9 (linha do tempo).
