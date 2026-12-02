@@ -1,5 +1,6 @@
 import type { OrderEventDto, PaymentMethodDto } from '@ordely/contracts';
 import { amountIn, paymentMethodLabels } from './labels';
+import { sourceLabel } from './order-external';
 
 interface Change {
   from: string | number;
@@ -8,6 +9,8 @@ interface Change {
 
 interface Data {
   draft?: boolean;
+  source?: string;
+  reference?: string;
   totalMinor?: string | Change;
   amountMinor?: string;
   method?: PaymentMethodDto;
@@ -60,9 +63,13 @@ export function describeEvent(event: OrderEventDto, currency: string): string {
 
   switch (event.action) {
     case 'order.created':
-      return `${data.draft ? 'Rascunho criado' : 'Pedido criado'}, total ${amount(
-        typeof data.totalMinor === 'string' ? data.totalMinor : 0,
-      )}`;
+      return `${
+        data.source
+          ? `Rascunho recebido de ${sourceLabel(data.source)}, nº ${data.reference}`
+          : data.draft
+            ? 'Rascunho criado'
+            : 'Pedido criado'
+      }, total ${amount(typeof data.totalMinor === 'string' ? data.totalMinor : 0)}`;
     case 'order.note_added':
       return `Anotação: ${data.text}`;
     case 'order.confirmed':

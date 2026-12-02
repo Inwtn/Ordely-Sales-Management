@@ -363,13 +363,19 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Objetivo:** a compra feita no site do vendedor chega à Ordely sem digitação.
 
+**Estado (01/12/2026): a entrada está pronta; falta um conector real**
+- Feito: `POST /api/v1/integrations/orders`, com chave por loja (criada, listada e revogada em Configurações, mostrada uma só vez, só o hash guardado), limite de 60 requisições por minuto por chave e documentação OpenAPI em `/api/v1/integrations/openapi.json`. O pedido chega como rascunho, com o cliente achado por telefone ou e-mail, ou criado, e os itens casados pelo SKU; o que não for reconhecido fica no pedido e aparece ao vendedor. Reenviar o mesmo pedido devolve o que já existe (PRODUCT §6.14).
+- **Decidido** o que estava aberto: o pedido que já chega pago **não vira pagamento sozinho**; o rascunho mostra o que o site informou, e o vendedor registra o pagamento depois de confirmar.
+- **ADR 005 revisada**: mantida, porque a única rota de terceiros resolve a loja pela chave e passa pelas mesmas camadas de isolamento (ARCHITECTURE §5).
+- Coberto por testes de integração (reenvio, isolamento entre lojas com o mesmo SKU e o mesmo pedido, chave revogada, de quem saiu da loja, limite de uso) e de navegador, em desktop e celular.
+- Pendente: nenhum conector por plataforma, de propósito: entram um de cada vez, na ordem em que o piloto pedir. Ainda falta o limite por plano, da E12, e a aprovação visual da seção e da faixa do rascunho.
+
 **Escopo**
 - Uma entrada de pedidos única na API, com chave por organização, revogável, documentada em OpenAPI.
 - O pedido chega como **rascunho**, para o vendedor conferir. Produtos são casados pelo SKU; os não reconhecidos ficam sinalizados.
 - Conectores por plataforma (Shopify, WooCommerce, Nuvemshop, site próprio) sobre essa entrada, um de cada vez, na ordem em que o piloto pedir.
-- **[ABERTO]** Como registrar um pedido que já chega pago pelo site.
 
-**Dependências:** E4 · E11 · revisão da ADR 005 (isolamento antes de API pública).
+**Dependências:** E4 · revisão da ADR 005 (feita). A dependência da E11 caiu: o pedido que chega pago vira um aviso, e não um pagamento.
 
 **Critérios de aceite**
 - Reenviar o mesmo pedido externo não cria outro.

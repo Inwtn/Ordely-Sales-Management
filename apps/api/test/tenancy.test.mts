@@ -137,7 +137,9 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       incurredOn: '2026-12-12',
     });
     await beto.put('/api/v1/currency-rates').send({ currency: 'USD', rate: '7.7777' }).expect(200);
+    const apiKey = await beto.post('/api/v1/api-keys').send({ name: 'Chave do Beto' }).expect(201);
     Object.assign(foreignIds, {
+      keyId: apiKey.body.id as string,
       expenseId: spent.body.id as string,
       cycleId: cycle.body.id as string,
       purchaseId: bought.body.id as string,
@@ -156,6 +158,8 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       'Lista do Beto',
       'Frete do Beto',
       'Aluguel do Beto',
+      'Chave do Beto',
+      apiKey.body.key as string,
       '7.7777',
       '4321',
       '+5545999887766',

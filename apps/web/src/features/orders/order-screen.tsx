@@ -23,6 +23,7 @@ import { Deliveries, ReleaseSheet } from './delivery';
 import { balanceOf, isAdvance, paymentMethodLabels } from './labels';
 import { useOrderActions } from './order-actions';
 import { RefundSheet } from './payment-sheets';
+import { OrderFromSite } from './order-external';
 import { OrderHistory } from './order-history';
 import { OrderItems } from './order-items';
 import { OrderCustomer } from './order-side';
@@ -146,6 +147,7 @@ function OrderView({ order }: { order: OrderDto }) {
           ]}
         />
         <OrderStages order={order} amount={amount} />
+        <OrderFromSite order={order} amount={amount} />
 
         {leftovers > 0 && handlingStock ? (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-accent-subtle px-4 py-3">

@@ -2,7 +2,10 @@ import {
   type InvitationInput,
   type MemberUpdateInput,
   type OrganizationUpdate,
+  type ApiKeyInput,
   type EmailSenderInput,
+  apiKeyListSchema,
+  createdApiKeySchema,
   createdInvitationSchema,
   emailSenderSchema,
   invitationListSchema,
@@ -26,4 +29,8 @@ export const settingsApi = {
     emailSenderSchema.parse(await api.put('/organizations/current/email-sender', input)),
   disconnectEmail: () => api.delete('/organizations/current/email-sender'),
   revokeInvitation: (id: string) => api.delete(`/invitations/${id}`),
+  apiKeys: () => api.get('/api-keys', apiKeyListSchema),
+  createApiKey: async (input: ApiKeyInput) =>
+    createdApiKeySchema.parse(await api.post('/api-keys', input)),
+  revokeApiKey: (id: string) => api.delete(`/api-keys/${id}`),
 };

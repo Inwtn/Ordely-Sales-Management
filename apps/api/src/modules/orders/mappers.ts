@@ -1,4 +1,9 @@
-import type { OrderDto, OrderSummaryDto, PaymentDto } from '@ordely/contracts';
+import {
+  type OrderDto,
+  type OrderSummaryDto,
+  type PaymentDto,
+  externalInfoSchema,
+} from '@ordely/contracts';
 import { PAYMENT_DELETION_WINDOW_MS, canStillDeletePayment, itemSubtotal } from '@ordely/domain';
 import { photoVersionOf } from '../catalog/photo.js';
 
@@ -44,6 +49,8 @@ interface PaymentRow {
 }
 
 interface OrderDetailRow extends OrderRow {
+  /** JSON do banco: confere o formato antes de mostrar. */
+  external: unknown;
   subtotalMinor: bigint;
   discountMinor: bigint;
   notes: string | null;
@@ -149,6 +156,7 @@ export function toDetail(row: OrderDetailRow, context: OrderContext, now = new D
     discountMinor: String(row.discountMinor),
     notes: row.notes,
     cancellationReason: row.cancellationReason,
+    external: externalInfoSchema.safeParse(row.external).data ?? null,
     version: row.updatedAt.toISOString(),
     items: row.items.map((item) => ({
       id: item.id,

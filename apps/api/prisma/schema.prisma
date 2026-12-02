@@ -129,6 +129,7 @@ model Organization {
   expenses      Expense[]
   currencyRates CurrencyRate[]
   logo          OrganizationLogo?
+  apiKeys       ApiKey[]
   productPhotos ProductPhoto[]
   emailSender   OrganizationEmailSender?
 
@@ -187,6 +188,30 @@ model Membership {
   @@unique([organizationId, id])
   @@index([userId])
   @@map("memberships")
+}
+
+/// Chave de API de uma loja, para o site do vendedor enviar pedidos. Só o hash é guardado.
+model ApiKey {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String
+  /// O começo da chave, para reconhecê-la na lista; a chave inteira nunca é guardada.
+  prefix          String
+  keyHash         String    @unique @map("key_hash")
+  /// Quem a criou: ela deixa de valer quando essa pessoa perde o acesso à loja.
+  createdById     String    @map("created_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastUsedAt      DateTime? @map("last_used_at") @db.Timestamptz
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz
+  /// Janela do limite de uso: quando começou e quantas requisições já couberam nela.
+  windowStartedAt DateTime? @map("window_started_at") @db.Timestamptz
+  windowCount     Int       @default(0) @map("window_count")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@map("api_keys")
 }
 
 model Invitation {
@@ -352,6 +377,8 @@ model Order {
   confirmedAt             DateTime?         @map("confirmed_at") @db.Timestamptz
   cancelledAt             DateTime?         @map("cancelled_at") @db.Timestamptz
   cancellationReason      String?           @map("cancellation_reason")
+  /// O que o site do vendedor mandou junto, quando o pedido veio de lá (contracts: externalInfoSchema).
+  external                Json?
   /// Repetir a criação com a mesma chave devolve o mesmo pedido.
   idempotencyKey          String?           @map("idempotency_key")
   createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz

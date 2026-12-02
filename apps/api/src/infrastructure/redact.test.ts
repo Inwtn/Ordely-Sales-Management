@@ -11,6 +11,7 @@ describe('log de requisições', () => {
         'user-agent': 'navegador',
         'x-vercel-id': 'gru1::abc',
         cookie: 'segredo-no-cookie',
+        authorization: 'Bearer ordely_segredo-da-chave-de-api',
         'x-vercel-oidc-token': 'segredo-da-hospedagem',
         'x-forwarded-for': '203.0.113.9',
       },

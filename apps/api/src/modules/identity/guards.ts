@@ -14,7 +14,13 @@ import type { Response } from 'express';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
-import { type AuthenticatedRequest, IS_PUBLIC, NO_TENANT, PERMISSIONS } from './access.js';
+import {
+  API_KEY_AUTH,
+  type AuthenticatedRequest,
+  IS_PUBLIC,
+  NO_TENANT,
+  PERMISSIONS,
+} from './access.js';
 import { AUTH, type Auth } from './auth.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -27,13 +33,18 @@ const metadata = <T>(reflector: Reflector, key: string, context: ExecutionContex
 export class OriginGuard implements CanActivate {
   private readonly allowedOrigin: string;
 
-  constructor(@Inject(ENV) env: Env) {
+  constructor(
+    @Inject(ENV) env: Env,
+    private readonly reflector: Reflector,
+  ) {
     this.allowedOrigin = new URL(env.APP_URL).origin;
   }
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (SAFE_METHODS.has(request.method)) return true;
+    // Um servidor com chave de API não tem origem de navegador; sem sessão, não há o que forjar.
+    if (metadata<boolean>(this.reflector, API_KEY_AUTH, context)) return true;
     if (request.headers.origin === this.allowedOrigin) return true;
     throw new ForbiddenException({ code: 'INVALID_ORIGIN', message: 'Origem não permitida.' });
   }

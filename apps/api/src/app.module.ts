@@ -7,6 +7,7 @@ import { serializeRequest, serializeResponse } from './infrastructure/redact.js'
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { IntegrationsModule } from './modules/integrations/integrations.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
@@ -23,6 +24,7 @@ import { ResultsModule } from './modules/results/results.module.js';
     InfrastructureModule,
     PlatformModule,
     IdentityModule,
+    IntegrationsModule,
     CustomersModule,
     CatalogModule,
     OrdersModule,

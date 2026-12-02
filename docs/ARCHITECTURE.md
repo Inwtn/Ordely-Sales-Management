@@ -38,7 +38,7 @@
 | Formulários | React Hook Form + Zod | mantido | Os schemas vêm do pacote de contratos. |
 | Backend | NestJS | mantido | O domínio tem regras transacionais relevantes (alocação, pagamentos). Módulos, injeção de dependência e guards dão estrutura sem inventar framework. |
 | Validação na API | Zod, com um pipe próprio | **ajustado** | A entrada é validada com os schemas de `contracts`, os mesmos do web. O `nestjs-zod` foi retirado na E2: não declara suporte ao Nest 12. |
-| OpenAPI | Gerado a partir dos schemas | **pendente** | Ainda não implementado. Gerar com `z.toJSONSchema` quando houver consumidor (E13). |
+| OpenAPI | Gerado a partir dos schemas | **parcial** | Só a entrada de pedidos do site (E13), em `GET /api/v1/integrations/openapi.json`, gerada com `z.toJSONSchema` dos mesmos schemas que validam o pedido. O resto da API não tem consumidor externo. |
 | ORM | Prisma | mantido | Migrations versionadas, tipos e produtividade. Locks de linha via `$queryRaw` (ver ADR-004). |
 | Banco | PostgreSQL 17 | mantido | `pg_trgm` para busca. |
 | Testes | Vitest + Supertest + Playwright | **ajustado** | Um único runner em todo o monorepo. Nest roda em Vitest com SWC. |
@@ -136,11 +136,13 @@ Banco compartilhado, isolamento lógico por `organization_id`, com **quatro cama
 1. **Contexto resolvido no servidor.** A organização ativa fica na sessão (no banco). Trocar de organização chama `POST /api/v1/session/organization`, que valida a participação. Nenhuma rota recebe `organization_id` do cliente. O `TenantGuard` preenche o `TenantContext` (`AsyncLocalStorage`) a cada requisição.
 2. **Client Prisma com tenant** (`TENANT_PRISMA`). Uma extensão acrescenta a organização em todo `where` e `data` dos modelos isolados, remove a coluna das atualizações e **recusa operações que não conhece**. Todo modelo comercial novo precisa entrar em `TENANT_FIELDS`. Uma regra de lint impede os módulos, exceto `identity` e `platform`, de importar o client sem escopo. Escritas aninhadas não passam pela extensão: aí valem as chaves compostas.
 3. **Integridade no banco.** Chaves estrangeiras compostas `(organization_id, id)` entre tabelas comerciais, a partir da E3.
-4. **Testes de isolamento** (`test/tenancy.test.mts`). A suíte lê as rotas registradas no Nest e, para cada uma, verifica: anônimo recebe `401`; recurso de outra organização responde `404`; listagens não trazem dados alheios. Uma rota nova com parâmetro desconhecido **quebra o teste** até que ele aprenda a criar o recurso.
+4. **Testes de isolamento** (`test/tenancy.test.mts` e `test/external-orders.test.mts`). A suíte lê as rotas registradas no Nest e, para cada uma, verifica: anônimo recebe `401`; recurso de outra organização responde `404`; listagens não trazem dados alheios. Uma rota nova com parâmetro desconhecido **quebra o teste** até que ele aprenda a criar o recurso.
 
 SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a organização explicitamente.
 
-**Row Level Security** no Postgres foi avaliado e adiado (ADR-005): exige `SET LOCAL` por transação com Prisma, o que complica pool de conexões e testes. As camadas 2 a 4 cobrem o risco no tamanho atual. Revisar antes de abrir a API para terceiros.
+**Chave de API (E13).** O site do vendedor não tem sessão. O `ApiKeyGuard` descobre a organização **pela chave**, nunca por algo que o chamador envie: guarda-se só o hash SHA-256, e a chave inteira aparece uma única vez, na criação. Ele preenche o mesmo `TenantContext`, como um vendedor da loja de quem criou a chave, e a chave deixa de valer quando essa pessoa é desativada. Só a rota de pedidos do site aceita chave, e ela só cria rascunhos; as demais continuam exigindo sessão e origem. Cada chave tem limite de 60 requisições por minuto, contado numa única consulta (`UPDATE … RETURNING`) para requisições simultâneas não furarem o limite. O log nunca grava o cabeçalho `Authorization`. A suíte cobre: o mesmo SKU e o mesmo pedido em duas lojas, a chave de uma loja nas rotas e nas chaves da outra, e um SKU que só existe em outra loja.
+
+**Row Level Security** no Postgres foi avaliado e adiado (ADR-005): exige `SET LOCAL` por transação com Prisma, o que complica pool de conexões e testes. As camadas 2 a 4 cobrem o risco no tamanho atual. **Revisada em 01/12/2026, para a E13: mantida.** A única rota aberta a terceiros resolve a loja pela chave, no servidor, e passa pelas mesmas camadas 2 a 4 (ver "Chave de API" abaixo). Rever de novo antes de abrir mais rotas a chaves.
 
 **Futuro:** jobs e arquivos levam `organizationId` no payload e no caminho (`org/{id}/…`), e o worker restaura o `TenantContext` antes de executar.
 
@@ -155,8 +157,9 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 **Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`).
 
 **Autorização**, em guards globais nesta ordem:
-- `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF);
+- `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF), salvo as rotas com chave de API, que vêm de um servidor;
 - `SessionGuard`: exige sessão, salvo `@Public()`;
+- as rotas `@ApiKeyAuth()` (só a de pedidos do site) são públicas para a sessão e dispensam a origem do navegador; o `ApiKeyGuard`, na própria rota, as autentica;
 - `TenantGuard`: exige organização ativa e participação válida, salvo `@NoTenant()`; sem ela, `409 NO_ACTIVE_ORGANIZATION`;
 - `PermissionsGuard`: cada rota de organização declara `@Requires(...)` com as permissões de `@ordely/domain` (PRODUCT §6.1); basta uma. **Falha fechada:** rota sem declaração responde `403`.
 
@@ -182,7 +185,7 @@ O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalh
 - **Erros** no formato RFC 9457 (`application/problem+json`), com `type`, `title`, `status`, `detail` e um `code` estável para a UI (ex.: `ORDER_ITEM_BELOW_ALLOCATED`).
 - **Paginação** por cursor (`?cursor=&limit=`) em listas que só crescem (pedidos, auditoria). Clientes e produtos usam `?limit=&offset=`: são cadastros pequenos, e a busca ordena por semelhança.
 - **Busca por nome** em SQL cru (`infrastructure/search.ts`), sobre `search_name`: trecho, texto sem espaços ou semelhança de trigramas a partir de 0,4. Por ser SQL cru, a organização é filtrada ali, e a suíte de multi-tenancy cobre as listas com e sem termo.
-- **Idempotência:** o header `Idempotency-Key` é obrigatório em pagamentos e estornos (`POST /orders/{id}/payments` e `…/refund`) e recomendado na criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso. No envio de várias compras (`POST /purchase-cycles/{id}/purchases/batch`, uma transação só), a chave é obrigatória e cada compra a guarda seguida da própria posição (`chave/0`, `chave/1`); a mesma chave com outro conteúdo recebe `409`.
+- **Idempotência:** o header `Idempotency-Key` é obrigatório em pagamentos e estornos (`POST /orders/{id}/payments` e `…/refund`) e recomendado na criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso. Num pedido do site, a identidade é a origem mais o número do pedido no site (`ext:<origem>:<número>`): reenviá-lo devolve o mesmo pedido. No envio de várias compras (`POST /purchase-cycles/{id}/purchases/batch`, uma transação só), a chave é obrigatória e cada compra a guarda seguida da própria posição (`chave/0`, `chave/1`); a mesma chave com outro conteúdo recebe `409`.
 - **Concorrência otimista** na edição de pedidos: `If-Match` com a versão (`updated_at`). Uma versão divergente retorna `412`.
 - Datas em ISO 8601 UTC. O fuso de exibição vem da organização.
 - Os textos de "Enviar resumo" e "Enviar saldo" são montados no web (`features/orders/share.ts`) a partir dos mesmos dados da tela: não há rota própria.
@@ -302,7 +305,7 @@ Formato curto. Uma decisão nova ou uma revisão entra aqui. Quando a discussão
 | 002 | **Monorepo pnpm + Turborepo** | Contratos e regras compartilhados sem publicar pacotes. Custo: configuração inicial de workspace. |
 | 003 | **Contratos em Zod compartilhados, validados por um `ZodPipe` próprio** (o `nestjs-zod` não suporta o Nest 12) | Elimina a divergência entre frontend, backend e OpenAPI. Abre mão do padrão `class-validator`, mais comum em Nest. |
 | 004 | **Prisma, com SQL cru para locks, busca e sobras** | O Prisma não expõe `FOR UPDATE`. Esses pontos ficam em helpers tipados, com tenant obrigatório e testes. |
-| 005 | **Tenant por coluna + FK composta + extensão Prisma + testes; RLS adiada** | Proteção em profundidade sem o custo de RLS com pool de conexões. Revisar antes de uma API pública. |
+| 005 | **Tenant por coluna + FK composta + extensão Prisma + testes; RLS adiada** | Proteção em profundidade sem o custo de RLS com pool de conexões. Revisada em 01/12/2026 para a primeira rota de terceiros (E13): mantida. Rever antes de abrir mais rotas a chaves. |
 | 006 | **Dinheiro em `bigint` na menor unidade + moeda ISO; taxa congelada por transação** | Sem erro de ponto flutuante. Sem reavaliação cambial. Moedas com expoentes diferentes tratadas por uma tabela estática. |
 | 007 | **Status e contadores derivados, gravados na mesma transação e protegidos por `CHECK`** | Desempenho de filtro sem abrir mão da consistência. Exige um único caminho de escrita e um teste de reconciliação. |
 | 008 | **Sem Redis nem fila no MVP** | Nenhum job justifica. Quando surgir o primeiro (e-mail em massa, exportação pesada), avaliar pg-boss (usa o Postgres existente) antes de BullMQ e Redis. |

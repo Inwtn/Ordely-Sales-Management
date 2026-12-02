@@ -4,7 +4,12 @@ import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@
 import { Test } from '@nestjs/testing';
 import type { Permission } from '@ordely/domain';
 import { AppModule } from '../../src/app.module.js';
-import { IS_PUBLIC, NO_TENANT, PERMISSIONS } from '../../src/modules/identity/access.js';
+import {
+  API_KEY_AUTH,
+  IS_PUBLIC,
+  NO_TENANT,
+  PERMISSIONS,
+} from '../../src/modules/identity/access.js';
 import { setTestEnv } from './app.js';
 
 export interface Route {
@@ -12,6 +17,8 @@ export interface Route {
   path: string;
   isPublic: boolean;
   noTenant: boolean;
+  /** Autenticada por chave de API, no lugar de sessão. */
+  apiKey: boolean;
   /** Vazio quando a rota não declara quem pode chamá-la. */
   permissions: Permission[];
 }
@@ -47,6 +54,7 @@ export async function discoverRoutes(): Promise<Route[]> {
           path: `/api/v1/${path}`,
           isPublic: reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets) ?? false,
           noTenant: reflector.getAllAndOverride<boolean>(NO_TENANT, targets) ?? false,
+          apiKey: reflector.getAllAndOverride<boolean>(API_KEY_AUTH, targets) ?? false,
           permissions: reflector.getAllAndOverride<Permission[]>(PERMISSIONS, targets) ?? [],
         },
       ];

@@ -285,6 +285,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
 - **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
+- **Pedido do site (01/12/2026):** enquanto é rascunho, uma faixa sob as etapas diz de onde veio e o número no site, lista os itens que a Ordely não pôs no pedido, o desconto ignorado e o pagamento que o site disse ter recebido. O aviso do pagamento segue à vista, mesmo depois de confirmado, até haver um pagamento registrado. No histórico, "Rascunho recebido de Shopify, nº 1001".
 - **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
 - **Cliente:** Novo pedido, Receber, Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
 - **Produto:** Novo pedido com ele, Compra avulsa, Editar, Duplicar e Inativar; pedidos; compras recentes e cadastro. O clique na lista abre a ficha.
@@ -306,7 +307,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações
-- Três abas: **Loja** (organização, contato, vendas, mensagens, logo, e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
+- Três abas: **Loja** (organização, contato, vendas, mensagens, logo, pedidos do site (as chaves de API), e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
 - Cada bloco salva o que é dele, com o botão no próprio bloco.
 
 ### O que o perfil não permite

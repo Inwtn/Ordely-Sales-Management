@@ -11,3 +11,4 @@ export * from './results.js';
 export * from './dashboard.js';
 export * from './finance.js';
 export * from './records.js';
+export * from './integrations.js';

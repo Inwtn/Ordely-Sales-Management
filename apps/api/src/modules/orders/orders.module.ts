@@ -10,5 +10,6 @@ import { OrdersReader } from './reader.js';
   imports: [FulfillmentModule],
   controllers: [OrdersController],
   providers: [OrdersService, PaymentsService, DeliveriesService, OrdersReader],
+  exports: [OrdersService],
 })
 export class OrdersModule {}

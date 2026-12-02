@@ -40,6 +40,7 @@ erDiagram
     organizations ||--o{ memberships : has
     organizations ||--o| organization_logos : has
     organizations ||--o| organization_email_senders : has
+    organizations ||--o{ api_keys : has
     users ||--o{ memberships : has
     organizations ||--o{ invitations : has
 
@@ -103,6 +104,8 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 
 **memberships** · user_id, role (`owner` \| `manager` \| `seller` \| `buyer`), deactivated_at (preenchido tira o acesso; o registro fica). `UNIQUE (organization_id, user_id)`.
 
+**api_keys** · name, prefix (o começo da chave, para reconhecê-la), key_hash (único; a chave inteira nunca é guardada), created_by_id, last_used_at, revoked_at, window_started_at e window_count (a janela do limite de uso). Fica fora da exportação de dados da loja.
+
 **invitations** · email (`CHECK` em minúsculas), role, token_hash (único), invited_by_id, expires_at, accepted_at, revoked_at.
 
 ### 4.2 Customers
@@ -157,7 +160,8 @@ Depois de uma troca de prefixo, um código novo pode coincidir com um antigo (`P
 | notes | text null | |
 | confirmed_at, cancelled_at | timestamptz null | `confirmed_at` define a prioridade de alocação |
 | cancellation_reason | text null | |
-| idempotency_key | text null | `UNIQUE (organization_id, idempotency_key)` |
+| idempotency_key | text null | `UNIQUE (organization_id, idempotency_key)`. Num pedido do site, `ext:<origem>:<número no site>`: o mesmo pedido enviado de novo cai na mesma chave. |
+| external | jsonb null | O que o site mandou (E13): origem, número no site, itens não reconhecidos, pagamento informado e se o desconto foi ignorado. Formato em `contracts/orders.ts`. |
 | updated_at | timestamptz(3) | também é a versão da edição concorrente |
 
 Índices: `(organization_id, fulfillment_status)`, `(organization_id, customer_id)`, `(organization_id, confirmed_at)`.

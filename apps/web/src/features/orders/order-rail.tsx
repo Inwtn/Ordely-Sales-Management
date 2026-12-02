@@ -18,6 +18,7 @@ import { orderKey, ordersApi } from './api';
 import { describeEvent } from './history';
 import { balanceOf, paymentMethodLabels } from './labels';
 import { useOrderActions } from './order-actions';
+import { OrderFromSite } from './order-external';
 import { stagesOf } from './order-stages';
 
 const EVENTS = 4;
@@ -110,6 +111,10 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
         </ol>
       )}
       <Actions actions={actions} />
+
+      <div className="mt-4">
+        <OrderFromSite order={order} amount={amount} />
+      </div>
 
       <Block title="Itens">
         <ul>

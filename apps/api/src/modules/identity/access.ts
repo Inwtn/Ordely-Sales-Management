@@ -1,13 +1,25 @@
-import { type ExecutionContext, SetMetadata, createParamDecorator } from '@nestjs/common';
+import {
+  type ExecutionContext,
+  SetMetadata,
+  applyDecorators,
+  createParamDecorator,
+} from '@nestjs/common';
 import type { Permission } from '@ordely/domain';
 import type { Request } from 'express';
 
 export const IS_PUBLIC = 'ordely:public';
 export const NO_TENANT = 'ordely:no-tenant';
 export const PERMISSIONS = 'ordely:permissions';
+export const API_KEY_AUTH = 'ordely:api-key';
 
 /** Rota sem sessão. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
+/**
+ * Rota para o site do vendedor, autenticada por chave de API no lugar de sessão (o guarda da
+ * rota faz isso). Sem origem do navegador: quem chama é um servidor.
+ */
+export const ApiKeyAuth = () =>
+  applyDecorators(SetMetadata(IS_PUBLIC, true), SetMetadata(API_KEY_AUTH, true));
 /** Exige sessão, mas não uma organização ativa. */
 export const NoTenant = () => SetMetadata(NO_TENANT, true);
 /**

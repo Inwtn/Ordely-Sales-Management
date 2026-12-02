@@ -192,8 +192,38 @@ export const orderSummarySchema = z.object({
 });
 export type OrderSummaryDto = z.infer<typeof orderSummarySchema>;
 
+/** O que o site do vendedor mandou junto com o pedido, para ele conferir antes de confirmar. */
+export const externalInfoSchema = z.object({
+  source: z.string(),
+  /** O identificador do pedido no site. */
+  reference: z.string(),
+  receivedAt: z.iso.datetime(),
+  /** Itens cujo SKU a Ordely não reconheceu: ficam fora do pedido e aqui, para o vendedor decidir. */
+  unmatched: z.array(
+    z.object({
+      sku: z.string(),
+      name: z.string().nullable(),
+      quantity: z.number().int(),
+      unitPriceMinor: z.string(),
+      reason: z.enum(['unknown', 'inactive']),
+    }),
+  ),
+  /** O pagamento que o site diz ter recebido: um rascunho não recebe pagamento. */
+  paid: z
+    .object({
+      amountMinor: z.string(),
+      method: paymentMethodSchema,
+      paidAt: z.iso.datetime().nullable(),
+    })
+    .nullable(),
+  /** Verdadeiro quando o desconto do site passava do total dos itens reconhecidos. */
+  discountIgnored: z.boolean(),
+});
+export type ExternalInfoDto = z.infer<typeof externalInfoSchema>;
+
 export const orderSchema = z.object({
   ...orderBase,
+  external: externalInfoSchema.nullable(),
   subtotalMinor: sumAmount,
   discountMinor: sumAmount,
   notes: z.string().nullable(),

@@ -5,6 +5,7 @@ import { RatesSection } from '@/features/results/rates-section';
 import { useSession } from '@/features/session/session-gate';
 import { AccountScreen } from './account-screen';
 import { EmailSection } from './email-section';
+import { IntegrationsSection } from './integrations-section';
 import { OrganizationSection } from './organization-section';
 import { SettingsHeader } from './settings-header';
 import { LogoSection, StoreSections } from './store-sections';
@@ -23,6 +24,7 @@ export function SettingsScreen() {
         </div>
         <div className="min-w-0">
           <LogoSection />
+          <IntegrationsSection />
           {can('organization.own') ? <EmailSection /> : null}
           <RatesSection
             key={organization.baseCurrency}

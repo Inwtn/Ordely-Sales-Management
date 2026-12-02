@@ -444,6 +444,22 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **Exportação:** CSV dos movimentos do mês e CSV do que há a receber por cliente.
 - **[ABERTO · recomendação]** A compra avulsa registra unidades que a pessoa já tinha, mas hoje entra nas saídas pela data informada. **Recomendação:** observar no piloto; se distorcer o primeiro mês, perguntar no registro se o dinheiro sai agora.
 
+### 6.14 Pedidos do site
+
+**[DECIDIDO]** (01/12/2026, E13) A loja pode receber na Ordely os pedidos feitos no site dela, sem digitar. Isso não faz da Ordely uma loja virtual (seção 2): é só uma entrada de pedidos.
+
+- **Chave por loja.** Quem cuida da loja (seção 6.1) cria chaves de API em Configurações, cada uma com um nome. A chave aparece **uma única vez**, na criação; a Ordely guarda só uma marca irreversível dela. Cada loja tem até 10 chaves ativas, e revogar vale na hora. A chave só vale enquanto quem a criou continua na loja.
+- **O pedido chega como rascunho**, nunca confirmado: o vendedor confere e confirma (seção 6.4). Ele traz o cliente, os itens e o que o site mandou: a origem e o número do pedido no site.
+- **Cliente.** Quem tem o mesmo telefone ou e-mail de um cliente da loja é esse cliente; senão, nasce um cliente novo.
+- **Itens casados pelo SKU** que a Ordely mostra em cada produto, sem diferenciar maiúsculas de minúsculas. O item de SKU desconhecido ou de produto inativo **não entra no pedido**: fica guardado nele e aparece ao vendedor, com nome, quantidade e preço, enquanto o pedido é rascunho. Se nenhum item for reconhecido, o rascunho chega vazio, para o vendedor saber que o pedido veio.
+- **Preços e desconto** vêm do site, em centavos, na moeda da loja (D5). Um desconto maior que o total dos itens reconhecidos **não é aplicado**, e o rascunho avisa.
+- **[DECIDIDO] Pedido que já chega pago.** A Ordely **não registra o pagamento sozinha**: um rascunho não recebe pagamento (seção 6.8), e o dinheiro do site não passa por ela. O rascunho mostra o que o site disse ter recebido, o valor e a forma de pagamento, e o vendedor o registra depois de confirmar o pedido, em "Registrar pagamento". O aviso continua à vista até haver um pagamento no pedido.
+- **Reenviar não duplica.** O pedido é identificado pela origem e pelo número no site: enviar de novo o mesmo devolve o pedido que já existe, sem criar outro e sem desfazer o que o vendedor editou.
+- **Limite** de 60 requisições por minuto, por chave.
+- **Documentação** em OpenAPI, gerada dos mesmos esquemas que validam o pedido.
+- **Plano.** "Pedidos do site" é recurso do plano Equipe (seção 6.12). O limite por plano entra com a E12; até lá, vale para todas as lojas.
+- Os conectores prontos por plataforma (Shopify, WooCommerce, Nuvemshop) ficam para depois, na ordem em que o piloto pedir.
+
 ---
 
 ## 7. Casos de uso principais

@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CancelOrderInput,
+  ExternalInfoDto,
   OrderData,
   OrderDto,
   OrderEventDto,
@@ -169,7 +170,16 @@ export class OrdersService {
     return this.history(id);
   }
 
-  async create(input: OrderData, idempotencyKey: string | undefined): Promise<OrderDto> {
+  /**
+   * Cria o pedido. `origin` vale para o que chega de fora (o site do vendedor): guarda o que ele
+   * mandou, registra a origem no histórico e aceita um pedido sem itens, quando nenhum SKU foi
+   * reconhecido, para o vendedor ainda saber que ele chegou.
+   */
+  async create(
+    input: OrderData,
+    idempotencyKey: string | undefined,
+    origin?: { external: ExternalInfoDto; apiKeyId: string },
+  ): Promise<OrderDto> {
     const { organizationId } = this.tenant.require();
     const repeated = async () =>
       idempotencyKey
@@ -209,6 +219,7 @@ export class OrdersService {
             notes: input.notes ?? null,
             confirmedAt: input.draft ? null : new Date(),
             idempotencyKey: idempotencyKey ?? null,
+            ...(origin ? { external: origin.external } : {}),
           },
         });
         await tx.orderItem.createMany({
@@ -224,6 +235,13 @@ export class OrdersService {
         await this.record(tx, order.id, 'order.created', {
           draft: input.draft,
           totalMinor: String(totals.totalMinor),
+          ...(origin
+            ? {
+                source: origin.external.source,
+                reference: origin.external.reference,
+                apiKeyId: origin.apiKeyId,
+              }
+            : {}),
         });
         if (input.advance) {
           await insertPayment(tx, this.audit, this.tenant.require(), {

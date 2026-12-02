@@ -8,6 +8,7 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   OrganizationEmailSender: 'organizationId',
   Membership: 'organizationId',
   Invitation: 'organizationId',
+  ApiKey: 'organizationId',
   AuditEvent: 'organizationId',
   Customer: 'organizationId',
   ProductCategory: 'organizationId',

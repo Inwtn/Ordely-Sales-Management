@@ -13,6 +13,7 @@ import pg from 'pg';
 /** Toda tabela comercial tem `organization_id`; a lista é conferida por um teste. */
 export const ORGANIZATION_TABLES = [
   'allocations',
+  'api_keys',
   'audit_events',
   'currency_rates',
   'customers',
@@ -55,7 +56,7 @@ export async function exportOrganization(client, id) {
   for (const table of ORGANIZATION_TABLES) {
     const { rows } = await client.query(`SELECT * FROM ${table} WHERE organization_id = $1`, [id]);
     // O hash do token de convite e a senha de app cifrada são segredos, não dados do titular.
-    data[table] = rows.map(({ token_hash: _token, secret: _secret, ...row }) =>
+    data[table] = rows.map(({ token_hash: _token, key_hash: _key, secret: _secret, ...row }) =>
       // A imagem sai em base64, que cabe no arquivo de texto.
       row.data instanceof Buffer ? { ...row, data: row.data.toString('base64') } : row,
     );
