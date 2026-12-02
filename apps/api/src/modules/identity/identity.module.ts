@@ -12,7 +12,14 @@ import {
   MembersController,
   OrganizationController,
 } from './controllers.js';
-import { OriginGuard, PermissionsGuard, SessionGuard, TenantGuard } from './guards.js';
+import {
+  OriginGuard,
+  PermissionsGuard,
+  SessionGuard,
+  SubscriptionGuard,
+  TenantGuard,
+} from './guards.js';
+import { DataExportService } from './data-export.service.js';
 import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
@@ -31,6 +38,7 @@ import { OrganizationService } from './organization.service.js';
     AccountService,
     OrganizationService,
     EmailSenderService,
+    DataExportService,
     MembersService,
     InvitationsService,
     // A ordem importa: origem, sessão, organização e, por fim, permissão.
@@ -38,6 +46,7 @@ import { OrganizationService } from './organization.service.js';
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: TenantGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: SubscriptionGuard },
   ],
   exports: [AUTH],
 })

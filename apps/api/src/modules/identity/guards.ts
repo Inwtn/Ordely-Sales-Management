@@ -3,12 +3,14 @@ import {
   ConflictException,
   type ExecutionContext,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { type Permission, canAny } from '@ordely/domain';
+import { type Permission, can, canAny, planAllows } from '@ordely/domain';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Response } from 'express';
 import { ENV, type Env } from '../../infrastructure/env.js';
@@ -22,6 +24,7 @@ import {
   PERMISSIONS,
 } from './access.js';
 import { AUTH, type Auth } from './auth.js';
+import { loadAccess } from './subscription-access.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -113,6 +116,7 @@ export class TenantGuard implements CanActivate {
       organizationId: membership.organizationId,
       userId: membership.userId,
       role: membership.role,
+      access: await loadAccess(this.prisma, membership.organizationId),
     });
     return true;
   }
@@ -129,11 +133,52 @@ export class PermissionsGuard implements CanActivate {
     if (metadata<boolean>(this.reflector, IS_PUBLIC, context)) return true;
     if (metadata<boolean>(this.reflector, NO_TENANT, context)) return true;
     const needed = metadata<Permission[]>(this.reflector, PERMISSIONS, context);
+    const { role, access } = this.tenant.require();
     // Falha fechada: uma rota sem declaração não é liberada por esquecimento.
-    if (needed && canAny(this.tenant.require().role, needed)) return true;
+    if (needed && canAny(role, needed)) {
+      if (needed.some((permission) => can(role, permission) && planAllows(access, permission))) {
+        return true;
+      }
+      // O perfil permite, mas o plano da loja não inclui o recurso.
+      throw new HttpException(
+        { code: 'PLAN_FEATURE', message: 'O plano da loja não inclui este recurso.' },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
     throw new ForbiddenException({
       code: 'FORBIDDEN',
       message: 'Seu perfil não permite fazer isso.',
     });
   }
 }
+
+/**
+ * Loja com a assinatura vencida só lê (PRODUCT §6.12): toda escrita é recusada, e nada é apagado.
+ * Vem depois das permissões, para quem não pode nada continuar recebendo `403`.
+ */
+@Injectable()
+export class SubscriptionGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly tenant: TenantContext,
+  ) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    if (metadata<boolean>(this.reflector, IS_PUBLIC, context)) return true;
+    if (metadata<boolean>(this.reflector, NO_TENANT, context)) return true;
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (SAFE_METHODS.has(request.method)) return true;
+    if (this.tenant.require().access.mode === 'read_only') throw readOnly();
+    return true;
+  }
+}
+
+export const readOnly = () =>
+  new HttpException(
+    {
+      code: 'SUBSCRIPTION_READ_ONLY',
+      message:
+        'A assinatura da loja venceu: ela só pode ser lida. Regularize para voltar a registrar.',
+    },
+    HttpStatus.PAYMENT_REQUIRED,
+  );

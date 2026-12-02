@@ -1,5 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   API_KEY_PREFIX,
   type ApiKeyDto,
@@ -7,6 +14,7 @@ import {
   type CreatedApiKeyDto,
   MAX_API_KEYS,
 } from '@ordely/contracts';
+import { hasFeature } from '@ordely/domain';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { hashApiKey } from '../identity/api-key.guard.js';
@@ -45,7 +53,13 @@ export class ApiKeysService {
 
   /** A chave inteira só existe na resposta desta chamada. */
   async create({ name }: ApiKeyInput): Promise<CreatedApiKeyDto> {
-    const { organizationId, userId } = this.tenant.require();
+    const { organizationId, userId, access } = this.tenant.require();
+    if (!hasFeature(access, 'siteOrders')) {
+      throw new HttpException(
+        { code: 'PLAN_FEATURE', message: 'O plano da loja não inclui os pedidos do site.' },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
     const key = `${API_KEY_PREFIX}${randomBytes(32).toString('base64url')}`;
     return this.prisma.$transaction(async (tx) => {
       const active = await tx.apiKey.count({ where: { revokedAt: null } });

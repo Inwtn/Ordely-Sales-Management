@@ -8,6 +8,7 @@ import {
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore: script em JavaScript, sem tipos
 } from '../scripts/organization-data.mjs';
+import { EXPORT_TABLES } from '../src/modules/identity/data-export.service.js';
 import {
   type TestApp,
   createOrganization,
@@ -31,6 +32,10 @@ describe.skipIf(!databaseUrl)('organization data requests (LGPD)', () => {
       SELECT table_name AS "table" FROM information_schema.columns
       WHERE table_schema = 'public' AND column_name = 'organization_id' ORDER BY table_name`;
     expect(rows.map((row) => row.table)).toEqual(ORGANIZATION_TABLES);
+  });
+
+  it('exports the same tables as the store export in the app', () => {
+    expect([...EXPORT_TABLES]).toEqual(ORGANIZATION_TABLES);
   });
 
   it('exports everything and deletes only the requested organization', async () => {

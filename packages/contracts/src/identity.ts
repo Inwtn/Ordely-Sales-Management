@@ -1,5 +1,6 @@
 import { ROLES, SKU_PREFIX_PATTERN } from '@ordely/domain';
 import { z } from 'zod';
+import { subscriptionSummarySchema } from './subscription.js';
 import { optionalText } from './fields.js';
 import { currencySchema } from './money.js';
 import { paymentMethodSchema } from './orders.js';
@@ -77,8 +78,12 @@ export type SwitchOrganizationInput = z.infer<typeof switchOrganizationSchema>;
 
 export const meSchema = z.object({
   user: z.object({ id: z.uuid(), name: z.string(), email: z.string() }),
-  organizations: z.array(organizationSchema.extend({ role: roleSchema })),
+  organizations: z.array(
+    organizationSchema.extend({ role: roleSchema, subscription: subscriptionSummarySchema }),
+  ),
   activeOrganizationId: z.uuid().nullable(),
+  /** Quem cuida da plataforma, e não de uma loja: vê a administração das assinaturas. */
+  platformAdmin: z.boolean(),
 });
 export type MeDto = z.infer<typeof meSchema>;
 

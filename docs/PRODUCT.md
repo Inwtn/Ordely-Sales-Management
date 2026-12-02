@@ -423,6 +423,8 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - Pagamento atrasado: 7 dias de tolerância; depois, somente leitura, com exportação disponível.
 - Troca para um plano menor com pessoas demais: o proprietário escolhe quem continua.
 - A Ordely não cobra percentual sobre as vendas do vendedor; as tarifas do provedor de pagamento são dele.
+
+**Como está implementado (E12, 01/12/2026).** A situação da assinatura é `piloto`, `em teste`, `ativa`, `atrasada` ou `cancelada`. Loja sem assinatura registrada é piloto: tudo liberado, sem cobrança. Atrasada há mais de 7 dias, teste ou período pago vencidos viram **somente leitura**: consultas e a exportação dos dados continuam; criar e alterar respondem `402`. Recurso fora do plano também responde `402`, e a interface esconde ou explica o que falta. O limite de pessoas vale ao convidar e ao reativar; o de pedidos, ao confirmar (rascunho não conta): aviso a partir de 80%, `402` depois de 7 dias acima do limite. Só o Proprietário exporta os dados, e a exportação não leva senhas, chaves nem as imagens. Até haver provedor, quem cuida da plataforma muda plano e situação em `/admin`, e a mudança fica no histórico da loja.
 - Participantes do piloto não pagam durante o piloto.
 
 ### 6.13 Financeiro

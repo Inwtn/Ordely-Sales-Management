@@ -309,6 +309,9 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 ### Configurações
 - Três abas: **Loja** (organização, contato, vendas, mensagens, logo, pedidos do site (as chaves de API), e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
 - Cada bloco salva o que é dele, com o botão no próprio bloco.
+- **Plano** (todos veem; só o Proprietário exporta): plano e situação, uso de pessoas e de pedidos do mês e o botão "Exportar meus dados". "Pedidos do site" fora do plano mostra o que falta, em vez de sumir.
+- **Faixa de aviso** no topo do app: limite de pedidos perto ou passado, atraso, teste acabando e somente leitura. Informa e diz o que fazer; não bloqueia a leitura.
+- **Administração** (`/admin`, só quem cuida da plataforma, no menu da conta): lista das lojas com plano, situação e pessoas, e uma folha para editar. Não mostra pedidos, clientes nem valores.
 
 ### O que o perfil não permite
 - A ação some, em vez de aparecer desabilitada. O item de menu também (sem "Compras" para o Vendedor, sem "+" para o Comprador).

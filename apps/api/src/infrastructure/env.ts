@@ -26,6 +26,13 @@ const envSchema = z
     // Alternativa pelo Resend, que exige domínio. Sem nenhum provedor, produção não envia.
     RESEND_API_KEY: optionalSecret,
     EMAIL_FROM: optionalSecret,
+    // Quem cuida da plataforma e vê a administração das assinaturas: e-mails separados por vírgula.
+    PLATFORM_ADMIN_EMAILS: optionalSecret.transform((value) =>
+      (value ?? '')
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    ),
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     path: ['GOOGLE_CLIENT_SECRET'],

@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { CustomerActivityDto, ProductActivityDto } from '@ordely/contracts';
-import { apportion, can, costInBase } from '@ordely/domain';
+import { apportion, costInBase } from '@ordely/domain';
 import { businessDay } from '../../infrastructure/business-time.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
@@ -119,7 +119,6 @@ export class RecordsService {
       select: { id: true },
     });
     if (!found) throw new NotFoundException();
-    const { role } = this.tenant.require();
     const orders = await this.prisma.order.findMany({
       where: { lifecycle: 'confirmed', items: { some: { productId } } },
       orderBy: [{ confirmedAt: 'desc' }, { number: 'desc' }],
@@ -159,12 +158,12 @@ export class RecordsService {
     });
 
     return {
-      sold: { units, salesMinor: can(role, 'finance.read') ? String(sales) : null },
-      stock: can(role, 'purchasing')
+      sold: { units, salesMinor: this.tenant.can('finance.read') ? String(sales) : null },
+      stock: this.tenant.can('purchasing')
         ? { surplus: await this.surplus(productId), toDeliver, pending }
         : null,
       orders: rows.slice(0, ORDERS),
-      purchases: can(role, 'cost.read') ? await this.purchases(productId) : null,
+      purchases: this.tenant.can('cost.read') ? await this.purchases(productId) : null,
     };
   }
 

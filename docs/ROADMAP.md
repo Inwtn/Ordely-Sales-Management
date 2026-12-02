@@ -349,6 +349,8 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - Situação da assinatura atualizada por aviso do provedor: em dia, atrasada, somente leitura, cancelada.
 - Painel de administração da plataforma: assinantes, situação e plano.
 
+**Estado (01/12/2026):** feita a parte que não depende do provedor de cobrança: tabela `subscriptions`, planos e limites verificados no servidor (pessoas, pedidos por mês, recursos), modo somente leitura, avisos na interface, seção Plano nas configurações, exportação dos dados da loja e a administração da plataforma (`/admin`, só para os e-mails de `PLATFORM_ADMIN_EMAILS`). Lojas existentes seguem como piloto (tudo liberado). Faltam, e entram com a E11 e com plano pago: teste com cartão, cobrança, troca e cancelamento no provedor e o aviso do provedor que atualiza a situação (hoje, a administração muda a situação à mão).
+
 **Dependências:** E9 · T4 · plano pago de hospedagem · dados da empresa que vai faturar.
 
 **Critérios de aceite**

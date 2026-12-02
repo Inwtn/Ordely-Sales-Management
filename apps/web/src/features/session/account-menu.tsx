@@ -103,6 +103,11 @@ export function AccountButton() {
               <Plus size={16} aria-hidden /> Nova organização
             </Link>
           </DropdownMenu.Item>
+          {me.platformAdmin ? (
+            <DropdownMenu.Item asChild className="menu-item">
+              <Link href="/admin">Administração</Link>
+            </DropdownMenu.Item>
+          ) : null}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item
             disabled={signOut.isPending}
@@ -132,6 +137,11 @@ export function AccountPanel() {
       <Link href="/criar-organizacao" className={buttonClass('secondary')}>
         <Plus size={16} aria-hidden /> Nova organização
       </Link>
+      {me.platformAdmin ? (
+        <Link href="/admin" className={buttonClass('secondary')}>
+          Administração
+        </Link>
+      ) : null}
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-[13px] text-text-muted">
           {me.user.name} · {roleLabels[organization.role]}

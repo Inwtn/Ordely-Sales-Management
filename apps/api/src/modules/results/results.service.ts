@@ -3,7 +3,6 @@ import type { CycleResultDto, OrderResultDto } from '@ordely/contracts';
 import {
   apportion,
   costInBase,
-  can,
   divideRoundHalfAwayFromZero,
   itemCost,
   orderResult,
@@ -39,7 +38,7 @@ export class ResultsService {
   ) {}
 
   private seesProfit(): boolean {
-    return can(this.tenant.require().role, 'profit.read');
+    return this.tenant.can('profit.read');
   }
 
   async order(orderId: string): Promise<OrderResultDto> {

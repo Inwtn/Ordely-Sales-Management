@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { DashboardDto, DashboardQuery } from '@ordely/contracts';
-import { can } from '@ordely/domain';
+
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import {
   businessDay,
@@ -66,8 +66,7 @@ export class DashboardService {
     });
 
     // Independentes entre si: em paralelo, para o painel não somar as esperas.
-    const { role } = this.tenant.require();
-    const finance = can(role, 'finance.read');
+    const finance = this.tenant.can('finance.read');
     const [periodOrders, weeks, debtors, ordersWithBalance, unitsToBuy] = await Promise.all([
       this.prisma.order.count({
         where: { lifecycle: 'confirmed', confirmedAt: monthInstants(month) },
@@ -198,12 +197,12 @@ export class DashboardService {
   }
 
   private async figures(month: string): Promise<DashboardDto['period']> {
-    const { role } = this.tenant.require();
-    const finance = can(role, 'finance.read');
+    const finance = this.tenant.can('finance.read');
     const range = monthInstants(month);
     const salesMinor = finance ? await this.sales(range) : null;
     const receivedMinor = finance ? await this.received(range) : null;
-    if (!can(role, 'profit.read')) return { salesMinor, receivedMinor, realizedProfitMinor: null };
+    if (!this.tenant.can('profit.read'))
+      return { salesMinor, receivedMinor, realizedProfitMinor: null };
     const [profit] = await this.profits([month]);
     return { salesMinor, receivedMinor, realizedProfitMinor: String(profit) };
   }

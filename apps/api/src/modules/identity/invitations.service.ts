@@ -24,6 +24,7 @@ import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-pr
 import { AuditLog } from '../platform/audit-log.service.js';
 import type { AuthenticatedSession } from './access.js';
 import { EmailSenderService } from './email-sender.service.js';
+import { PlansService } from '../plans/plans.service.js';
 
 export const INVITATION_TTL_DAYS = 7;
 export const INVITATIONS_PER_HOUR = 20;
@@ -69,6 +70,7 @@ export class InvitationsService {
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
     private readonly sender: EmailSenderService,
+    private readonly plans: PlansService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -110,6 +112,8 @@ export class InvitationsService {
       select: { role: true },
     });
     for (const pending of replaced) this.assertMayAssign(pending.role);
+
+    await this.plans.assertRoomForPerson(email);
 
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000);

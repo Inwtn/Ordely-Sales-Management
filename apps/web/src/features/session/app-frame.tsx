@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { BottomNav, Sidebar, appItems, settingsItem } from '@/components/navigation';
 import { EmptyState } from '@/components/page-header';
 import { buttonClass } from '@/components/ui/button';
+import { SubscriptionNotice } from '@/features/plans/subscription-notice';
 import { AccountButton, AccountPanel } from './account-menu';
 import { SessionGate, useSession } from './session-gate';
 
@@ -47,6 +48,7 @@ function Frame({ children }: { children: ReactNode }) {
       <Sidebar items={items} account={<AccountButton />} />
       <main id="conteudo" className="min-w-0 flex-1 px-4 pb-24 md:px-6 md:pb-10 md:pt-4">
         <div className="mx-auto max-w-[1240px]">
+          <SubscriptionNotice />
           {needed && !can(needed) ? (
             <div className="pt-6">
               <EmptyState>

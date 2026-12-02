@@ -8,6 +8,10 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
 - **Erros:** Vercel → projeto `ordely-app` → **Logs**, filtrando por nível. O `requestId` mostrado numa resposta de erro identifica a requisição.
 - **Pendente:** Sentry (erros e desempenho) e alertas de taxa de erro e latência dependem de criar a conta. No plano gratuito, os logs da Vercel ficam por pouco tempo.
 
+## Administração da plataforma
+
+- Defina `PLATFORM_ADMIN_EMAILS` (e-mails separados por vírgula) nas variáveis da Vercel e refaça o deploy. Só essas contas veem `/admin`, onde se muda plano e situação de cada loja; para as demais a rota não existe (`404`).
+
 ## Backup e restauração
 
 **Requisito:** cópia diária com 7 dias de retenção, no mínimo, e restauração testada.

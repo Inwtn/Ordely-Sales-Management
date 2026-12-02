@@ -34,6 +34,7 @@ import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
 import { type AuthenticatedSession, CurrentSession, NoTenant, Public, Requires } from './access.js';
 import { AccountService } from './account.service.js';
+import { DataExportService } from './data-export.service.js';
 import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
@@ -85,7 +86,19 @@ export class OrganizationController {
   constructor(
     private readonly organization: OrganizationService,
     private readonly sender: EmailSenderService,
+    private readonly dataExport: DataExportService,
   ) {}
+
+  /** Exportar os dados fica disponível mesmo com a assinatura vencida. */
+  @Get('export')
+  @Requires('organization.own')
+  async exportData(): Promise<StreamableFile> {
+    const { filename, json } = await this.dataExport.export();
+    return new StreamableFile(Buffer.from(json), {
+      type: 'application/json',
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
 
   // A senha de app dá acesso à caixa de e-mail: só o proprietário mexe nela.
   @Get('email-sender')

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { DashboardQuery, InsightsDto } from '@ordely/contracts';
-import { apportion, can } from '@ordely/domain';
+import { apportion } from '@ordely/domain';
 import { businessMonth, monthInstants, shiftMonth } from '../../infrastructure/business-time.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
@@ -58,7 +58,7 @@ export class InsightsService {
   }
 
   private async trend(months: readonly string[]): Promise<InsightsDto['trend']> {
-    const { organizationId, role } = this.tenant.require();
+    const { organizationId } = this.tenant.require();
     const gte = monthInstants(months[0]!).gte;
     const lt = monthInstants(months.at(-1)!).lt;
     const sales = await this.prisma.$queryRaw<MonthRow[]>`
@@ -76,7 +76,7 @@ export class InsightsService {
       WHERE p.organization_id = ${organizationId}::uuid AND o.lifecycle = 'confirmed'
         AND p.paid_at >= ${gte} AND p.paid_at < ${lt}
       GROUP BY 1`;
-    const profits = can(role, 'profit.read') ? await this.dashboard.profits(months) : null;
+    const profits = this.tenant.can('profit.read') ? await this.dashboard.profits(months) : null;
     return months.map((month, index) => {
       const sold = sales.find((row) => row.month === month);
       return {

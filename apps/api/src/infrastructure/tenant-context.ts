@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
-import type { Role } from '@ordely/domain';
+import { type Entitlements, type Permission, type Role, can, planAllows } from '@ordely/domain';
 
 export type { Role };
 
@@ -8,6 +8,8 @@ export interface Tenant {
   readonly organizationId: string;
   readonly userId: string;
   readonly role: Role;
+  /** O que o plano da loja libera hoje: recursos, limites e se ela só pode ler. */
+  readonly access: Entitlements;
 }
 
 interface RequestStore {
@@ -27,6 +29,12 @@ export class TenantContext {
     const store = this.storage.getStore();
     if (!store) throw new Error('Tenant context is not active for this request');
     store.tenant = tenant;
+  }
+
+  /** O perfil permite e o plano da loja libera. */
+  can(permission: Permission): boolean {
+    const { role, access } = this.require();
+    return can(role, permission) && planAllows(access, permission);
   }
 
   /** Falha quando não há organização: nenhuma consulta comercial roda sem ela. */

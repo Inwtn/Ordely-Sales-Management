@@ -161,7 +161,9 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 - `SessionGuard`: exige sessão, salvo `@Public()`;
 - as rotas `@ApiKeyAuth()` (só a de pedidos do site) são públicas para a sessão e dispensam a origem do navegador; o `ApiKeyGuard`, na própria rota, as autentica;
 - `TenantGuard`: exige organização ativa e participação válida, salvo `@NoTenant()`; sem ela, `409 NO_ACTIVE_ORGANIZATION`;
-- `PermissionsGuard`: cada rota de organização declara `@Requires(...)` com as permissões de `@ordely/domain` (PRODUCT §6.1); basta uma. **Falha fechada:** rota sem declaração responde `403`.
+- `PermissionsGuard`: cada rota de organização declara `@Requires(...)` com as permissões de `@ordely/domain` (PRODUCT §6.1); basta uma. **Falha fechada:** rota sem declaração responde `403`. Se o perfil permite mas o plano não, `402 PLAN_FEATURE` (`planAllows`, em `@ordely/domain`);
+- `SubscriptionGuard`: com a loja em somente leitura, métodos que alteram dados respondem `402 SUBSCRIPTION_READ_ONLY`. O `TenantContext` leva `access` (os direitos do plano, calculados por `entitlements`), e `tenant.can()` combina perfil e plano. A chave de API passa pelas mesmas regras;
+- rotas `@PlatformAdmin()` (`/admin/*`): só os e-mails de `PLATFORM_ADMIN_EMAILS`; para qualquer outro, `404`. Mostram só assinatura e contato do proprietário, nunca dados comerciais da loja.
 
 **Permissões.** A tabela de perfis fica em `packages/domain/src/access.ts` e é a mesma que a interface usa. Onde a rota é de todos mas parte do dado não é (custo, lucro, totais do negócio), o serviço devolve `null`. `test/permissions.test.mts` percorre todas as rotas com os quatro perfis e confere o que vem escondido.
 

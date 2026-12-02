@@ -1,7 +1,7 @@
 'use client';
 
 import type { MeDto } from '@ordely/contracts';
-import { type Permission, can } from '@ordely/domain';
+import { type Feature, type Permission, can, hasFeature, planAllows } from '@ordely/domain';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,12 @@ type Organization = MeDto['organizations'][number];
 interface Session {
   me: MeDto;
   organization: Organization;
-  /** O que o perfil na organização ativa permite. A API confere de novo. */
+  /** O que o perfil na organização ativa permite e o plano da loja libera. A API confere de novo. */
   can: (permission: Permission) => boolean;
+  /** O plano da loja inclui o recurso? */
+  hasFeature: (feature: Feature) => boolean;
+  /** Assinatura vencida: a loja só pode ser lida. */
+  readOnly: boolean;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -44,7 +48,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (me && organization) {
     return (
       <SessionContext.Provider
-        value={{ me, organization, can: (permission) => can(organization.role, permission) }}
+        value={{
+          me,
+          organization,
+          can: (permission) =>
+            can(organization.role, permission) && planAllows(organization.subscription, permission),
+          hasFeature: (feature) => hasFeature(organization.subscription, feature),
+          readOnly: organization.subscription.mode === 'read_only',
+        }}
       >
         {children}
       </SessionContext.Provider>

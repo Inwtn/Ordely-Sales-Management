@@ -1,9 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { MeDto, OrganizationDto, OrganizationInput } from '@ordely/contracts';
+import { entitlements } from '@ordely/domain';
+import { ENV, type Env } from '../../infrastructure/env.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import type { AuthenticatedSession } from './access.js';
 import { organizationSelect, toOrganizationDto } from './organization-view.js';
+import { isPlatformAdmin } from './platform-admin.js';
+import { stateOf } from './subscription-access.js';
 
 /** Operações do próprio usuário, antes de existir uma organização ativa. */
 @Injectable()
@@ -11,6 +15,7 @@ export class AccountService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditLog,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async me({ user, activeOrganizationId }: AuthenticatedSession): Promise<MeDto> {
@@ -19,12 +24,29 @@ export class AccountService {
       include: { organization: { select: organizationSelect } },
       orderBy: { createdAt: 'asc' },
     });
-    const organizations = memberships.map(({ role, organization }) => ({
-      ...toOrganizationDto(organization),
-      role,
-    }));
+    const subscriptions = await this.prisma.subscription.findMany({
+      where: { organizationId: { in: memberships.map(({ organization }) => organization.id) } },
+    });
+    const now = new Date();
+    const organizations = memberships.map(({ role, organization }) => {
+      const state = stateOf(
+        subscriptions.find((row) => row.organizationId === organization.id) ?? null,
+      );
+      const access = entitlements(state, now);
+      return {
+        ...toOrganizationDto(organization),
+        role,
+        subscription: {
+          plan: state.plan,
+          status: state.status,
+          mode: access.mode,
+          features: [...access.features],
+        },
+      };
+    });
     return {
       user: { id: user.id, name: user.name, email: user.email },
+      platformAdmin: isPlatformAdmin(this.env, user),
       organizations,
       activeOrganizationId: organizations.some((o) => o.id === activeOrganizationId)
         ? activeOrganizationId
@@ -44,6 +66,8 @@ export class AccountService {
       await tx.membership.create({
         data: { organizationId: organization.id, userId: session.user.id, role: 'owner' },
       });
+      // Sem cobrança ainda, toda loja nova é piloto: tudo liberado, sem limite.
+      await tx.subscription.create({ data: { organizationId: organization.id } });
       await tx.session.update({
         where: { id: session.sessionId },
         data: { activeOrganizationId: organization.id },

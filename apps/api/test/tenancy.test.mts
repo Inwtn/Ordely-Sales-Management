@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { entitlements } from '@ordely/domain';
+import { stateOf } from '../src/modules/identity/subscription-access.js';
 import { TenantContext } from '../src/infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../src/infrastructure/tenant-prisma.js';
 import {
@@ -139,6 +141,7 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     await beto.put('/api/v1/currency-rates').send({ currency: 'USD', rate: '7.7777' }).expect(200);
     const apiKey = await beto.post('/api/v1/api-keys').send({ name: 'Chave do Beto' }).expect(201);
     Object.assign(foreignIds, {
+      organizationId: betoOrganization,
       keyId: apiKey.body.id as string,
       expenseId: spent.body.id as string,
       cycleId: cycle.body.id as string,
@@ -297,7 +300,12 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     const prisma = context.app.get<TenantPrisma>(TENANT_PRISMA);
     const foreign = { id: foreignIds['membershipId']! };
     await tenant.run(async () => {
-      tenant.set({ organizationId: anaOrganization, userId: anaOrganization, role: 'owner' });
+      tenant.set({
+        organizationId: anaOrganization,
+        userId: anaOrganization,
+        role: 'owner',
+        access: entitlements(stateOf(null), new Date()),
+      });
       expect(await prisma.membership.findUnique({ where: foreign })).toBeNull();
       expect(await prisma.membership.count({ where: { organizationId: betoOrganization } })).toBe(
         2,

@@ -33,6 +33,7 @@ export const ORGANIZATION_TABLES = [
   'products',
   'purchase_cycles',
   'purchase_lines',
+  'subscriptions',
   'write_offs',
 ];
 

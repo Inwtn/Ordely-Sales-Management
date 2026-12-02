@@ -8,10 +8,13 @@ import {
   createParamDecorator,
 } from '@nestjs/common';
 import { API_KEY_PREFIX, EXTERNAL_REQUESTS_PER_MINUTE } from '@ordely/contracts';
+import { hasFeature } from '@ordely/domain';
 import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
+import { readOnly } from './guards.js';
+import { loadAccess } from './subscription-access.js';
 
 /** Só o hash fica no banco: quem o lê não consegue usar a chave. */
 export const hashApiKey = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -93,11 +96,21 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     // O pedido entra como um vendedor da loja que criou a chave: só cria rascunhos.
+    const access = await loadAccess(this.prisma, found.organizationId);
     this.tenant.set({
       organizationId: found.organizationId,
       userId: found.createdById,
       role: 'seller',
+      access,
     });
+    // O plano e a assinatura valem para o site tanto quanto para quem usa a tela.
+    if (!hasFeature(access, 'siteOrders')) {
+      throw new HttpException(
+        { code: 'PLAN_FEATURE', message: 'O plano da loja não inclui os pedidos do site.' },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
+    if (access.mode === 'read_only') throw readOnly();
     request.apiKey = { id: found.id };
     return true;
   }

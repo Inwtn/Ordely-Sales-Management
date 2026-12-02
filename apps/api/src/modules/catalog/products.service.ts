@@ -13,7 +13,7 @@ import {
   type ProductQuery,
   type ProductUpdate,
 } from '@ordely/contracts';
-import { can, formatSku, searchKey } from '@ordely/domain';
+import { formatSku, searchKey } from '@ordely/domain';
 import { isUniqueViolation } from '../../infrastructure/database-errors.js';
 import { inOrderOf, searchByName, sql } from '../../infrastructure/search.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
@@ -95,7 +95,7 @@ export class ProductsService {
   /** Sem a permissão, o custo não sai na resposta. */
   private view(row: ProductRow): ProductDto {
     const dto = toDto(row);
-    return can(this.tenant.require().role, 'cost.read') ? dto : { ...dto, estimatedCost: null };
+    return this.tenant.can('cost.read') ? dto : { ...dto, estimatedCost: null };
   }
 
   async list(query: ProductQuery): Promise<{ items: ProductDto[]; total: number }> {
@@ -153,8 +153,8 @@ export class ProductsService {
 
   /** O SKU é sempre do sistema: não vem do cliente e não muda depois. */
   async create(input: ProductInput): Promise<ProductDto> {
-    const { organizationId, role } = this.tenant.require();
-    if (input.estimatedCost && !can(role, 'cost.read')) {
+    const { organizationId } = this.tenant.require();
+    if (input.estimatedCost && !this.tenant.can('cost.read')) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
         message: 'Seu perfil não informa custo.',

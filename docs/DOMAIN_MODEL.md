@@ -106,6 +106,8 @@ Colunas comuns omitidas abaixo: `id uuid`, `organization_id uuid` (exceto em `us
 
 **api_keys** · name, prefix (o começo da chave, para reconhecê-la), key_hash (único; a chave inteira nunca é guardada), created_by_id, last_used_at, revoked_at, window_started_at e window_count (a janela do limite de uso). Fica fora da exportação de dados da loja.
 
+**subscriptions** · organization_id (chave), plan (`essential` \| `professional` \| `team`), status (`pilot` \| `trialing` \| `active` \| `past_due` \| `canceled`), trial_ends_at, past_due_since, period_ends_at, orders_limit_exceeded_at, updated_at. Faltando a linha, a loja é piloto. A exportação de dados da loja leva todas as tabelas, menos segredos e bytes de imagem.
+
 **invitations** · email (`CHECK` em minúsculas), role, token_hash (único), invited_by_id, expires_at, accepted_at, revoked_at.
 
 ### 4.2 Customers

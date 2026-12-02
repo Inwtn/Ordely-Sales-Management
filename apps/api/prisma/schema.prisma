@@ -130,6 +130,7 @@ model Organization {
   currencyRates CurrencyRate[]
   logo          OrganizationLogo?
   apiKeys       ApiKey[]
+  subscription  Subscription?
   productPhotos ProductPhoto[]
   emailSender   OrganizationEmailSender?
 
@@ -188,6 +189,30 @@ model Membership {
   @@unique([organizationId, id])
   @@index([userId])
   @@map("memberships")
+}
+
+/// A assinatura da loja (PRODUCT §6.12). O que ela pode é calculado a cada requisição a partir
+/// do que está aqui; vencer nunca apaga dados.
+model Subscription {
+  organizationId         String    @id @map("organization_id") @db.Uuid
+  /// 'essential' | 'professional' | 'team'
+  plan                   String    @default("team")
+  /// 'pilot' | 'trialing' | 'active' | 'past_due' | 'canceled'
+  status                 String    @default("pilot")
+  trialEndsAt            DateTime? @map("trial_ends_at") @db.Timestamptz
+  periodEndsAt           DateTime? @map("period_ends_at") @db.Timestamptz
+  pastDueSince           DateTime? @map("past_due_since") @db.Timestamptz
+  /// Quando a loja passou do limite de pedidos do mês; volta a nulo quando deixa de passar.
+  ordersLimitExceededAt  DateTime? @map("orders_limit_exceeded_at") @db.Timestamptz
+  /// Identificadores no provedor de cobrança (T4), quando houver um.
+  providerCustomerId     String?   @map("provider_customer_id")
+  providerSubscriptionId String?   @map("provider_subscription_id")
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
 }
 
 /// Chave de API de uma loja, para o site do vendedor enviar pedidos. Só o hash é guardado.

@@ -9,6 +9,7 @@ import type { MemberDto, RoleDto } from '@ordely/contracts';
 import { canAssignRole } from '@ordely/domain';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
+import { PlansService } from '../plans/plans.service.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 
 type Transaction = Parameters<Parameters<TenantPrisma['$transaction']>[0]>[0];
@@ -19,6 +20,7 @@ export class MembersService {
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
+    private readonly plans: PlansService,
   ) {}
 
   async list(): Promise<MemberDto[]> {
@@ -60,6 +62,8 @@ export class MembersService {
       const membership = await this.find(tx, membershipId);
       this.assertMayTouch(membership.role);
       if (active === (membership.deactivatedAt === null)) return;
+      // Voltar ocupa um lugar do plano, como entrar.
+      if (active) await this.plans.assertRoomForPerson();
       if (!active && membership.role === 'owner') this.assertAnotherOwner(owners, membershipId);
       await tx.membership.update({
         where: { id: membershipId },

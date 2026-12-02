@@ -14,11 +14,12 @@ import type {
   OrderTotalsQuery,
   OrderUpdate,
 } from '@ordely/contracts';
-import { type Discount, can, orderTotals, searchKey } from '@ordely/domain';
+import { type Discount, orderTotals, searchKey } from '@ordely/domain';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
 import { AllocationLedger } from '../fulfillment/ledger.js';
+import { PlansService } from '../plans/plans.service.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { conflict } from './errors.js';
 import { customerSelect, refundableOf, summaryItems, toSummary } from './mappers.js';
@@ -68,6 +69,7 @@ export class OrdersService {
     private readonly audit: AuditLog,
     private readonly reader: OrdersReader,
     private readonly ledger: AllocationLedger,
+    private readonly plans: PlansService,
   ) {}
 
   async list(query: OrderQuery): Promise<{ items: OrderSummaryDto[]; nextCursor: number | null }> {
@@ -125,7 +127,7 @@ export class OrdersService {
     });
     const purchased = _sum.totalMinor ?? 0n;
     // O saldo de um cliente faz parte do atendimento; o total do negócio é do financeiro.
-    const shown = Boolean(customerId) || can(this.tenant.require().role, 'finance.read');
+    const shown = Boolean(customerId) || this.tenant.can('finance.read');
     return {
       counts: Object.fromEntries(counts) as OrderOverviewDto['counts'],
       amounts: shown
@@ -187,6 +189,8 @@ export class OrdersService {
         : null;
     const existing = await repeated();
     if (existing) return this.get(existing.id);
+    // Rascunho não conta no limite do plano: só o pedido confirmado.
+    if (!input.draft) await this.plans.assertCanConfirmOrder();
 
     const totals = orderTotals(input.items.map(priced), toDiscount(input.discount));
     if (!totals) throw invalid('discount', 'O desconto é maior que o subtotal.');
@@ -335,6 +339,7 @@ export class OrdersService {
 
   async confirm(id: string): Promise<OrderDto> {
     const { organizationId } = this.tenant.require();
+    await this.plans.assertCanConfirmOrder();
     await this.prisma.$transaction(async (tx) => {
       const order = await lockOrder(tx, organizationId, id);
       if (order.lifecycle !== 'draft') throw conflict('ORDER_NOT_DRAFT');
