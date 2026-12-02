@@ -1,0 +1,56 @@
+name: Backup
+
+# Cópia diária do banco de produção, cifrada e guardada num repositório PRIVADO: este repositório
+# é público e a cópia tem dados pessoais de clientes. Como configurar: docs/OPERATIONS.md.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL_UNPOOLED: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+      GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+      KEEP: '30'
+    steps:
+      - uses: actions/checkout@v4
+      # Sem a configuração, a cópia falha de propósito: uma cópia que não roda não pode passar em silêncio.
+      - name: Conferir a configuração
+        run: |
+          for name in DATABASE_URL_UNPOOLED BACKUP_AGE_RECIPIENT BACKUP_REPO GH_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta um segredo do GitHub (veja docs/OPERATIONS.md, 'Cópia diária automática'): $name."
+              exit 1
+            fi
+          done
+      - name: Instalar o cliente do Postgres e o age
+        run: scripts/backup/install-tools.sh
+      - name: Copiar e cifrar
+        id: dump
+        run: echo "file=$(scripts/backup/backup.sh "$RUNNER_TEMP/copia")" >> "$GITHUB_OUTPUT"
+      - name: Guardar no repositório privado
+        env:
+          FILE: ${{ steps.dump.outputs.file }}
+        run: |
+          tag="backup-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$tag" "$FILE" --repo "$BACKUP_REPO" \
+            --title "$tag" --notes "Cópia cifrada do banco. Só abre com a chave privada do dono do projeto."
+      - name: Apagar as cópias mais antigas
+        run: |
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName,createdAt \
+            --jq "[.[] | select(.tagName | startswith(\"backup-\"))] | sort_by(.createdAt) | reverse | .[$KEEP:] | .[].tagName" |
+          while read -r tag; do
+            gh release delete "$tag" --repo "$BACKUP_REPO" --cleanup-tag --yes
+          done

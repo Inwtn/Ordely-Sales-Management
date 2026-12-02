@@ -57,3 +57,12 @@ jobs:
       # Contas e cadastros percorridos no navegador, em desktop e celular, com WCAG 2.1 AA.
       - run: pnpm --filter @ordely/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @ordely/e2e e2e
+      # A cópia diária do banco precisa abrir: ensaio completo, da cópia cifrada à restauração conferida.
+      - name: Instalar as ferramentas do backup
+        env:
+          PG_MAJOR: '17'
+        run: scripts/backup/install-tools.sh
+      - name: Ensaio do backup e da restauração
+        env:
+          ADMIN_URL: postgresql://ordely:ordely@localhost:5432/postgres
+        run: scripts/backup/rehearsal.sh

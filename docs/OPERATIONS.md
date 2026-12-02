@@ -10,32 +10,47 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
 
 ## Backup e restauração
 
-**Pendente para o piloto.** O requisito é backup diário com 7 dias de retenção e restauração testada.
+**Requisito:** cópia diária com 7 dias de retenção, no mínimo, e restauração testada.
 
-**[DECIDIDO]** (01/12/2026) **Nada será pago por enquanto.** Isso desfaz a escolha do plano pago do Neon, feita no mesmo dia. Com o plano gratuito o histórico é de **apenas 6 horas**: protege de um erro recente, mas **não** de um problema percebido no dia seguinte, nem de uma falha do provedor. Por isso o requisito acima **continua sem ser atendido**, e não se deve começar o piloto com dados de clientes de verdade antes de um destes dois caminhos, ambos sem custo:
+**[DECIDIDO]** (01/12/2026) **Nada será pago por enquanto**, então o plano pago do Neon fica de fora. O plano gratuito guarda só **6 horas** de histórico: cobre um erro recente, mas não um problema percebido no dia seguinte nem uma falha do provedor. A cópia é própria e gratuita:
 
-1. **Cópia diária própria.** Um job agendado faz o `pg_dump`, cifra com uma chave que só o dono do projeto tem e guarda o arquivo **fora do repositório público**, que tem dados pessoais de clientes (por exemplo, num segundo repositório privado). Exige criar o repositório e uma chave de acesso.
-2. **Cópia manual**, feita pelo dono em dias fixos, do próprio computador. Mais simples, depende de lembrar.
+- **Cópia diária automática** ([`backup.yml`](../.github/workflows/backup.yml)): todo dia às 03:17, no horário de Brasília, o GitHub roda o `pg_dump`, cifra o arquivo com a **chave pública** do dono (age) e o guarda como um _release_ num **repositório privado**: este repositório é público, e a cópia tem dados pessoais de clientes. Ficam as 30 mais recentes. Sem a chave privada, que só o dono tem, ninguém abre o arquivo, nem o GitHub.
+- **Ensaio automático**, a cada push, na CI ([`rehearsal.sh`](../scripts/backup/rehearsal.sh)): copia um banco de teste com uma chave descartável, restaura num banco novo e roda o `db:check`. Se a cópia ou a restauração quebrarem, a CI fica vermelha antes de a cópia real falhar.
+- **Sem a configuração abaixo, a cópia diária falha de propósito**, e o GitHub avisa por e-mail: uma cópia que não roda não pode passar em silêncio.
 
 O plano pago do Neon (janela de 7 dias, cobrada pelo histórico de mudanças: US$ 0,20 por GB ao mês na Launch, em consulta de 01/12/2026, em [neon.com/docs/introduction/plans](https://neon.com/docs/introduction/plans)) fica para quando houver receita.
 
-Ensaio de restauração, a registrar aqui com data e duração:
+### Configuração (uma vez, a cargo do dono)
 
-1. No Neon, criar um **branch** do banco a partir de um instante anterior (restauração por tempo). No plano gratuito o instante precisa estar nas últimas 6 horas; serve para ensaiar o procedimento.
-2. Apontar uma cópia local para ele (`DATABASE_URL`) e rodar `pnpm db:migrate`; não deve haver migration pendente.
-3. Rodar `DATABASE_URL=<endereço do branch> pnpm --filter @ordely/api db:check`. Ele confere as migrations, mostra as contagens e até quando vão os dados (o último pedido, pagamento e evento deve ser o do instante pedido) e compara cada contador gravado com a soma dos registros. Sai com erro se algo não bater.
-4. Abrir um pedido conhecido no app apontado para a cópia.
-5. Apagar o branch de teste.
+1. **A chave.** Baixe o `age` para macOS em [github.com/FiloSottile/age/releases](https://github.com/FiloSottile/age/releases), descompacte e rode `./age-keygen -o ordely-backup.key`. Ele mostra `Public key: age1…`: é a chave pública, que pode ser copiada. O arquivo `ordely-backup.key` é a **chave privada**: guarde-o em **dois lugares seguros** (gerenciador de senhas e outro dispositivo) e nunca o coloque no GitHub nem o envie a ninguém. **Sem ele, nenhuma cópia abre.**
+2. **O repositório das cópias.** No GitHub, crie um repositório **privado** e vazio, por exemplo `ordely-backups`.
+3. **O token.** Em GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens, gere um token com acesso **somente a esse repositório** e a permissão **Contents: Read and write**. Anote a validade: ao vencer, a cópia para de rodar até ele ser renovado.
+4. **Um usuário só de leitura no banco** (recomendado). No SQL Editor do Neon: `CREATE ROLE ordely_backup WITH LOGIN PASSWORD '<uma senha longa>'; GRANT pg_read_all_data TO ordely_backup;`. Copie o endereço de conexão **direto** (sem _pooler_) desse usuário. Usar o endereço do dono do banco também funciona, mas dá poder de escrita a quem não precisa.
+5. **Os segredos.** No repositório do projeto, em Settings → Secrets and variables → Actions, crie quatro _repository secrets_:
+   - `BACKUP_DATABASE_URL`: o endereço do passo 4;
+   - `BACKUP_AGE_RECIPIENT`: a chave pública `age1…` do passo 1;
+   - `BACKUP_REPO`: `dono/nome` do repositório do passo 2;
+   - `BACKUP_REPO_TOKEN`: o token do passo 3.
+6. **A primeira cópia.** Em Actions → Backup → Run workflow. Ao terminar, o repositório privado ganha um _release_ `backup-AAAAMMDD-HHMM` com um arquivo `.dump.age`.
 
-Registro dos ensaios (data, como, duração e resultado):
+### Restaurar uma cópia
+
+Precisa de `age` e `pg_restore` (cliente do Postgres 17 ou mais novo) no computador.
+
+1. Baixe o arquivo `.dump.age` do _release_ no repositório privado.
+2. Crie um banco **vazio** de destino: nunca restaure sobre o banco em uso. No Neon, `CREATE DATABASE ordely_restauracao;` no SQL Editor, e copie o endereço de conexão desse banco.
+3. `scripts/backup/restore.sh <arquivo>.dump.age <chave privada> <endereço do destino>`.
+4. `DATABASE_URL=<endereço do destino> pnpm --filter @ordely/api db:check`. Ele confere as migrations, mostra as contagens e até quando vão os dados, e compara cada contador com a soma dos registros. Sai com erro se algo não bater.
+5. Abra um pedido conhecido num app apontado para o banco restaurado.
+6. Apague o banco de teste.
+
+### Registro dos ensaios
+
+O ensaio automático da CI prova que a cópia e a restauração funcionam. O **ensaio real**, com a cópia de produção e a chave do dono, vale como o teste de restauração do requisito: o primeiro antes do piloto e depois a cada trimestre.
 
 | Data | Como | Duração | Resultado |
-|---|---|---|---|
-| — | nenhum ensaio feito ainda | — | — |
-
-| Data | Quem | Resultado |
-|---|---|---|
-| — | — | ainda não executado |
+| ---- | ---- | ------- | --------- |
+| —    | ensaio real ainda não feito | — | — |
 
 ## Pedidos de titulares (LGPD)
 
@@ -64,7 +79,7 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Dependências | ✔ `pnpm audit` na CI e Dependabot |
 | Logs sem cabeçalhos, tokens ou IP | ✔ |
 | Exportação e exclusão (LGPD) | ✔ script acima, testado |
-| Backup diário e restauração testada | **✘ pendente, severidade alta** |
+| Backup diário e restauração testada | **✘ pendente, severidade alta**: scripts e CI prontos; falta o dono configurar os segredos e fazer o primeiro ensaio real |
 | Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |
 | Autenticação em dois fatores nas contas de operação (Vercel, GitHub, Neon e a conta Gmail que envia os e-mails) | ✘ pendente, a cargo do dono |
 
