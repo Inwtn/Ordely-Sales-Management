@@ -43,7 +43,7 @@ export function PlanSection() {
   const exporting = useMutation({
     mutationFn: downloadStoreData,
     onSuccess: () => notify('Arquivo gerado.'),
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const data = subscription.data;
   return (

@@ -162,7 +162,7 @@ function NewPurchase({
           void purchasingApi
             .removePurchase(id)
             .then(refresh)
-            .catch((error: Error) => notify(error.message));
+            .catch((error: Error) => notify(error.message, 'error'));
         },
       });
       onClose();

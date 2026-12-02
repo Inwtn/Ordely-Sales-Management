@@ -70,7 +70,7 @@ function ProductView({ product }: { product: ProductDto }) {
       await queryClient.invalidateQueries({ queryKey: ['products'] });
       notify(saved.active ? 'Produto reativado.' : 'Produto inativado.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const data = activity.data;
 
@@ -87,36 +87,39 @@ function ProductView({ product }: { product: ProductDto }) {
         ]
           .filter(Boolean)
           .join(' · ')}
-      />
-      <div className="mb-3 md:flex md:justify-end">
-        <Actions
-          actions={[
-            can('sales.write') &&
-              product.active && {
-                label: 'Novo pedido com ele',
-                icon: <Plus size={16} aria-hidden />,
-                primary: true,
-                href: `/pedidos/novo?produto=${product.id}`,
+        fullActions
+        actions={
+          <Actions
+            actions={[
+              can('sales.write') &&
+                product.active && {
+                  label: 'Novo pedido com ele',
+                  icon: <Plus size={16} aria-hidden />,
+                  primary: true,
+                  href: `/pedidos/novo?produto=${product.id}`,
+                },
+              buying && {
+                label: 'Compra avulsa',
+                disabled: !rates.data,
+                onSelect: () => setSheet('buy'),
               },
-            buying && {
-              label: 'Compra avulsa',
-              disabled: !rates.data,
-              onSelect: () => setSheet('buy'),
-            },
-            {
-              label: can('products.manage') ? 'Editar' : 'Ver cadastro',
-              onSelect: () => setSheet('edit'),
-            },
-            can('products.create') && { label: 'Duplicar', onSelect: () => setSheet('duplicate') },
-            can('products.manage') && {
-              label: product.active ? 'Inativar' : 'Reativar',
-              disabled: toggle.isPending,
-              onSelect: () => toggle.mutate(),
-            },
-          ]}
-        />
-      </div>
-
+              {
+                label: can('products.manage') ? 'Editar' : 'Ver cadastro',
+                onSelect: () => setSheet('edit'),
+              },
+              can('products.create') && {
+                label: 'Duplicar',
+                onSelect: () => setSheet('duplicate'),
+              },
+              can('products.manage') && {
+                label: product.active ? 'Inativar' : 'Reativar',
+                disabled: toggle.isPending,
+                onSelect: () => toggle.mutate(),
+              },
+            ]}
+          />
+        }
+      />
       <KeyFigures figures={figuresOf(product, data, amount, can('profit.read'))} />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">

@@ -3,6 +3,7 @@
 import type { InsightsDto } from '@ordely/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
+import { StageTabs } from '@/components/ui/stage-tabs';
 import { monthName } from './months';
 
 type View = 'products' | 'categories' | 'customers';
@@ -70,24 +71,14 @@ export function Sold({
     <section aria-label="O que vendeu" className="min-w-0 border-t border-border-strong">
       {/* No celular, as abas descem para baixo do título. */}
       <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-3">
-        <h2 className="pt-2 text-[15px] font-semibold sm:pt-0">{title}</h2>
-        <div role="group" aria-label="Agrupar por" className="flex gap-4">
-          {(Object.keys(VIEWS) as View[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              onClick={() => setView(value)}
-              className={`h-11 border-b-2 text-[13px] md:h-9 ${
-                view === value
-                  ? 'border-accent font-semibold text-text'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              {VIEWS[value].tab}
-            </button>
-          ))}
-        </div>
+        <h2 className="font-display pt-2 text-[16px] font-bold sm:pt-0">{title}</h2>
+        <StageTabs
+          inline
+          label="Agrupar por"
+          tabs={(Object.keys(VIEWS) as View[]).map((value) => ({ value, label: VIEWS[value].tab }))}
+          value={view}
+          onChange={setView}
+        />
       </header>
       {rows.length === 0 ? (
         <p className="py-3 text-text-muted">Nada vendido neste mês.</p>

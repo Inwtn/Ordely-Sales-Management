@@ -5,28 +5,39 @@ import type { ReactNode } from 'react';
 export interface StageTab<T extends string> {
   value: T;
   label: string;
+  /** Quantos há na aba, quando ajuda a escolher (filtros de situação). */
+  count?: number;
 }
 
 /**
- * Sub-abas de uma lista (etapas, categorias): só o nome. O total da aba escolhida fica na
- * linha de baixo, em `TabTotal`.
+ * As abas do app (etapas, categorias, situação, visões de uma tela): o nome, a contagem quando
+ * há, e o traço violeta na escolhida. O total da aba escolhida fica na linha de baixo, em
+ * `TabTotal`. `inline` tira o filete e a margem do celular, para caber num cabeçalho.
  */
 export function StageTabs<T extends string>({
   label,
   tabs,
   value,
   onChange,
+  inline = false,
+  className = '',
 }: {
   label: string;
   tabs: StageTab<T>[];
   value: T;
   onChange: (value: T) => void;
+  inline?: boolean;
+  className?: string;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="-mx-4 flex max-w-[calc(100%+2rem)] gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-border-strong px-4 md:mx-0 md:max-w-full md:px-0"
+      className={`flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] ${
+        inline
+          ? ''
+          : '-mx-4 max-w-[calc(100%+2rem)] border-b border-border-strong px-4 md:mx-0 md:max-w-full md:px-0'
+      } ${className}`}
     >
       {tabs.map((tab) => {
         const active = tab.value === value;
@@ -49,6 +60,9 @@ export function StageTabs<T extends string>({
               }`}
             />
             {tab.label}
+            {tab.count === undefined ? null : (
+              <span className="font-mono text-xs font-normal text-text-muted">{tab.count}</span>
+            )}
           </button>
         );
       })}

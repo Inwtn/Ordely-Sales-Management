@@ -32,14 +32,18 @@ describe('order form', () => {
       draft: false,
     };
     expect(problemWith(base)).toBeNull();
-    expect(problemWith({ ...base, customerId: undefined })).toContain('cliente');
-    expect(problemWith({ ...base, items: [] })).toContain('produto');
-    expect(problemWith({ ...base, items: [{ ...item, unitPriceMinor: 0n }] })).toContain('preço');
+    expect(problemWith({ ...base, customerId: undefined })?.message).toContain('cliente');
+    expect(problemWith({ ...base, items: [] })?.message).toContain('produto');
+    expect(problemWith({ ...base, items: [{ ...item, unitPriceMinor: 0n }] })?.message).toContain(
+      'preço',
+    );
     expect(
-      problemWith({ ...base, discount: { ...NO_DISCOUNT, kind: 'percent', percent: '101' } }),
+      problemWith({ ...base, discount: { ...NO_DISCOUNT, kind: 'percent', percent: '101' } })
+        ?.message,
     ).toContain('percentual');
-    expect(problemWith({ ...base, advanceMinor: 10_001n })).toContain('adiantamento');
-    expect(problemWith({ ...base, advanceMinor: 1n, draft: true })).toContain('rascunho');
+    expect(problemWith({ ...base, items: [{ ...item, unitPriceMinor: 0n }] })?.field).toBe('price');
+    expect(problemWith({ ...base, advanceMinor: 10_001n })?.message).toContain('adiantamento');
+    expect(problemWith({ ...base, advanceMinor: 1n, draft: true })?.message).toContain('rascunho');
   });
 });
 

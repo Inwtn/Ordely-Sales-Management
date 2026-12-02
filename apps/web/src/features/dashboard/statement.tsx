@@ -65,7 +65,7 @@ export function Statement({
 
   return (
     <section aria-label="Resultado dos últimos seis meses">
-      <h2 className="mb-2 text-[15px] font-semibold">Resultado dos últimos seis meses</h2>
+      <h2 className="font-display mb-2 text-[16px] font-bold">Resultado dos últimos seis meses</h2>
       <table className="w-full border-y border-border-strong text-right md:table-fixed">
         <caption className="sr-only">Indicadores por mês, até {monthName(current.month)}</caption>
         <thead>

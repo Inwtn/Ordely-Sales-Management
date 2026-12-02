@@ -38,7 +38,7 @@ export function MembersSection({ currentUserId }: { currentUserId: string }) {
       notify(done);
     },
     onError: (error) => {
-      if (!leaving) notify(error.message);
+      if (!leaving) notify(error.message, 'error');
     },
   });
   const active = members.data?.filter((member) => member.active);

@@ -35,7 +35,7 @@ export function IntegrationsSection() {
       await refresh();
       notify('Chave revogada.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   return (
@@ -154,7 +154,7 @@ function ShowKey({ created, onClose }: { created: CreatedApiKeyDto; onClose: () 
       await navigator.clipboard.writeText(created.key);
       notify('Chave copiada.');
     } catch {
-      notify('Não foi possível copiar. Selecione e copie a chave.');
+      notify('Não foi possível copiar. Selecione e copie a chave.', 'error');
     }
   }
   return (

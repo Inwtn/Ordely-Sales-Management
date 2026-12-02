@@ -58,7 +58,7 @@ O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, repro
 - **Foto do produto** nas listas de pedidos, compras, produtos e clientes; sem foto, a inicial.
 - **Sub-abas** para a etapa ou a categoria, só com o nome; o total da aba escolhida fica na linha de baixo.
 - **O próximo passo em palavras** ("Entregar 2 un.", "Receber") no lugar de selos.
-- **O registro escolhido num trilho ao lado**, nas telas a partir de 1280 px; nas menores, abre a tela dele.
+- **O registro escolhido num trilho ao lado**, nas telas a partir de 1280 px; nas menores, abre a tela dele. O trilho segue as regras das fichas (02/12/2026): separado da lista por um filete, sem cartão; o título é o mesmo da ficha ("Pedido #n") e o número principal também (num rascunho, o total "no rascunho", nunca "R$ 0,00 a receber").
 - **Archivo** em títulos e valores, na largura normal (a expandida foi retirada a pedido do dono do projeto em 30/11/2026); Inter no resto, inclusive nas abas.
 - Continuam fora: quadro em colunas (reprovado), gráficos pequenos em linhas de lista (reprovados) e cartões de número.
 
@@ -111,7 +111,8 @@ Contraste verificado no navegador: todo texto visível das telas do protótipo a
 
 - **Inter** para a interface e a marca (tipografia do catálogo).
 - **Archivo** na largura normal (classe `font-display`) para títulos de tela e de seção, valores em destaque e nomes de grupo (30/11/2026). Nunca a variante expandida.
-- **JetBrains Mono** para valores em tabelas, SKU e contagens, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
+- **JetBrains Mono** para valores em tabelas, SKU, contagens e campos de valor, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
+- (02/12/2026) **Todo número em destaque é Archivo**: o número do cabeçalho, a fileira de números das fichas e do Financeiro, a faixa de etapas, o total do pedido novo e as contagens da lista de atenção. JetBrains Mono fica dentro de linhas e tabelas.
 
 Servidas pelo próprio app (`next/font`).
 
@@ -185,10 +186,9 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o número principal entre dois filetes, nas telas de um registro. |
 | **Panel** | Seção com filete no alto e título, sem caixa. |
 | **Pagination** | A única navegação entre páginas: o trecho mostrado ("1–30 de 41") à esquerda; "Anterior", "Página X de Y" e "Próxima" à direita. No celular, os botões ficam só com a seta. Some quando tudo cabe numa página. |
-| **FilterTabs** | Abas com contagem; a ativa tem um traço violeta embaixo. |
-| **StageTabs** e **TabTotal** | Sub-abas de etapa ou categoria, só com o nome e a fatia da fita; o total da escolhida vem na linha de baixo. |
+| **StageTabs** e **TabTotal** | As abas do app (02/12/2026, um desenho só): etapa, categoria, situação e as visões de uma tela, com o nome, a fatia da fita e o traço violeta na escolhida. A contagem aparece quando ajuda a escolher (filtros de situação). `inline` serve ao cabeçalho, sem filete. O total da escolhida vem na linha de baixo. `FilterTabs` é o mesmo componente, para filtros com contagem. |
 | **ProductPhoto** e **PhotoStack** | A foto do produto, ou a inicial. A pilha sobrepõe só quem tem foto. |
-| **Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. Foco com contorno violeta; erro com contorno vermelho. Sem placeholder no lugar de rótulo. |
+| **Field, Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. O erro vem pela prop `error` do `Field`, que marca o campo (`aria-invalid`) e o liga à mensagem (`aria-describedby`). Foco com contorno violeta; erro com contorno vermelho. Sem placeholder no lugar de rótulo. Num formulário longo, o erro aparece junto do campo e é repetido acima do botão de envio. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
 | **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
 | **DateField** | Calendário em português (`react-day-picker`). |
@@ -198,13 +198,13 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
 | **RecordList** | Tabela no desktop, lista no celular. |
-| **Figures** | Números no topo de uma lista, separados por filetes. |
+| **KeyFigures** | A fileira de números das fichas e do Financeiro, entre dois filetes; o primeiro em destaque, em violeta. Um componente só para isso (02/12/2026, no lugar do antigo `Figures`). |
 | **Tile** | Quadro à esquerda da linha (§6). |
 | **Units** | Uma barra por unidade (§6). |
 | **StatusIndicator** | Ponto e rótulo, sem fundo (§6). |
 | **Sheet** | Painel inferior no celular e lateral no desktop, para ações rápidas. Cabeçalho com **um controle só**: fechar (X) ou, numa etapa interna, voltar. Rodapé só com ações, nunca com outro "fechar". |
 | **ConfirmDialog** | `useConfirm()`: pergunta antes do que não se desfaz e antes de descartar alterações. Dois botões, o da ação repete o verbo. |
-| **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. |
+| **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. Até três empilhados; some em 8 s, e espera enquanto o ponteiro ou o foco estão nele (WCAG 2.2.1). **Erro** (`notify(mensagem, 'error')`) fica até ser fechado e é anunciado na hora. |
 | **EmptyState** | Uma frase sobre o que aparece ali e uma ação primária. Sem ilustração. |
 
 **CommandMenu** (⌘K no desktop) continua previsto e não implementado.
@@ -241,6 +241,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | Erro | Mensagem clara, botão "Tentar novamente" e detalhe técnico recolhido |
 | Sem conexão | Faixa discreta no topo; ações de escrita desabilitadas com explicação |
 | Sucesso | Toast curto; a lista reflete a mudança imediatamente |
+| Erro de ação | Aviso que fica até ser fechado, com a mensagem do servidor |
 
 ### Movimento
 - 120 a 180 ms, `ease-out`. Só em mudanças de estado: abrir sheet, expandir linha, toast.
@@ -270,6 +271,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo unitário, moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
 - **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
 - (01/12/2026) **Registrar várias compras**, no botão "Ações", abre um painel com a moeda no alto e, por produto, quantidade vazia e custo (o rótulo diz "(estimado)" enquanto ninguém o muda), quem recebe e o que vira sobra. O rodapé fixo traz unidades, total na moeda da loja e o botão com a contagem. Com erro, nada é gravado e o produto é marcado.
+- (02/12/2026) No desktop, "Falta gastar" e "Gasto" têm cabeçalho sobre as colunas, e o leitor de tela ouve o rótulo junto de cada valor.
 - As ações da lista (comprar outro produto, CSV, imprimir, compartilhar, despesa, fechar) ficam no botão "Ações" do cabeçalho, que não empurra o primeiro produto.
 - (30/11/2026) As categorias são sub-abas (**Todas** e uma por categoria, quando há mais de uma), com o quanto falta gastar na linha de baixo; cada produto traz a foto. No celular, o aviso de pedido fora da lista ocupa uma linha.
 - (30/11/2026) No desktop, o cabeçalho alterna **Produtos · Pedidos · Compras feitas**, com "Corrigir" em cada compra de lista aberta; no celular, as duas últimas abrem em folhas, pelo menu "Ações". O cabeçalho ganha o total dos pedidos e as despesas em telas largas.
@@ -282,7 +284,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Ao escolher um produto com sobra disponível: aviso inline "2 unidades disponíveis em sobra — usar?".
 
 ### Fichas
-Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
+Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu) no cabeçalho, à direita do título, e no celular numa linha própria abaixo dele (02/12/2026); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
 - **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
 - **Pedido do site (01/12/2026):** enquanto é rascunho, uma faixa sob as etapas diz de onde veio e o número no site, lista os itens que a Ordely não pôs no pedido, o desconto ignorado e o pagamento que o site disse ter recebido. O aviso do pagamento segue à vista, mesmo depois de confirmado, até haver um pagamento registrado. No histórico, "Rascunho recebido de Shopify, nº 1001".
@@ -304,6 +306,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 
 ### Pedidos, Clientes e Produtos (listas)
 - Pedidos (30/11/2026): abas Todos, Entregar, Comprar, Receber, Rascunhos, Concluídos e Cancelados, nesta ordem (decidida pelo dono do projeto); Rascunhos e Cancelados só aparecem quando há algum. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada linha: fotos, cliente e número, produtos, próximo passo, total e saldo. A partir de 1280 px, o pedido escolhido abre no trilho com etapas, ações, itens, conta e histórico.
+- (02/12/2026) O saldo da linha fica na cor do texto; âmbar só quando o pedido já foi entregue e não foi pago, a mesma regra do próximo passo "Receber".
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações

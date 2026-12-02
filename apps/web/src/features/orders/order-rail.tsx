@@ -29,7 +29,8 @@ export function OrderRail({ id, onClose }: { id: string; onClose: () => void }) 
   return (
     <aside
       aria-label="Pedido selecionado"
-      className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-border bg-surface p-5"
+      // Um filete separa o trilho da lista, como as seções das fichas: sem cartão (DESIGN §1).
+      className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto border-l border-border-strong pl-6"
     >
       {order.data ? (
         <Rail key={id} order={order.data} onClose={onClose} />
@@ -55,6 +56,8 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
     queryFn: () => ordersApi.history(order.id),
   });
   const balance = balanceOf(order);
+  const draft = order.lifecycle === 'draft';
+  const cancelled = order.lifecycle === 'cancelled';
   const profit = result.data?.applies ? profitFigure(result.data) : null;
   const paid =
     order.totalMinor === '0'
@@ -66,17 +69,15 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
     <>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Link
-            href={`/pedidos/${order.id}`}
-            className="font-display text-[13px] font-bold text-accent-text"
-          >
-            Pedido #{order.number}
-          </Link>
+          {/* O mesmo título da ficha, que ele abre; o cliente vem na linha de contexto. */}
           <h2 className="font-display truncate text-[22px] font-bold leading-7">
-            {order.customer.name}
+            <Link href={`/pedidos/${order.id}`} className="hover:text-accent-text">
+              Pedido #{order.number}
+            </Link>
           </h2>
-          <p className="text-[13px] text-text-muted">
+          <p className="truncate text-[13px] text-text-muted">
             {[
+              order.customer.name,
               formatShortDate(new Date(order.createdAt)),
               order.expectedDate
                 ? `previsão ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
@@ -151,10 +152,17 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
       </Block>
 
       <Block title="Conta">
-        <p className="font-display text-[32px] font-bold leading-9 text-accent-text">
-          {amount(balance)}
+        {/* O mesmo número que abre a ficha (KeyFigures): um rascunho não deve nada ainda. */}
+        <p className="font-display text-[28px] font-bold leading-9 text-accent-text">
+          {amount(draft ? order.totalMinor : balance)}
         </p>
-        <p className="text-[13px] text-text-muted">a receber de {amount(order.totalMinor)}</p>
+        <p className="text-[13px] text-text-muted">
+          {draft
+            ? 'no rascunho'
+            : cancelled
+              ? `cancelado · total de ${amount(order.totalMinor)}`
+              : `a receber de ${amount(order.totalMinor)}`}
+        </p>
         <progress
           aria-label={`${paid}% do pedido pago`}
           className="cycle-progress mt-2 mb-2"
@@ -205,10 +213,8 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-5 border-t border-dashed border-border-strong pt-4">
-      <h3 className="font-display mb-2 text-[12px] font-bold uppercase tracking-widest! text-text-muted">
-        {title}
-      </h3>
+    <section className="mt-5 border-t border-border-strong">
+      <h3 className="font-display flex min-h-12 items-center text-[16px] font-bold">{title}</h3>
       {children}
     </section>
   );

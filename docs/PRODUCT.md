@@ -533,7 +533,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | **Consistência** | Operações que mexem em quantidades ou valores rodam em transação. Invariantes protegidos por constraints e locks. |
 | **Desempenho** | Telas principais com p95 < 300 ms no servidor para organizações com até 10 mil pedidos. Lista de compras de 200 produtos renderiza sem paginação perceptível. |
 | **Mobile** | Todas as telas do MVP funcionam em 360 px de largura. Criar pedido e registrar compra são desenhados primeiro para o celular. |
-| **Acessibilidade** | WCAG 2.1 AA: contraste, navegação por teclado, foco visível, rótulos. |
+| **Acessibilidade** | WCAG 2.2 AA: contraste, navegação por teclado, foco visível e não encoberto, rótulos, erros ligados ao campo, avisos com tempo ajustável. |
 | **Segurança** | Senhas com hash forte, sessões httpOnly, rate limiting em autenticação, validação de toda entrada no servidor. |
 | **Auditoria** | Pagamentos, estornos, cancelamentos, alocações, entregas e mudanças de pessoas e da loja são registrados de forma imutável. |
 | **Dados** | Backup diário com retenção de 7 dias no mínimo e restauração testada antes do lançamento. |

@@ -144,7 +144,7 @@ function Devices() {
       await refresh();
       notify('Aparelho desconectado.');
     },
-    onError: (error) => notify(authErrorMessage(error)),
+    onError: (error) => notify(authErrorMessage(error), 'error'),
   });
   const endOthers = useMutation({
     mutationFn: auth.endOtherDevices,
@@ -152,7 +152,7 @@ function Devices() {
       await refresh();
       notify('Os outros aparelhos saíram da conta.');
     },
-    onError: (error) => notify(authErrorMessage(error)),
+    onError: (error) => notify(authErrorMessage(error), 'error'),
   });
   const token = here.data?.session.token;
   // Este aparelho primeiro; depois os usados há menos tempo.

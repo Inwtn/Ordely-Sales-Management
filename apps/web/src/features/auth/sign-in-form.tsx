@@ -53,7 +53,7 @@ export function SignInForm() {
         className="flex flex-col gap-4"
         onSubmit={form.handleSubmit((values) => signIn.mutate(values))}
       >
-        <Field label="E-mail" hint={<FormError message={errors.email?.message} />}>
+        <Field label="E-mail" error={errors.email?.message}>
           <Input
             type="email"
             autoComplete="email"
@@ -62,7 +62,7 @@ export function SignInForm() {
             {...form.register('email')}
           />
         </Field>
-        <Field label="Senha" hint={<FormError message={errors.password?.message} />}>
+        <Field label="Senha" error={errors.password?.message}>
           <Input
             type="password"
             autoComplete="current-password"

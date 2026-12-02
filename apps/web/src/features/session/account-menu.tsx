@@ -31,7 +31,7 @@ function useAccount() {
     // Recarregar a página garante que nada da organização anterior sobreviva na memória.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     onSuccess: () => window.location.assign('/'),
-    onError: () => notify('Não foi possível trocar de organização.'),
+    onError: () => notify('Não foi possível trocar de organização.', 'error'),
   });
   const signOut = useMutation({
     mutationFn: auth.signOut,
@@ -39,7 +39,7 @@ function useAccount() {
       queryClient.clear();
       router.replace('/entrar');
     },
-    onError: () => notify('Não foi possível sair. Tente novamente.'),
+    onError: () => notify('Não foi possível sair. Tente novamente.', 'error'),
   });
   return { ...useSession(), change, signOut };
 }

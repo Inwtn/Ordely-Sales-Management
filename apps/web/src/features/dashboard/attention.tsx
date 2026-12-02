@@ -153,7 +153,7 @@ function Subject({
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 hover:bg-surface-subtle [&::-webkit-details-marker]:hidden">
         <span
-          className={`w-8 shrink-0 font-mono text-[20px] font-bold ${urgent ? 'text-accent-text' : ''}`}
+          className={`font-display w-8 shrink-0 text-[20px] font-bold ${urgent ? 'text-accent-text' : ''}`}
         >
           {count}
         </span>

@@ -28,7 +28,7 @@ export function ExpenseList({
       await refresh();
       notify('Despesa excluída.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   return (
     <ul className="divide-y divide-border">

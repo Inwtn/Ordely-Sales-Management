@@ -2,7 +2,6 @@ import { type OrganizationInput, currencySchema } from '@ordely/contracts';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 import { Field, Input } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
-import { FormError } from '@/features/auth/auth-shell';
 
 const currencyNames = new Intl.DisplayNames('pt-BR', { type: 'currency' });
 
@@ -10,7 +9,7 @@ export function OrganizationFields({ form }: { form: UseFormReturn<OrganizationI
   const { errors } = form.formState;
   return (
     <>
-      <Field label="Nome do negócio" hint={<FormError message={errors.name?.message} />}>
+      <Field label="Nome do negócio" error={errors.name?.message}>
         <Input
           autoComplete="organization"
           aria-invalid={Boolean(errors.name)}

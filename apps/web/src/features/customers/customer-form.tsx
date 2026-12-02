@@ -70,7 +70,7 @@ export function CustomerForm({
   const ask = useConfirm();
   const editable = useSession().can('sales.write');
   const phoneField = (name: 'phone' | 'whatsapp', label: string) => (
-    <Field label={label} hint={<FormError message={errors[name]?.message} />}>
+    <Field label={label} error={errors[name]?.message}>
       <Input
         type="tel"
         inputMode="tel"
@@ -112,7 +112,7 @@ export function CustomerForm({
       >
         {/* Quem só consulta vê os mesmos campos, sem poder mudá-los. */}
         <fieldset disabled={!editable} className="contents">
-          <Field label="Nome" hint={<FormError message={errors.name?.message} />}>
+          <Field label="Nome" error={errors.name?.message}>
             <Input
               autoComplete="off"
               aria-invalid={Boolean(errors.name)}
@@ -126,13 +126,13 @@ export function CustomerForm({
               ? `Este número já está em: ${others.map((item) => item.name).join(', ')}. Dá para salvar mesmo assim.`
               : null}
           </p>
-          <Field label="E-mail" hint={<FormError message={errors.email?.message} />}>
+          <Field label="E-mail" error={errors.email?.message}>
             <Input type="email" autoComplete="off" {...form.register('email')} />
           </Field>
-          <Field label="Endereço" hint={<FormError message={errors.address?.message} />}>
+          <Field label="Endereço" error={errors.address?.message}>
             <Textarea {...form.register('address')} />
           </Field>
-          <Field label="Observações" hint={<FormError message={errors.notes?.message} />}>
+          <Field label="Observações" error={errors.notes?.message}>
             <Textarea {...form.register('notes')} />
           </Field>
         </fieldset>

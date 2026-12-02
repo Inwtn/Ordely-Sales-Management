@@ -46,7 +46,7 @@ export async function linkSentTo(email: string, containing: string): Promise<str
   return link;
 }
 
-/** Acessibilidade WCAG 2.1 AA (inclui contraste) nos dois temas e nenhuma rolagem horizontal. */
+/** Acessibilidade WCAG 2.2 AA (inclui contraste) nos dois temas e nenhuma rolagem horizontal. */
 export async function expectAccessible(page: Page, screen: string): Promise<void> {
   for (const theme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: theme });
@@ -65,7 +65,7 @@ export async function expectAccessible(page: Page, screen: string): Promise<void
       ]);
     });
     const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     const summary = violations.map(
       ({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(' | ')}`,

@@ -34,8 +34,13 @@ export function MoneyInput({
   onChange,
   label,
   autoFocus = false,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: {
   autoFocus?: boolean;
+  /** Repassados pelo `Field`, que liga o erro ao campo. */
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
   value: bigint;
   currency: CurrencyCode;
   onChange: (value: bigint) => void;
@@ -51,6 +56,8 @@ export function MoneyInput({
       </span>
       <input
         aria-label={`${label} em ${currency}`}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         autoFocus={autoFocus}
         inputMode="numeric"
         autoComplete="off"

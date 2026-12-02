@@ -65,18 +65,18 @@ function OrderView({ order }: { order: OrderDto }) {
   const remove = useMutation({
     mutationFn: (paymentId: string) => ordersApi.removePayment(order.id, paymentId),
     onSuccess: (saved) => apply(saved, 'Pagamento excluído.'),
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   const useLeftovers = useMutation({
     mutationFn: () => ordersApi.useLeftovers(order.id),
     onSuccess: (saved) => apply(saved, 'Sobra usada neste pedido.'),
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const revert = useMutation({
     mutationFn: (deliveryId: string) => ordersApi.revertDelivery(order.id, deliveryId),
     onSuccess: (saved) => apply(saved, 'Entrega desfeita.'),
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   const draft = order.lifecycle === 'draft';
@@ -112,14 +112,13 @@ function OrderView({ order }: { order: OrderDto }) {
                 : ''}
             </>
           }
+          fullActions
+          actions={<Actions actions={actions} />}
         />
-        <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <p className="flex flex-wrap items-center gap-2">
-            <FulfillmentIndicator status={order.fulfillmentStatus} />
-            <FinancialIndicator status={order.financialStatus} />
-          </p>
-          <Actions actions={actions} />
-        </div>
+        <p className="mb-3 flex flex-wrap items-center gap-2">
+          <FulfillmentIndicator status={order.fulfillmentStatus} />
+          <FinancialIndicator status={order.financialStatus} />
+        </p>
         <KeyFigures
           figures={[
             {

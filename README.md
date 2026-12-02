@@ -20,6 +20,8 @@ Plataforma de gestão comercial orientada à demanda: registre os pedidos primei
 
 Esses documentos são a fonte de verdade para pessoas e agentes de IA que trabalham no projeto.
 
+A auditoria de produto e UX de dezembro de 2026, com o roadmap de evolução da interface, está em [PRODUCT_UX_AUDIT.md](PRODUCT_UX_AUDIT.md). Ela é uma proposta: o que for aprovado passa para os documentos acima.
+
 ## Desenvolvimento
 
 Requisitos: Node 24 e pnpm (`corepack enable`). Docker é opcional.

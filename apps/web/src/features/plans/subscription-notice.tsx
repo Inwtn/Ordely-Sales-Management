@@ -36,7 +36,7 @@ export function SubscriptionNotice() {
   const notify = useToast();
   const exporting = useMutation({
     mutationFn: downloadStoreData,
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const manages = can('store.manage');
   const subscription = useSubscription();

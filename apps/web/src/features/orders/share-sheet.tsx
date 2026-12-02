@@ -32,7 +32,7 @@ export function ShareSheet({
                 await navigator.clipboard.writeText(text);
                 notify('Texto copiado.');
               } catch {
-                notify('Não foi possível copiar. Selecione o texto e copie.');
+                notify('Não foi possível copiar. Selecione o texto e copie.', 'error');
               }
             }}
           >

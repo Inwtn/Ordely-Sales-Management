@@ -63,13 +63,8 @@ function OrganizationForm({ organization }: { organization: OrganizationDto }) {
       <OrganizationFields form={form} />
       <Field
         label="Prefixo do SKU"
-        hint={
-          form.formState.errors.skuPrefix ? (
-            <FormError message={form.formState.errors.skuPrefix.message} />
-          ) : (
-            'Vale para os produtos novos. Com “P”, os códigos são P01, P02…'
-          )
-        }
+        error={form.formState.errors.skuPrefix?.message}
+        hint="Vale para os produtos novos. Com “P”, os códigos são P01, P02…"
       >
         <Input
           autoComplete="off"

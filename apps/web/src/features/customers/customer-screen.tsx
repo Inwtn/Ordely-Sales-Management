@@ -72,7 +72,7 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
       await queryClient.invalidateQueries({ queryKey: ['customers'] });
       notify(saved.archived ? 'Cliente arquivado.' : 'Cliente restaurado.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   const phone = customer.whatsapp ?? customer.phone;
@@ -91,37 +91,37 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
         title={customer.name}
         back={{ href: '/clientes', label: 'Clientes' }}
         description={customer.archived ? 'Arquivado' : phone ? formatPhone(phone) : undefined}
-      />
-      <div className="mb-3 md:flex md:justify-end">
-        <Actions
-          actions={[
-            selling && {
-              label: 'Novo pedido',
-              icon: <Plus size={16} aria-hidden />,
-              primary: true,
-              href: `/pedidos/novo?cliente=${customer.id}`,
-            },
-            selling &&
-              !!history?.oldestOwingOrderId && {
-                label: 'Receber',
-                href: `/pedidos/${history.oldestOwingOrderId}`,
+        fullActions
+        actions={
+          <Actions
+            actions={[
+              selling && {
+                label: 'Novo pedido',
+                icon: <Plus size={16} aria-hidden />,
+                primary: true,
+                href: `/pedidos/novo?cliente=${customer.id}`,
               },
-            owes && {
-              label: 'Enviar saldo',
-              disabled: !open.data,
-              onSelect: () => setSharing(true),
-            },
-            !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
-            { label: selling ? 'Editar' : 'Ver cadastro', onSelect: () => setEditing(true) },
-            selling && {
-              label: customer.archived ? 'Restaurar' : 'Arquivar',
-              disabled: archive.isPending,
-              onSelect: () => archive.mutate(),
-            },
-          ]}
-        />
-      </div>
-
+              selling &&
+                !!history?.oldestOwingOrderId && {
+                  label: 'Receber',
+                  href: `/pedidos/${history.oldestOwingOrderId}`,
+                },
+              owes && {
+                label: 'Enviar saldo',
+                disabled: !open.data,
+                onSelect: () => setSharing(true),
+              },
+              !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
+              { label: selling ? 'Editar' : 'Ver cadastro', onSelect: () => setEditing(true) },
+              selling && {
+                label: customer.archived ? 'Restaurar' : 'Arquivar',
+                disabled: archive.isPending,
+                onSelect: () => archive.mutate(),
+              },
+            ]}
+          />
+        }
+      />
       <KeyFigures
         figures={[
           {
@@ -243,7 +243,12 @@ function Orders({
                     </td>
                     <td className="whitespace-nowrap px-2 font-mono">
                       {balance > 0n ? (
-                        <span className="text-warning">{amount(balance)}</span>
+                        // Âmbar só quando a mercadoria já saiu (a regra da lista de pedidos).
+                        <span
+                          className={order.fulfillmentStatus === 'delivered' ? 'text-warning' : ''}
+                        >
+                          {amount(balance)}
+                        </span>
                       ) : (
                         <span className="text-text-muted">
                           {order.lifecycle === 'confirmed' ? 'pago' : '–'}

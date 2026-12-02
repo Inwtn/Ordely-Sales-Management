@@ -69,24 +69,46 @@ export const draftItemsOf = (order: OrderDto): DraftItem[] =>
   }));
 
 /** A primeira razão para não salvar, na ordem em que a tela é preenchida. */
+/** O campo que precisa de correção, para marcá-lo ao lado da mensagem. */
+export type OrderField = 'customer' | 'items' | 'price' | 'discount' | 'advance';
+
+export interface OrderProblem {
+  field: OrderField;
+  message: string;
+  /** Com `price`, o primeiro item sem preço. */
+  itemKey?: string;
+}
+
 export function problemWith(input: {
   customerId: string | undefined;
   items: readonly DraftItem[];
   discount: DiscountValues;
   advanceMinor: bigint;
   draft: boolean;
-}): string | null {
-  if (!input.customerId) return 'Escolha ou crie o cliente.';
-  if (input.items.length === 0) return 'Adicione ao menos um produto.';
-  if (!input.draft && input.items.some((item) => item.unitPriceMinor === 0n)) {
-    return 'Informe o preço de todos os produtos.';
+}): OrderProblem | null {
+  if (!input.customerId) return { field: 'customer', message: 'Escolha ou crie o cliente.' };
+  if (input.items.length === 0) {
+    return { field: 'items', message: 'Adicione ao menos um produto.' };
   }
-  if (!discountOf(input.discount)) return 'Informe um percentual entre 0 e 100.';
+  const unpriced = input.draft ? undefined : input.items.find((item) => item.unitPriceMinor === 0n);
+  if (unpriced) {
+    return {
+      field: 'price',
+      message: 'Informe o preço de todos os produtos.',
+      itemKey: unpriced.key,
+    };
+  }
+  if (!discountOf(input.discount)) {
+    return { field: 'discount', message: 'Informe um percentual entre 0 e 100.' };
+  }
   const totals = totalsOf(input.items, input.discount);
-  if (!totals) return 'O desconto não pode ser maior que o subtotal.';
-  if (input.draft && input.advanceMinor > 0n) return 'Um rascunho não recebe adiantamento.';
+  if (!totals)
+    return { field: 'discount', message: 'O desconto não pode ser maior que o subtotal.' };
+  if (input.draft && input.advanceMinor > 0n) {
+    return { field: 'advance', message: 'Um rascunho não recebe adiantamento.' };
+  }
   if (input.advanceMinor > totals.totalMinor) {
-    return 'O adiantamento não pode ser maior que o total.';
+    return { field: 'advance', message: 'O adiantamento não pode ser maior que o total.' };
   }
   return null;
 }

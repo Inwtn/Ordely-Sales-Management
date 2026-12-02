@@ -127,7 +127,7 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
       await refresh();
       notify('Lista fechada.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   const covered = cycle.rows.reduce((sum, row) => sum + Math.max(0, row.needed - row.missing), 0);
@@ -177,27 +177,17 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
           aside={
             <>
               {/* No desktop, o que mais há na lista; no celular, pelo menu. */}
-              <div
-                role="group"
-                aria-label="Ver"
-                className="hidden gap-0.5 rounded-md bg-surface-subtle p-0.5 md:flex"
-              >
-                {(Object.keys(VIEWS) as View[]).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={view === value}
-                    onClick={() => setView(value)}
-                    className={`h-9 rounded-sm px-3 text-[13px] font-semibold ${
-                      view === value
-                        ? 'bg-surface text-text shadow-sm'
-                        : 'text-text-muted hover:text-text'
-                    }`}
-                  >
-                    {VIEWS[value]}
-                  </button>
-                ))}
-              </div>
+              <StageTabs
+                inline
+                label="Ver"
+                className="max-md:hidden"
+                tabs={(Object.keys(VIEWS) as View[]).map((value) => ({
+                  value,
+                  label: VIEWS[value],
+                }))}
+                value={view}
+                onChange={setView}
+              />
               {actions}
             </>
           }
@@ -315,18 +305,28 @@ function CycleView({ cycle }: { cycle: CycleDto }) {
               )}
             </EmptyState>
           ) : (
-            <ul className="mt-1 mb-4 border-t border-border">
-              {visible.map((row) => (
-                <li key={row.productId} className="border-b border-border">
-                  <ProductLine
-                    row={row}
-                    category={categories.length > 1 && category === ALL ? categoryOf(row) : null}
-                    amount={amount}
-                    onOpen={() => setPanel({ productId: row.productId })}
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* Os valores da linha não têm rótulo próprio: o cabeçalho diz o que é cada um. */}
+              <div
+                aria-hidden
+                className="mt-2 hidden justify-end gap-6 pb-1.5 text-xs text-text-muted lg:flex"
+              >
+                <span className="w-28 text-right">Falta gastar</span>
+                <span className="hidden w-28 text-right xl:block">Gasto</span>
+              </div>
+              <ul className="mt-1 mb-4 border-t border-border lg:mt-0">
+                {visible.map((row) => (
+                  <li key={row.productId} className="border-b border-border">
+                    <ProductLine
+                      row={row}
+                      category={categories.length > 1 && category === ALL ? categoryOf(row) : null}
+                      amount={amount}
+                      onOpen={() => setPanel({ productId: row.productId })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
         <CycleResultSection cycleId={cycle.id} base={base} open={open} />
@@ -437,14 +437,22 @@ function ProductLine({
           <span className="text-xs text-text-muted">{row.bought} de sobra</span>
         )}
         <span className="text-right font-mono text-xs lg:w-28">
-          {row.missing > 0 && !row.unavailable
-            ? row.remainingEstimateMinor === null
-              ? 'sem estimativa'
-              : `≈ ${amount(row.remainingEstimateMinor)}`
-            : ''}
+          {row.missing > 0 && !row.unavailable ? (
+            <>
+              <span className="sr-only">Falta gastar: </span>
+              {row.remainingEstimateMinor === null
+                ? 'sem estimativa'
+                : `≈ ${amount(row.remainingEstimateMinor)}`}
+            </>
+          ) : null}
         </span>
         <span className="hidden w-28 text-right font-mono text-xs xl:block">
-          {row.spentMinor === '0' ? '' : amount(row.spentMinor)}
+          {row.spentMinor === '0' ? null : (
+            <>
+              <span className="sr-only">Gasto: </span>
+              {amount(row.spentMinor)}
+            </>
+          )}
         </span>
       </span>
     </button>

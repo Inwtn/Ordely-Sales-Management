@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader, Panel } from '@/components/page-header';
 import { Button, buttonClass } from '@/components/ui/button';
-import { Figures } from '@/components/ui/figures';
+import { KeyFigures } from '@/components/ui/key-figures';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pagination, useClientPages } from '@/components/ui/pagination';
 import { ListSkeleton } from '@/components/ui/record-list';
@@ -77,9 +77,9 @@ function Finance({ data }: { data: FinanceDto }) {
 
   return (
     <>
-      <Figures
+      <KeyFigures
         figures={[
-          { label: 'A receber', value: amount(data.receivableMinor), strong: true },
+          { label: 'A receber', value: amount(data.receivableMinor) },
           { label: 'Entradas no mês', value: amount(data.inflowMinor) },
           { label: 'Saídas no mês', value: amount(data.outflowMinor) },
           { label: 'Entradas menos saídas', value: amount(data.netMinor) },

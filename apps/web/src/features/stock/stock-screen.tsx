@@ -197,7 +197,7 @@ function Product({
       await refresh();
       notify('Sobra alocada aos pedidos mais antigos.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const { surplus, delivery } = row;
   const detailsId = `estoque-${row.productId}`;
@@ -285,7 +285,7 @@ function Details({ id, row, actions }: { id: string; row: StockRow; actions: Rea
       await refresh();
       notify('Compra excluída.');
     },
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
   const { surplus, delivery } = row;
 

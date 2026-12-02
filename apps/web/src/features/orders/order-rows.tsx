@@ -69,7 +69,11 @@ export function OrderRows({
                   {amount(order.totalMinor)}
                 </span>
                 <span
-                  className={`block whitespace-nowrap text-xs ${balance > 0n ? 'text-warning' : 'text-text-muted'}`}
+                  // Âmbar só para dinheiro parado (entregue e não pago, next-step.ts); um saldo
+                  // de pedido que nem foi comprado é o normal do negócio.
+                  className={`block whitespace-nowrap text-xs ${
+                    step.warn ? 'text-warning' : balance > 0n ? 'text-text' : 'text-text-muted'
+                  }`}
                 >
                   {balance > 0n
                     ? `falta ${amount(balance)}`

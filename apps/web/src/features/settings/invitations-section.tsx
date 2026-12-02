@@ -54,7 +54,7 @@ function CreatedInvitation({
               await navigator.clipboard.writeText(invitation.link);
               notify('Link copiado.');
             } catch {
-              notify('Não foi possível copiar o link.');
+              notify('Não foi possível copiar o link.', 'error');
             }
           }}
         >
@@ -116,7 +116,7 @@ export function InvitationsSection() {
         onSubmit={form.handleSubmit((values) => invite.mutate(values))}
       >
         <div className="flex-1">
-          <Field label="E-mail da pessoa" hint={<FormError message={error} />}>
+          <Field label="E-mail da pessoa" error={error}>
             <Input
               type="email"
               autoComplete="off"

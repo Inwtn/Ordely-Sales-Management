@@ -181,7 +181,7 @@ function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) =>
           className={`flex min-w-0 flex-col gap-1 px-4 py-4 ${step.tone}`}
         >
           <span className="text-[13px] font-semibold">{step.title}</span>
-          <span className="truncate font-mono text-[20px] font-bold leading-8 tracking-tighter sm:text-[24px] lg:text-[21px] xl:text-[27px] xl:leading-10 2xl:text-[30px]">
+          <span className="font-display truncate text-[20px] font-bold leading-8 sm:text-[24px] lg:text-[21px] xl:text-[27px] xl:leading-10 2xl:text-[30px]">
             {step.figure}
           </span>
           <span

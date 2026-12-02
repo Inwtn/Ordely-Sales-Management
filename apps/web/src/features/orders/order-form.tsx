@@ -23,6 +23,8 @@ import {
   type DiscountValues,
   type DraftItem,
   NO_DISCOUNT,
+  type OrderField,
+  type OrderProblem,
   discountInput,
   draftItemsOf,
   itemInput,
@@ -80,7 +82,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   const [advance, setAdvance] = useState(0n);
   const methods = acceptedMethods(organization.paymentMethods);
   const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<OrderProblem | null>(null);
   const [dirty, setDirty] = useState(false);
   // O item recém-adicionado sem preço recebe o cursor: é o próximo dado a informar.
   const [pricing, setPricing] = useState<string | null>(null);
@@ -207,7 +209,9 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   }
 
   const stale = save.error instanceof ApiError && save.error.code === 'ORDER_CHANGED';
-  const message = problem ?? (save.error ? errorMessage(save.error) : null);
+  const message = problem?.message ?? (save.error ? errorMessage(save.error) : null);
+  /** A mensagem também aparece junto do campo que precisa de correção. */
+  const errorAt = (field: OrderField) => (problem?.field === field ? problem.message : undefined);
 
   return (
     <div className="mx-auto max-w-[680px] pb-44 md:pb-0">
@@ -228,6 +232,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
           ) : (
             <CustomerPicker defaultOpen={!order && !dirty} onPick={change(setCustomer)} />
           )}
+          <FieldProblem message={errorAt('customer')} />
         </Panel>
 
         <Panel title="Produtos">
@@ -264,17 +269,22 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
                       <MoneyInput
                         label={`Preço de ${item.name}`}
                         currency={currency}
+                        aria-invalid={problem?.itemKey === item.key}
                         autoFocus={item.key === pricing}
                         value={item.unitPriceMinor}
                         onChange={(unitPriceMinor) => patchItem(item.key, { unitPriceMinor })}
                       />
                     </div>
                   </div>
+                  {problem?.itemKey === item.key ? (
+                    <FieldProblem message={problem.message} />
+                  ) : null}
                 </li>
               ))}
             </ul>
           ) : null}
           <ProductPicker currency={currency} onPick={addProduct} />
+          <FieldProblem message={errorAt('items')} />
         </Panel>
 
         <Panel title="Detalhes">
@@ -290,7 +300,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
                 ]}
                 onChange={(kind) => changeDiscount({ kind })}
               />
-              <Field label="Desconto">
+              <Field label="Desconto" error={errorAt('discount')}>
                 {discount.kind === 'amount' ? (
                   <MoneyInput
                     label="Desconto"
@@ -327,7 +337,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
           <div className="border-t border-border-strong py-1">
             <Disclosure title="Registrar adiantamento">
               <div className="grid grid-cols-2 gap-3 pb-3">
-                <Field label="Valor recebido">
+                <Field label="Valor recebido" error={errorAt('advance')}>
                   <MoneyInput
                     label="Adiantamento"
                     currency={currency}
@@ -364,7 +374,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
               ? ` (desconto de ${amount(totals.discountMinor)})`
               : ''}
           </span>
-          <span className="font-mono text-[30px] font-bold leading-9 tracking-tighter text-accent-text">
+          <span className="font-display text-[30px] font-bold leading-9 text-accent-text">
             {totals ? amount(totals.totalMinor) : '–'}
           </span>
         </div>
@@ -386,4 +396,9 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
       </div>
     </div>
   );
+}
+
+/** O erro junto do campo; o rodapé repete a mensagem, porque no celular o campo pode estar longe. */
+function FieldProblem({ message }: { message: string | undefined }) {
+  return message ? <p className="mt-1.5 text-[13px] text-danger">{message}</p> : null;
 }

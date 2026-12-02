@@ -19,6 +19,7 @@ export function PageHeader({
   description,
   actions,
   oneLine = false,
+  fullActions = false,
 }: {
   title: string;
   back?: Back;
@@ -26,6 +27,8 @@ export function PageHeader({
   actions?: ReactNode;
   /** Corta o título em vez de quebrar a linha, para a altura não depender do nome. */
   oneLine?: boolean;
+  /** Nas fichas: no celular, as ações descem para uma linha própria e dividem a largura. */
+  fullActions?: boolean;
 }) {
   return (
     <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-3 pt-2 md:mb-4 md:pt-1">
@@ -41,7 +44,13 @@ export function PageHeader({
         </h1>
         {description ? <p className="truncate text-[13px] text-text-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div
+          className={`flex flex-wrap items-center gap-2 ${fullActions ? 'max-md:basis-full max-md:*:flex-1' : ''}`}
+        >
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 }

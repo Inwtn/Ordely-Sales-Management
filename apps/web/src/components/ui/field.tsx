@@ -1,25 +1,62 @@
+'use client';
+
 import { Search } from 'lucide-react';
-import type { ComponentProps, ReactNode, TextareaHTMLAttributes } from 'react';
+import {
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+  cloneElement,
+  isValidElement,
+  useId,
+} from 'react';
 
 /** 16 px no mobile evita o zoom automático do iOS ao focar o campo. */
 export const controlClass =
   'control h-11 w-full min-w-0 rounded-sm border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-text-muted md:h-10 md:text-[14px]';
 
+/**
+ * Rótulo acima, ajuda abaixo; o erro toma o lugar da ajuda, marca o campo e fica ligado a ele,
+ * para o leitor de tela dizer o que fazer ao chegar no campo (WCAG 3.3.1).
+ */
 export function Field({
   label,
   hint,
+  error,
   children,
 }: {
   label: string;
   hint?: ReactNode;
+  error?: string | null | undefined;
   children: ReactNode;
 }) {
+  const id = useId();
+  const note = error ? (
+    <span id={id} className="text-[13px] text-danger">
+      {error}
+    </span>
+  ) : hint ? (
+    <span id={id} className="text-xs text-text-muted">
+      {hint}
+    </span>
+  ) : null;
+  const control =
+    note && isValidElement(children)
+      ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+          'aria-describedby': id,
+          ...(error ? { 'aria-invalid': true } : {}),
+        })
+      : children;
+  // A ajuda e o erro ficam fora do rótulo: dentro dele, entrariam no nome do campo e seriam lidos
+  // duas vezes, no nome e na descrição.
   return (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <FieldLabel>{label}</FieldLabel>
-      {children}
-      {hint ? <span className="text-xs text-text-muted">{hint}</span> : null}
-    </label>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <FieldLabel>{label}</FieldLabel>
+        {control}
+      </label>
+      {note}
+    </div>
   );
 }
 

@@ -196,10 +196,18 @@ a {
   outline-offset: 2px;
 }
 
+/*
+ * Movimento reduzido: nada se desloca, mas as mudanças de opacidade continuam, porque dizem que
+ * algo apareceu (DESIGN §8). A folha deixa de subir e só aparece.
+ */
 @media (prefers-reduced-motion: reduce) {
   * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color !important;
+  }
+
+  .sheet {
+    animation-name: fade-in;
   }
 }
 
@@ -209,7 +217,7 @@ a {
   left: 8px;
   z-index: 50;
   transform: translateY(-200%);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
   padding: 8px 16px;

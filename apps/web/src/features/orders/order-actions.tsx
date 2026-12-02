@@ -47,7 +47,7 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
   const confirm = useMutation({
     mutationFn: () => ordersApi.confirm(order.id),
     onSuccess: (saved) => apply(saved, 'Pedido confirmado.'),
-    onError: (error) => notify(error.message),
+    onError: (error) => notify(error.message, 'error'),
   });
 
   const draft = order.lifecycle === 'draft';
