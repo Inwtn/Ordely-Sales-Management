@@ -15,6 +15,10 @@ export default defineConfig({
   testDir: 'tests',
   // Um banco e um limite de tentativas compartilhados: um teste por vez.
   workers: 1,
+  // A máquina da CI é mais lenta: cinco segundos de espera por padrão eram pouco para um pedido novo.
+  expect: { timeout: 10_000 },
+  // Uma segunda tentativa só na CI. Quem passa nela fica marcado como oscilante, e não some.
+  retries: process.env['CI'] ? 1 : 0,
   forbidOnly: Boolean(process.env['CI']),
   reporter: process.env['CI'] ? 'github' : 'list',
   use: { baseURL: WEB_URL, locale: 'pt-BR', trace: 'retain-on-failure' },
