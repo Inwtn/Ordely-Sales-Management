@@ -258,6 +258,37 @@ a {
   border-color: var(--danger);
 }
 
+/*
+ * Tudo o que é clicável mostra a mão (o Tailwind 4 deixa botões com a seta comum). Na camada base,
+ * para uma classe `cursor-*` ainda poder mudar um caso.
+ */
+@layer base {
+  button,
+  summary,
+  select,
+  a[href],
+  label:has(> input:is([type='checkbox'], [type='radio'])),
+  input:is([type='checkbox'], [type='radio'], [type='file'], [type='color']),
+  :is(
+    [role='button'],
+    [role='tab'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='radio'],
+    [role='checkbox'],
+    [role='switch']
+  ) {
+    cursor: pointer;
+  }
+
+  :is(button, select, input):disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 .control:disabled,
 .control:read-only:is(input, textarea) {
   background: var(--surface-subtle);

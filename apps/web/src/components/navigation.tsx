@@ -147,19 +147,21 @@ export function Sidebar({
         // Recolhido, o nome vira a dica e o nome acessível.
         aria-label={collapsed ? label : undefined}
         title={collapsed ? label : undefined}
-        className={`flex h-9 items-center gap-2.5 rounded-md text-[13.5px] font-medium ${
-          collapsed ? 'w-9 justify-center' : 'px-2.5'
-        } ${
+        className={`flex h-9 items-center gap-2.5 overflow-hidden rounded-md px-[11.5px] text-[13.5px] font-medium ${
           active
             ? 'bg-surface-subtle text-text'
             : 'text-text-muted hover:bg-surface hover:text-text'
         }`}
       >
-        <Icon size={17} aria-hidden className={active ? 'text-accent-text' : ''} />
-        {collapsed ? null : label}
+        <Icon size={17} aria-hidden className={`shrink-0 ${active ? 'text-accent-text' : ''}`} />
+        <span className={`whitespace-nowrap ${fade}`}>{label}</span>
       </Link>
     );
   };
+  // Recolher anima a largura; nomes e títulos esmaecem no lugar, sem mudar a altura de nada.
+  const fade = `transition-[opacity,visibility] duration-200 motion-reduce:transition-none ${
+    collapsed ? 'invisible opacity-0' : ''
+  }`;
   const groups: [string | undefined, NavItem[]][] = [];
   for (const item of items) {
     const last = groups.at(-1);
@@ -169,8 +171,8 @@ export function Sidebar({
 
   return (
     <aside
-      className={`ink-surface sticky top-0 hidden h-dvh shrink-0 flex-col gap-3 overflow-y-auto py-3 md:flex ${
-        collapsed ? 'w-14 items-center px-2' : 'w-[232px] px-3'
+      className={`ink-surface sticky top-0 hidden h-dvh shrink-0 flex-col gap-3 overflow-x-hidden overflow-y-auto px-2 py-3 transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex ${
+        collapsed ? 'w-14' : 'w-[232px]'
       }`}
     >
       <div className="flex items-center gap-1.5">
@@ -191,29 +193,38 @@ export function Sidebar({
             className="absolute text-text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           />
         </button>
-        {collapsed ? null : (
-          <Link href={home} className="text-[15px] font-bold tracking-[-0.02em]">
-            {messages.brand}
-          </Link>
-        )}
+        <Link
+          href={home}
+          tabIndex={collapsed ? -1 : undefined}
+          className={`whitespace-nowrap text-[15px] font-bold tracking-[-0.02em] ${fade}`}
+        >
+          {messages.brand}
+        </Link>
       </div>
       {newOrderHref ? (
         <Link
           href={newOrderHref}
           aria-label={collapsed ? messages.nav.newOrder : undefined}
           title={collapsed ? messages.nav.newOrder : undefined}
-          className={`flex h-9 items-center justify-center rounded-md bg-accent text-[13.5px] font-semibold text-on-accent hover:bg-accent-hover ${
-            collapsed ? 'w-9' : ''
-          }`}
+          className="relative flex h-9 items-center justify-center overflow-hidden rounded-md bg-accent text-[13.5px] font-semibold text-on-accent hover:bg-accent-hover"
         >
-          {collapsed ? <Plus size={18} aria-hidden /> : messages.nav.newOrder}
+          {/* O nome e o "+" trocam de lugar esmaecendo, enquanto o botão encolhe. */}
+          <span className={`whitespace-nowrap ${fade}`}>{messages.nav.newOrder}</span>
+          <Plus
+            size={18}
+            aria-hidden
+            className={`absolute transition-opacity duration-200 motion-reduce:transition-none ${collapsed ? 'opacity-100' : 'opacity-0'}`}
+          />
         </Link>
       ) : null}
       <nav aria-label="Principal" className="flex flex-col">
         {groups.map(([group, links]) => (
           <div key={group ?? links[0]?.href} className="flex flex-col gap-0.5 pb-3">
-            {group && !collapsed ? (
-              <p className="px-2.5 pb-1 pt-2 text-[11.5px] font-semibold text-text-muted">
+            {group ? (
+              <p
+                aria-hidden={collapsed || undefined}
+                className={`whitespace-nowrap px-2.5 pb-1 pt-2 text-[11.5px] font-semibold text-text-muted ${fade}`}
+              >
                 {group}
               </p>
             ) : null}
@@ -222,15 +233,13 @@ export function Sidebar({
         ))}
       </nav>
       {/* Configurações e a conta ficam juntas, no rodapé. */}
-      <div
-        className={`mt-auto flex flex-col gap-1 border-t border-border pt-3 ${collapsed ? 'items-center' : ''}`}
-      >
+      <div className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
         {footerItems.length > 0 ? (
           <nav aria-label="Configurações" className="flex flex-col gap-0.5">
             {footerItems.map(renderLink)}
           </nav>
         ) : null}
-        {collapsed ? null : account}
+        {account ? <div className={`min-w-[216px] ${fade}`}>{account}</div> : null}
       </div>
     </aside>
   );
