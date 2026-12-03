@@ -262,7 +262,7 @@ GET    /reports/purchase-cycles/{id}/summary
 **Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API (no mesmo projeto, com Services, em beta), Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
 Consequências para a API, que passa a rodar como função: sem estado em memória entre requisições, conexão com o banco por agrupador e nenhum processo de longa duração. Alternativa avaliada: Railway (US$ 5 ou mais, sempre ligado, sem adaptação).
 
-**CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build → API empacotada → E2E`. A publicação é feita pela integração da Vercel com o GitHub.
+**CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build → API empacotada`. Os testes de navegador (E2E) e o ensaio do backup rodam uma vez por noite e pelo botão "Run workflow" (decidido pelo dono do projeto em 03/12/2026, para o push não esperar por eles). Mudança só em documentação não dispara a CI. A publicação é feita pela integração da Vercel com o GitHub, sem esperar a CI.
 
 **Migrations:** `prisma migrate deploy` em etapa de release, antes de a nova versão receber tráfego. Migrations só aditivas entre versões consecutivas (expand/contract) para evitar downtime.
 

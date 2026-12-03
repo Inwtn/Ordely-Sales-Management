@@ -1,12 +1,21 @@
 name: CI
 
+# A cada push e PR, as checagens rápidas e os testes da API (alguns minutos). Os testes de
+# navegador e o ensaio do backup rodam uma vez por noite e pelo botão "Run workflow" (decidido
+# pelo dono do projeto em 03/12/2026). Mudança só em documentação não dispara nada.
 on:
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+  schedule:
+    # 06:00 UTC, 03:00 em Brasília.
+    - cron: '0 6 * * *'
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -54,7 +63,37 @@ jobs:
           cd "$RUNNER_TEMP"
           node main.js > api.log 2>&1 &
           curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3299/api/v1/health || { cat api.log; exit 1; }
-      # Contas e cadastros percorridos no navegador, em desktop e celular, com WCAG 2.1 AA.
+
+  browser:
+    # Só à noite e pelo botão: o push publica sem esperar por isto.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ordely
+          POSTGRES_PASSWORD: ordely
+          POSTGRES_DB: ordely
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ordely"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ordely:ordely@localhost:5432/ordely
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ordely/api exec prisma generate
+      - run: pnpm db:migrate
+      - run: pnpm build
+      # Os fluxos principais no navegador, em desktop e celular, com WCAG 2.2 AA.
       - run: pnpm --filter @ordely/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @ordely/e2e e2e
       # A cópia diária do banco precisa abrir: ensaio completo, da cópia cifrada à restauração conferida.
