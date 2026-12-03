@@ -1,12 +1,15 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
-  CurrencyRateInput,
+  CurrencyRateData,
   CurrencyRatesDto,
   ExpenseData,
   ExpenseListDto,
   ExpenseQuery,
 } from '@ordely/contracts';
+import { rateSourceSchema } from '@ordely/contracts';
+import { SUPPORTED_CURRENCIES, isCurrencyCode, quoteKindsFor } from '@ordely/domain';
 import { monthDates } from '../../infrastructure/business-time.js';
+import { MarketQuotes } from '../../infrastructure/market-quotes.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -27,10 +30,12 @@ export class ExpensesService {
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
     private readonly ledger: AllocationLedger,
+    private readonly quotes: MarketQuotes,
   ) {}
 
   /** As despesas gerais, de um mês ou de sempre. */
   async list({ month }: ExpenseQuery): Promise<ExpenseListDto> {
+    await this.quotes.ensureFresh(this.prisma);
     const range = month ? monthDates(month) : undefined;
     const rows = await this.prisma.expense.findMany({
       where: { purchaseCycleId: null, ...(range ? { incurredOn: range } : {}) },
@@ -99,27 +104,74 @@ export class ExpensesService {
   }
 
   async rates(): Promise<CurrencyRatesDto> {
+    await this.quotes.ensureFresh(this.prisma);
+    const base = await baseCurrencyOf(this.prisma);
     const configured = await this.prisma.currencyRate.findMany();
+    const quoted = await this.prisma.marketQuote.findMany({ where: { quoteCurrency: base } });
+    const quotes: CurrencyRatesDto['quotes'] = {};
+    for (const currency of SUPPORTED_CURRENCIES) {
+      if (!isCurrencyCode(base)) break;
+      for (const kind of quoteKindsFor(currency, base)) {
+        const row = quoted.find((quote) => quote.currency === currency && quote.kind === kind);
+        if (!row) continue;
+        quotes[currency] = {
+          ...quotes[currency],
+          [kind]: {
+            rate: row.rate.toFixed(),
+            provider: row.provider,
+            quotedAt: row.quotedAt.toISOString(),
+          },
+        };
+      }
+    }
     return {
-      configured: Object.fromEntries(
-        configured.map((rate) => [rate.currency, rate.rateToBase.toFixed()]),
+      settings: Object.fromEntries(
+        configured.map((rate) => [
+          rate.currency,
+          {
+            source: rateSourceSchema.parse(rate.source),
+            rate: rate.rateToBase?.toFixed() ?? null,
+            markupPercent: rate.markupPercent.toFixed(),
+          },
+        ]),
       ),
       suggested: await suggestedRates(this.prisma),
+      quotes,
     };
   }
 
-  async setRate({ currency, rate }: CurrencyRateInput): Promise<CurrencyRatesDto> {
+  async setRate({
+    currency,
+    source,
+    rate,
+    markupPercent,
+  }: CurrencyRateData): Promise<CurrencyRatesDto> {
     const { organizationId } = this.tenant.require();
     await this.prisma.$transaction(async (tx) => {
       await this.ledger.lock(tx);
-      if (currency === (await baseCurrencyOf(tx))) {
+      const base = await baseCurrencyOf(tx);
+      if (currency === base) {
         throw new ValidationFailed([
           { path: 'currency', message: 'A moeda em que você vende não precisa de taxa.' },
         ]);
       }
+      if (
+        source !== 'manual' &&
+        !(
+          isCurrencyCode(base) &&
+          isCurrencyCode(currency) &&
+          quoteKindsFor(currency, base).includes(source)
+        )
+      ) {
+        throw new ValidationFailed([
+          { path: 'source', message: 'Não há essa cotação para esta moeda. Digite a taxa.' },
+        ]);
+      }
       await tx.currencyRate.deleteMany({ where: { currency } });
-      if (rate) {
+      if (source === 'manual' && rate) {
         await tx.currencyRate.create({ data: { organizationId, currency, rateToBase: rate } });
+      } else if (source !== 'manual') {
+        await tx.currencyRate.create({ data: { organizationId, currency, source, markupPercent } });
       }
     });
     return this.rates();

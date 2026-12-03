@@ -70,7 +70,7 @@ Aprovado em maquete pelo dono do projeto, depois de duas rodadas (a primeira rep
 - **Menu lateral escuro e largo (232 px)**, com ícone e nome, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos). A marca no alto, "Novo pedido" logo abaixo; Configurações e a conta no rodapé. Recolhe numa faixa só com os ícones, pelo símbolo da marca.
 - **O conteúdo num painel claro sobre um fundo mais escuro** (`--canvas`), com 8 px de margem e borda fina, no desktop.
 - **Ícones só no menu e nos controles que precisam deles** (buscar, fechar, abrir e recolher, remover). Botões, títulos, abas e listas ficam só com texto.
-- **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só no gráfico do painel, nas idades de "A receber" e no progresso de uma lista de compras.
+- **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só no gráfico do painel e no progresso de uma lista de compras.
 - **Títulos mais leves**: tela em 26 px e seção em 14 px, peso 600; o número em destaque na cor do texto, não em violeta.
 
 ### Referências de aprendizado (sem copiar)
@@ -322,6 +322,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 ### Configurações
 - Três abas: **Loja** (organização, contato, vendas, mensagens, logo, pedidos do site (as chaves de API), e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
 - Cada bloco salva o que é dele, com o botão no próprio bloco.
+- **Taxas de câmbio** (03/12/2026): uma linha por moeda com "1 USD", o nome e, na linha de apoio, a cotação em uso e a hora ("5,6539 (hoje, 16:21) · com margem: 5,8801"), ou "última usada" quando nada foi escolhido. À direita, a origem (Digitada, Comercial, Turismo — só as que existem para a moeda), o campo da taxa (Digitada) ou da margem em % (cotações) e "Salvar". No celular, os controles descem para a linha de baixo.
 - **Plano** (todos veem; só o Proprietário exporta): plano e situação, uso de pessoas e de pedidos do mês e o botão "Exportar meus dados". "Pedidos do site" fora do plano mostra o que falta, em vez de sumir.
 - **Faixa de aviso** no topo do app: limite de pedidos perto ou passado, atraso, teste acabando e somente leitura. Informa e diz o que fazer; não bloqueia a leitura.
 - **Administração** (`/admin`, só quem cuida da plataforma, no menu da conta): lista das lojas com plano, situação e pessoas, e uma folha para editar. Não mostra pedidos, clientes nem valores.
@@ -335,7 +336,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Redesenhado em 03/12/2026 (maquete aprovada pelo dono do projeto), no lugar da faixa de etapas e da tabela de meses.
 - **À esquerda, o mês**: "Vendido em <mês>" como o número da tela, a variação sobre o mês anterior e os pedidos; abaixo, recebido, lucro realizado e ticket médio. Depois, **o gráfico dos seis meses**: uma série só (vendido), o mês escolhido em violeta com o valor escrito e os outros em cinza; ao passar o mouse, vendido, recebido e pedidos do mês. A tabela com todos os números (vendas, recebido, lucro realizado, pedidos, ticket médio e a variação) fica em "Ver os números dos seis meses" e é o que o leitor de tela lê.
 - **À direita (no celular, antes), "Para fazer"** (PRODUCT §8): comprar (as unidades e os pedidos sem lista), atrasados, rascunhos (confirmados na própria linha), prontos, entregues com saldo e indisponíveis. Cada assunto se abre nos itens com a ação direta.
-- **Embaixo, três colunas**: "A receber" (o total e uma barra por idade do saldo, âmbar só acima de 30 dias), "Quem mais deve" (os cinco maiores, com a data do mais antigo) e "Mais vendidos" (produtos, categorias ou clientes, com a parte de cada um).
+- **Embaixo, três colunas**: "A receber" (o total e uma linha por idade do saldo, com os pedidos, o valor e a parte do total, sem barras; o valor acima de 30 dias em âmbar), "Quem mais deve" (os cinco maiores, com a data do mais antigo) e "Mais vendidos" (produtos, categorias ou clientes, com a parte de cada um).
 - Quem não vê o financeiro fica com as contagens do mês (pedidos, prontos e com saldo) e "Para fazer".
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 

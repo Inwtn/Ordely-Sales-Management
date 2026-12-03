@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ENV, type Env, loadEnv } from './env.js';
 import { GmailTransport } from './gmail.js';
 import { Mailer, createMailer } from './mailer.js';
+import { MarketQuotes, QuoteFeed } from './market-quotes.js';
 import { PrismaService } from './prisma.service.js';
 import { TenantContext } from './tenant-context.js';
 import { TENANT_PRISMA, createTenantPrisma } from './tenant-prisma.js';
@@ -18,12 +19,23 @@ import { TENANT_PRISMA, createTenantPrisma } from './tenant-prisma.js';
       useFactory: createTenantPrisma,
     },
     GmailTransport,
+    QuoteFeed,
+    MarketQuotes,
     {
       provide: Mailer,
       inject: [ENV, GmailTransport],
       useFactory: (env: Env, gmail: GmailTransport) => createMailer(env, gmail),
     },
   ],
-  exports: [ENV, PrismaService, TenantContext, TENANT_PRISMA, Mailer, GmailTransport],
+  exports: [
+    ENV,
+    PrismaService,
+    TenantContext,
+    TENANT_PRISMA,
+    Mailer,
+    GmailTransport,
+    QuoteFeed,
+    MarketQuotes,
+  ],
 })
 export class InfrastructureModule {}

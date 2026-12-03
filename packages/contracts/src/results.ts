@@ -1,3 +1,4 @@
+import { QUOTE_KINDS, RATE_SOURCES, isMarkupPercent } from '@ordely/domain';
 import { z } from 'zod';
 import { requiredName } from './fields.js';
 import { currencySchema, moneySchema } from './money.js';
@@ -91,15 +92,52 @@ export const cycleResultSchema = z.object({
 });
 export type CycleResultDto = z.infer<typeof cycleResultSchema>;
 
-export const currencyRateInputSchema = z.object({
-  currency: currencySchema,
-  /** `null` volta a sugerir a última taxa usada. */
-  rate: exchangeRateSchema.nullable(),
+export const rateSourceSchema = z.enum(RATE_SOURCES);
+export const quoteKindSchema = z.enum(QUOTE_KINDS);
+const markupPercentSchema = z
+  .string()
+  .refine(isMarkupPercent, 'Informe uma margem de 0 a 100%, como 4 ou 6,38.');
+
+export const currencyRateInputSchema = z
+  .object({
+    currency: currencySchema,
+    /** Taxa digitada (`manual`) ou a cotação do dia, que se atualiza sozinha. */
+    source: rateSourceSchema.default('manual'),
+    /** Só no modo manual. `null` volta a sugerir a última taxa usada. */
+    rate: exchangeRateSchema.nullable().default(null),
+    /** Acrescida à cotação (spread, IOF). Ignorada no modo manual. */
+    markupPercent: markupPercentSchema.default('0'),
+  })
+  .refine((input) => input.source === 'manual' || input.rate === null, {
+    path: ['rate'],
+    message: 'Com a cotação do dia, a taxa não é digitada.',
+  });
+export type CurrencyRateInput = z.input<typeof currencyRateInputSchema>;
+export type CurrencyRateData = z.output<typeof currencyRateInputSchema>;
+
+export const marketQuoteSchema = z.object({
+  rate: z.string(),
+  /** Quem informou a cotação. */
+  provider: z.string(),
+  /** Hora da cotação segundo a fonte. */
+  quotedAt: z.iso.datetime(),
 });
-export type CurrencyRateInput = z.infer<typeof currencyRateInputSchema>;
+export type MarketQuoteDto = z.infer<typeof marketQuoteSchema>;
+
+export const currencyRateSettingSchema = z.object({
+  source: rateSourceSchema,
+  /** Taxa digitada; nula nos modos automáticos. */
+  rate: z.string().nullable(),
+  markupPercent: z.string(),
+});
+export type CurrencyRateSettingDto = z.infer<typeof currencyRateSettingSchema>;
 
 export const currencyRatesSchema = z.object({
-  configured: z.partialRecord(currencySchema, z.string()),
+  /** O que a loja escolheu para cada moeda; sem entrada, vale a última taxa usada. */
+  settings: z.partialRecord(currencySchema, currencyRateSettingSchema),
+  /** A taxa que os formulários e as estimativas usam agora. */
   suggested: z.partialRecord(currencySchema, z.string()),
+  /** Cotações do dia disponíveis para a moeda base da loja, sem a margem. */
+  quotes: z.partialRecord(currencySchema, z.partialRecord(quoteKindSchema, marketQuoteSchema)),
 });
 export type CurrencyRatesDto = z.infer<typeof currencyRatesSchema>;

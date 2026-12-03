@@ -6,6 +6,7 @@ import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { type GmailAccount, GmailTransport } from '../../src/infrastructure/gmail.js';
 import { type Email, Mailer } from '../../src/infrastructure/mailer.js';
+import { type FetchedQuote, QuoteFeed } from '../../src/infrastructure/market-quotes.js';
 import { PrismaService } from '../../src/infrastructure/prisma.service.js';
 
 export const databaseUrl = process.env['TEST_DATABASE_URL'];
@@ -22,6 +23,19 @@ export class MemoryGmail {
     if (this.refused.has(account.appPassword)) return Promise.reject(new Error('EAUTH'));
     this.sent.push({ account, fromName, email });
     return Promise.resolve();
+  }
+}
+
+/** Cotações de mentira: nenhum teste sai para a rede. */
+export class MemoryQuoteFeed {
+  quotes: FetchedQuote[] = [];
+  failing = false;
+  calls = 0;
+
+  fetch(): Promise<FetchedQuote[]> {
+    this.calls += 1;
+    if (this.failing) return Promise.reject(new Error('offline'));
+    return Promise.resolve(this.quotes);
   }
 }
 
@@ -64,23 +78,26 @@ export async function createTestApp(env: Record<string, string> = {}) {
   setTestEnv(env);
   const mailer = new MemoryMailer();
   const gmail = new MemoryGmail();
+  const quoteFeed = new MemoryQuoteFeed();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Mailer)
     .useValue(mailer)
     .overrideProvider(GmailTransport)
     .useValue(gmail)
+    .overrideProvider(QuoteFeed)
+    .useValue(quoteFeed)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app);
   await app.init();
-  return { app, mailer, gmail, prisma: app.get(PrismaService) };
+  return { app, mailer, gmail, quoteFeed, prisma: app.get(PrismaService) };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE users, verifications, rate_limits, organizations, audit_events CASCADE',
+    'TRUNCATE users, verifications, rate_limits, market_quotes, organizations, audit_events CASCADE',
   );
 }
 

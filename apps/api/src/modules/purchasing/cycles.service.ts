@@ -7,6 +7,7 @@ import {
   type ProposalDto,
   cycleSummarySchema,
 } from '@ordely/contracts';
+import { MarketQuotes } from '../../infrastructure/market-quotes.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { AllocationLedger } from '../fulfillment/ledger.js';
@@ -25,10 +26,12 @@ export class CyclesService {
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
     private readonly ledger: AllocationLedger,
+    private readonly quotes: MarketQuotes,
   ) {}
 
   /** Abertos primeiro, depois os mais recentes. */
   async list(): Promise<CycleSummaryDto[]> {
+    await this.quotes.ensureFresh(this.prisma);
     const cycles = await this.prisma.purchaseCycle.findMany({
       orderBy: [{ status: 'asc' }, { startsOn: 'desc' }, { createdAt: 'desc' }],
       take: LISTED_CYCLES,
@@ -42,7 +45,8 @@ export class CyclesService {
     return summaries;
   }
 
-  get(id: string): Promise<CycleDto> {
+  async get(id: string): Promise<CycleDto> {
+    await this.quotes.ensureFresh(this.prisma);
     return readCycle(this.prisma, id);
   }
 

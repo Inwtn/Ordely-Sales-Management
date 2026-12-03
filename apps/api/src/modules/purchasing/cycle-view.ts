@@ -15,6 +15,7 @@ type Reader = Pick<
   | 'allocation'
   | 'organization'
   | 'currencyRate'
+  | 'marketQuote'
 >;
 
 const itemSelect = {

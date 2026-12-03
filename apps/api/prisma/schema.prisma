@@ -670,11 +670,15 @@ model Expense {
 }
 
 /// Taxa definida pela organização, só como sugestão nos formulários e nas estimativas.
+/// `manual` guarda a taxa digitada; `commercial` e `tourism` seguem a cotação do dia
+/// (MarketQuote) com a margem da loja.
 model CurrencyRate {
   id             String   @id @default(uuid(7)) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   currency       String   @db.Char(3)
-  rateToBase     Decimal  @map("rate_to_base") @db.Decimal(20, 10)
+  source         String   @default("manual")
+  rateToBase     Decimal? @map("rate_to_base") @db.Decimal(20, 10)
+  markupPercent  Decimal  @default(0) @map("markup_percent") @db.Decimal(5, 2)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -682,6 +686,22 @@ model CurrencyRate {
   @@unique([organizationId, id])
   @@unique([organizationId, currency])
   @@map("currency_rates")
+}
+
+/// Cotação do dia, igual para todas as lojas: não pertence a nenhuma organização.
+model MarketQuote {
+  currency      String   @db.Char(3)
+  quoteCurrency String   @map("quote_currency") @db.Char(3)
+  kind          String
+  rate          Decimal  @db.Decimal(20, 10)
+  /// Quem informou a cotação (ex.: awesomeapi).
+  provider      String
+  /// Hora da cotação segundo a fonte.
+  quotedAt      DateTime @map("quoted_at") @db.Timestamptz
+  fetchedAt     DateTime @map("fetched_at") @db.Timestamptz
+
+  @@id([currency, quoteCurrency, kind])
+  @@map("market_quotes")
 }
 
 // Auditoria: somente inserção (um gatilho no banco rejeita alterações).

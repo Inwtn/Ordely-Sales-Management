@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { LeftoverListDto, WriteOffInput } from '@ordely/contracts';
 import { costInBase } from '@ordely/domain';
+import { MarketQuotes } from '../../infrastructure/market-quotes.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { AllocationLedger } from '../fulfillment/ledger.js';
@@ -18,10 +19,12 @@ export class LeftoversService {
     private readonly tenant: TenantContext,
     private readonly audit: AuditLog,
     private readonly ledger: AllocationLedger,
+    private readonly quotes: MarketQuotes,
   ) {}
 
   /** O estoque leve: as sobras e as unidades que esperam entrega. */
   async list(): Promise<LeftoverListDto> {
+    await this.quotes.ensureFresh(this.prisma);
     const surplus = await this.ledger.surplus(this.prisma);
     const reserved = await this.ledger.reserved(this.prisma);
     const productIds = [...new Set(surplus.map((line) => line.productId))];

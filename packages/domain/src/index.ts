@@ -2,6 +2,7 @@ export * from './access.js';
 export * from './plans.js';
 export * from './currency.js';
 export * from './exchange-rate.js';
+export * from './market-rate.js';
 export * from './money.js';
 export * from './rounding.js';
 export * from './allocation.js';

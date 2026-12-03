@@ -46,6 +46,7 @@
 | Erros | Sentry (web e api) | mantido | |
 | Logs | pino, JSON estruturado | adicionado | Logs com `requestId`, `organizationId` e `userId`. |
 | E-mail | Gmail por SMTP (`nodemailer`); Resend como alternativa | adicionado | Confirmação de conta, convites e recuperação de senha. |
+| Cotações de câmbio | AwesomeAPI (`economia.awesomeapi.com.br`, gratuita, sem chave) | adicionado (03/12/2026) | Comercial e turismo contra o real. Sem agendador: `MarketQuotes.ensureFresh` busca na leitura quando a loja usa cotação automática e a guardada passou de 30 min (timeout de 4 s; depois de uma falha, espera 5 min e vale a última). Endereço fixo; nos testes, `QuoteFeed` é trocado por uma fonte em memória. |
 | Redis + BullMQ | — | **adiado** | Nenhum job no MVP justifica. Ver ADR-008. |
 | S3 / R2 | — | **adiado** | Sem upload de imagem no MVP. Entra junto com imagens de produto. |
 | PWA | Manifest + ícones | **reduzido** | Instalação na tela inicial, sim. Service worker com cache offline fica para depois do piloto (ADR-011). |

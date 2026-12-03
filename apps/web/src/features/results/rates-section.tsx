@@ -1,28 +1,35 @@
 'use client';
 
 import type { CurrencyRatesDto } from '@ordely/contracts';
-import { type CurrencyCode, SUPPORTED_CURRENCIES } from '@ordely/domain';
+import {
+  type CurrencyCode,
+  type RateSource,
+  SUPPORTED_CURRENCIES,
+  isMarkupPercent,
+} from '@ordely/domain';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { parseRateInput } from '@/features/purchasing/list-logic';
 import { useRefreshPurchasing } from '@/features/purchasing/refresh';
 import { QueryState, Section } from '@/features/settings/section';
 import { RATES_KEY, resultsApi } from './api';
+import { localRate, rateStatus, sourceOptions } from './rates-logic';
 
 const names = new Intl.DisplayNames('pt-BR', { type: 'currency' });
-const local = (rate: string | undefined) => rate?.replace('.', ',') ?? '';
 
 export function RatesSection({ base }: { base: CurrencyCode }) {
   const rates = useQuery({ queryKey: RATES_KEY, queryFn: resultsApi.rates });
   return (
     <Section title="Taxas de câmbio">
       <p className="border-b border-border pb-3 text-xs text-text-muted">
-        Sugestão para compras, despesas e estimativas. Em branco, vale a última taxa usada. Compras
-        já registradas não mudam.
+        Sugestão para compras, despesas e estimativas dos pedidos. Comercial e turismo seguem a
+        cotação do dia e se atualizam sozinhas; a margem cobre spread e IOF. Sem escolha, vale a
+        última taxa usada. Compras e despesas já registradas não mudam.
       </p>
       {rates.data ? (
         <ul className="divide-y divide-border">
@@ -48,42 +55,80 @@ function RateRow({
 }) {
   const notify = useToast();
   const refresh = useRefreshPurchasing();
-  const saved = local(rates.configured[code]);
-  const [text, setText] = useState(saved);
+  const setting = rates.settings[code];
+  const savedSource = setting?.source ?? 'manual';
+  const savedRate = localRate(setting?.rate);
+  const savedMargin =
+    setting && setting.markupPercent !== '0' ? localRate(setting.markupPercent) : '';
+  const [source, setSource] = useState<RateSource>(savedSource);
+  const [text, setText] = useState(savedRate);
+  const [margin, setMargin] = useState(savedMargin);
   const [problem, setProblem] = useState<string>();
   const save = useMutation({
-    mutationFn: (rate: string | null) => resultsApi.setRate({ currency: code, rate }),
+    mutationFn: resultsApi.setRate,
     onSuccess: async () => {
       await refresh();
       notify('Taxa salva.');
     },
   });
+  const manual = source === 'manual';
+  const changed = source !== savedSource || (manual ? text !== savedRate : margin !== savedMargin);
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    const rate = text.trim() ? parseRateInput(text) : null;
-    const invalid = text.trim() && !rate;
-    setProblem(invalid ? 'Informe uma taxa como 5,43.' : undefined);
-    if (!invalid) save.mutate(rate);
+    if (manual) {
+      const rate = text.trim() ? parseRateInput(text) : null;
+      const invalid = Boolean(text.trim()) && !rate;
+      setProblem(invalid ? 'Informe uma taxa como 5,43.' : undefined);
+      if (!invalid) save.mutate({ currency: code, source, rate });
+      return;
+    }
+    const markupPercent = margin.trim().replace(',', '.') || '0';
+    const invalid = !isMarkupPercent(markupPercent);
+    setProblem(invalid ? 'Informe uma margem de 0 a 100%, como 4 ou 6,38.' : undefined);
+    if (!invalid) save.mutate({ currency: code, source, markupPercent });
   }
-  const last = rates.configured[code] ? undefined : rates.suggested[code];
+
+  const status = rateStatus(code, rates, new Date());
   return (
     <li className="py-2.5">
-      <form noValidate className="flex items-center gap-2" onSubmit={submit}>
-        <span className="min-w-0 flex-1">
+      <form noValidate className="flex flex-wrap items-center gap-2" onSubmit={submit}>
+        <span className="min-w-40 flex-1">
           <span className="block font-semibold">1 {code}</span>
-          <span className="block truncate text-xs text-text-muted">
+          <span className="block text-xs text-text-muted">
             {names.of(code)}
-            {last ? ` · última: ${local(last)}` : ''}
+            {status ? ` · ${status}` : ''}
           </span>
         </span>
-        <Input
-          aria-label={`Taxa de ${code} em ${base}`}
-          inputMode="decimal"
-          className="w-28! text-right"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+        <Select
+          label={`Origem da taxa de ${code}`}
+          className="w-32!"
+          value={source}
+          options={sourceOptions(code, base)}
+          onChange={setSource}
         />
-        <Button type="submit" disabled={save.isPending || text === saved}>
+        {manual ? (
+          <Input
+            aria-label={`Taxa de ${code} em ${base}`}
+            inputMode="decimal"
+            className="w-28! text-right"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        ) : (
+          <span className="flex w-28 items-center gap-1">
+            <Input
+              aria-label={`Margem sobre a cotação de ${code}, em %`}
+              inputMode="decimal"
+              placeholder="0"
+              className="text-right"
+              value={margin}
+              onChange={(event) => setMargin(event.target.value)}
+            />
+            <span className="text-text-muted">%</span>
+          </span>
+        )}
+        <Button type="submit" disabled={save.isPending || !changed}>
           Salvar
         </Button>
       </form>

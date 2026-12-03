@@ -14,7 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  type CurrencyRateInput,
+  type CurrencyRateData,
   type CycleData,
   type ExpenseData,
   type ExpenseQuery,
@@ -227,7 +227,7 @@ export class CurrencyRatesController {
 
   @Put()
   @Requires('store.manage')
-  set(@Body(new ZodPipe(currencyRateInputSchema)) input: CurrencyRateInput) {
+  set(@Body(new ZodPipe(currencyRateInputSchema)) input: CurrencyRateData) {
     return this.expenses.setRate(input);
   }
 }

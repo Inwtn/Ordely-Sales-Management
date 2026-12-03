@@ -7,6 +7,7 @@ import {
   itemCost,
   orderResult,
 } from '@ordely/domain';
+import { MarketQuotes } from '../../infrastructure/market-quotes.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { baseCurrencyOf, suggestedRates } from '../purchasing/currency.js';
@@ -35,6 +36,7 @@ export class ResultsService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
     private readonly tenant: TenantContext,
+    private readonly quotes: MarketQuotes,
   ) {}
 
   private seesProfit(): boolean {
@@ -42,6 +44,7 @@ export class ResultsService {
   }
 
   async order(orderId: string): Promise<OrderResultDto> {
+    await this.quotes.ensureFresh(this.prisma);
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -140,6 +143,7 @@ export class ResultsService {
   }
 
   async cycle(cycleId: string): Promise<CycleResultDto> {
+    await this.quotes.ensureFresh(this.prisma);
     const cycle = await this.prisma.purchaseCycle.findUnique({ where: { id: cycleId } });
     if (!cycle) throw new NotFoundException();
     const base = await baseCurrencyOf(this.prisma);

@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { CycleDto, CycleResultDto, OrderDto, OrderResultDto } from '@ordely/contracts';
+import type {
+  CurrencyRatesDto,
+  CycleDto,
+  CycleResultDto,
+  ExpenseListDto,
+  OrderDto,
+  OrderResultDto,
+} from '@ordely/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MarketQuotes } from '../src/infrastructure/market-quotes.js';
 import {
   type Client,
   type TestApp,
@@ -239,15 +247,108 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
   it('suggests the rate the organization set, falling back to the last one used', async () => {
     const cycle = await newCycle();
     await buy(cycle, fone, 1, '100', 'USD', '5.5');
-    const rates = () => read<{ configured: object; suggested: object }>('currency-rates');
-    expect(await rates()).toEqual({ configured: {}, suggested: { USD: '5.5' } });
+    const rates = () => read<CurrencyRatesDto>('currency-rates');
+    expect(await rates()).toEqual({ settings: {}, suggested: { USD: '5.5' }, quotes: {} });
     const put = (currency: string, rate: string | null) =>
       ana.put('/api/v1/currency-rates').send({ currency, rate });
     await put('USD', '5.2').expect(200);
-    expect(await rates()).toEqual({ configured: { USD: '5.2' }, suggested: { USD: '5.2' } });
+    expect(await rates()).toMatchObject({
+      settings: { USD: { source: 'manual', rate: '5.2', markupPercent: '0' } },
+      suggested: { USD: '5.2' },
+    });
     await put('USD', null).expect(200);
     expect((await rates()).suggested).toEqual({ USD: '5.5' });
     await put('BRL', '1').expect(400);
+  });
+
+  describe('daily quotes', () => {
+    const quotedAt = new Date('2026-12-03T16:21:06Z');
+    const quote = (currency: string, kind: 'commercial' | 'tourism', rate: string) => ({
+      currency,
+      quoteCurrency: 'BRL',
+      kind,
+      rate,
+      quotedAt,
+    });
+    const choose = (body: object) => ana.put('/api/v1/currency-rates').send(body);
+    const rates = () => read<CurrencyRatesDto>('currency-rates');
+    /** Faz as cotações guardadas passarem de meia hora. */
+    const age = () =>
+      context.prisma.marketQuote.updateMany({
+        data: { fetchedAt: new Date(Date.now() - 60 * 60 * 1000) },
+      });
+
+    beforeEach(() => {
+      context.quoteFeed.failing = false;
+      context.quoteFeed.calls = 0;
+      context.quoteFeed.quotes = [
+        quote('USD', 'commercial', '5.6539'),
+        quote('USD', 'tourism', '6.04958'),
+        quote('PYG', 'commercial', '0.000913'),
+      ];
+    });
+
+    it('follows the chosen quote with the store margin, with its source and time', async () => {
+      // Sem nenhuma moeda automática, a fonte não é consultada.
+      await rates();
+      expect(context.quoteFeed.calls).toBe(0);
+
+      await choose({ currency: 'USD', source: 'commercial' }).expect(200);
+      expect(await rates()).toMatchObject({
+        settings: { USD: { source: 'commercial', rate: null, markupPercent: '0' } },
+        suggested: { USD: '5.6539' },
+        quotes: {
+          USD: {
+            commercial: {
+              rate: '5.6539',
+              provider: 'awesomeapi',
+              quotedAt: quotedAt.toISOString(),
+            },
+            tourism: { rate: '6.04958' },
+          },
+        },
+      });
+      await choose({ currency: 'USD', source: 'tourism', markupPercent: '4' }).expect(200);
+      expect((await rates()).suggested).toEqual({ USD: '6.2915632' });
+      // A cotação guardada vale por meia hora: nada de buscar a cada leitura.
+      expect(context.quoteFeed.calls).toBe(1);
+    });
+
+    it('refuses quotes the source does not offer and typed rates in automatic mode', async () => {
+      await choose({ currency: 'PYG', source: 'tourism' }).expect(400);
+      await choose({ currency: 'USD', source: 'commercial', rate: '5' }).expect(400);
+      await choose({ currency: 'USD', source: 'commercial', markupPercent: '101' }).expect(400);
+      await choose({ currency: 'PYG', source: 'commercial', markupPercent: '2,5' }).expect(400);
+    });
+
+    it('updates order estimates by itself and never changes what was recorded', async () => {
+      await ana
+        .patch(`/api/v1/products/${fone}`)
+        .send({ estimatedCost: { amountMinor: '1000', currency: 'USD' } })
+        .expect(200);
+      const order = await sell([[fone, 2, '20000']]);
+      await expense({ amount: { amountMinor: '200', currency: 'USD' }, exchangeRate: '5.5' });
+      await choose({ currency: 'USD', source: 'commercial' }).expect(200);
+      expect((await resultOf(order)).estimatedCostMinor).toBe('11308');
+
+      // A cotação muda: a próxima leitura depois de meia hora já usa a nova.
+      context.quoteFeed.quotes = [quote('USD', 'commercial', '5.8')];
+      await age();
+      expect((await resultOf(order)).estimatedCostMinor).toBe('11600');
+      const expenses = await read<ExpenseListDto>('expenses');
+      expect(expenses.items[0]).toMatchObject({ exchangeRate: '5.5' });
+    });
+
+    it('keeps the last quote when the source is down', async () => {
+      await choose({ currency: 'USD', source: 'commercial' }).expect(200);
+      context.quoteFeed.failing = true;
+      await age();
+      expect((await rates()).suggested).toEqual({ USD: '5.6539' });
+      // Depois de uma falha, espera antes de tentar de novo.
+      await rates();
+      expect(context.quoteFeed.calls).toBe(2);
+      Reflect.set(context.app.get(MarketQuotes), 'failedAt', 0);
+    });
   });
 
   it('locks the currency once anything was bought or spent', async () => {
