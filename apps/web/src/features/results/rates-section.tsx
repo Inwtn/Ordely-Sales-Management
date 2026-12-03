@@ -18,7 +18,7 @@ import { parseRateInput } from '@/features/purchasing/list-logic';
 import { useRefreshPurchasing } from '@/features/purchasing/refresh';
 import { QueryState, Section } from '@/features/settings/section';
 import { RATES_KEY, resultsApi } from './api';
-import { localRate, rateStatus, sourceOptions } from './rates-logic';
+import { localRate, rateSetting, rateStatus, sourceOptions } from './rates-logic';
 
 const names = new Intl.DisplayNames('pt-BR', { type: 'currency' });
 
@@ -28,8 +28,8 @@ export function RatesSection({ base }: { base: CurrencyCode }) {
     <Section title="Taxas de câmbio">
       <p className="border-b border-border pb-3 text-xs text-text-muted">
         Sugestão para compras, despesas e estimativas dos pedidos. Comercial e turismo seguem a
-        cotação do dia e se atualizam sozinhas; a margem cobre spread e IOF. Sem escolha, vale a
-        última taxa usada. Compras e despesas já registradas não mudam.
+        cotação do dia e se atualizam sozinhas; a margem cobre spread e IOF. O padrão é a comercial;
+        sem cotação, vale a última taxa usada. Compras e despesas já registradas não mudam.
       </p>
       {rates.data ? (
         <ul className="divide-y divide-border">
@@ -55,11 +55,10 @@ function RateRow({
 }) {
   const notify = useToast();
   const refresh = useRefreshPurchasing();
-  const setting = rates.settings[code];
-  const savedSource = setting?.source ?? 'manual';
-  const savedRate = localRate(setting?.rate);
-  const savedMargin =
-    setting && setting.markupPercent !== '0' ? localRate(setting.markupPercent) : '';
+  const setting = rateSetting(code, base, rates);
+  const savedSource = setting.source;
+  const savedRate = localRate(setting.rate);
+  const savedMargin = setting.markupPercent !== '0' ? localRate(setting.markupPercent) : '';
   const [source, setSource] = useState<RateSource>(savedSource);
   const [text, setText] = useState(savedRate);
   const [margin, setMargin] = useState(savedMargin);
@@ -89,7 +88,7 @@ function RateRow({
     if (!invalid) save.mutate({ currency: code, source, markupPercent });
   }
 
-  const status = rateStatus(code, rates, new Date());
+  const status = rateStatus(code, base, rates, new Date());
   return (
     <li className="py-2.5">
       <form noValidate className="flex flex-wrap items-center gap-2" onSubmit={submit}>

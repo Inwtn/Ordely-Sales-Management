@@ -1,6 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { type QuoteKind, isQuoteStale, withMarkup } from '@ordely/domain';
+import {
+  type QuoteKind,
+  SUPPORTED_CURRENCIES,
+  isCurrencyCode,
+  isQuoteStale,
+  quoteKindsFor,
+  withMarkup,
+} from '@ordely/domain';
 import { PrismaService } from './prisma.service.js';
+import type { TenantPrisma } from './tenant-prisma.js';
 
 export interface FetchedQuote {
   readonly currency: string;
@@ -56,15 +64,8 @@ export class QuoteFeed {
   }
 }
 
-/** Leitor com escopo da loja: só precisa saber se ela usa alguma cotação automática. */
-interface RateSettings {
-  currencyRate: {
-    findFirst(args: {
-      where: { source: { not: string } };
-      select: { id: true };
-    }): Promise<{ id: string } | null>;
-  };
-}
+/** Leitor com escopo da loja: só precisa saber se ela usa alguma cotação. */
+type RateSettings = Pick<TenantPrisma, 'organization' | 'currencyRate'>;
 
 /**
  * Cotações do dia guardadas no banco, renovadas na leitura quando passam de meia hora
@@ -82,13 +83,23 @@ export class MarketQuotes {
     private readonly feed: QuoteFeed,
   ) {}
 
-  /** Renova as cotações se a loja usa alguma e as guardadas estão velhas. Nunca falha. */
+  /**
+   * Renova as cotações se a loja usa alguma (toda moeda cotada que ela não digitou: a
+   * comercial é o padrão) e as guardadas estão velhas. Nunca falha.
+   */
   async ensureFresh(db: RateSettings, now = new Date()): Promise<void> {
-    const automatic = await db.currencyRate.findFirst({
-      where: { source: { not: 'manual' } },
-      select: { id: true },
+    const { baseCurrency: base } = await db.organization.findFirstOrThrow({
+      select: { baseCurrency: true },
     });
-    if (!automatic) return;
+    if (!isCurrencyCode(base)) return;
+    const typed = await db.currencyRate.findMany({
+      where: { source: 'manual' },
+      select: { currency: true },
+    });
+    const usesQuotes = SUPPORTED_CURRENCIES.some(
+      (code) => quoteKindsFor(code, base).length > 0 && !typed.some((row) => row.currency === code),
+    );
+    if (!usesQuotes) return;
     const newest = await this.prisma.marketQuote.findFirst({
       orderBy: { fetchedAt: 'desc' },
       select: { fetchedAt: true },
@@ -102,6 +113,7 @@ export class MarketQuotes {
   private async refresh(now: Date): Promise<void> {
     try {
       const quotes = await this.feed.fetch();
+      if (quotes.length === 0) throw new Error('The quote feed returned no quotes');
       await this.prisma.$transaction(
         quotes.map((quote) =>
           this.prisma.marketQuote.upsert({

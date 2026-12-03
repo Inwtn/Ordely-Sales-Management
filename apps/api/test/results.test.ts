@@ -31,6 +31,11 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
   });
   beforeEach(async () => {
     await resetDatabase(context.prisma);
+    // Fonte de cotações vazia, e sem a espera depois de uma falha de outro teste.
+    context.quoteFeed.quotes = [];
+    context.quoteFeed.failing = false;
+    context.quoteFeed.calls = 0;
+    Reflect.set(context.app.get(MarketQuotes), 'failedAt', 0);
     ana = await signUp(context, 'ana@teste.dev');
     await createOrganization(ana, 'Loja da Ana');
     fone = await createResource(ana, 'products', { name: 'Fone' });
@@ -288,11 +293,20 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
       ];
     });
 
-    it('follows the chosen quote with the store margin, with its source and time', async () => {
-      // Sem nenhuma moeda automática, a fonte não é consultada.
-      await rates();
-      expect(context.quoteFeed.calls).toBe(0);
+    it('follows the commercial quote when the store chose nothing', async () => {
+      expect(await rates()).toMatchObject({
+        settings: {},
+        suggested: { USD: '5.6539', PYG: '0.000913' },
+      });
+      // Digitar a taxa fica acima da cotação; apagar volta para a comercial.
+      await choose({ currency: 'USD', source: 'manual', rate: '5.2' }).expect(200);
+      expect((await rates()).suggested.USD).toBe('5.2');
+      await choose({ currency: 'USD', rate: null }).expect(200);
+      expect((await rates()).suggested.USD).toBe('5.6539');
+      expect(context.quoteFeed.calls).toBe(1);
+    });
 
+    it('follows the chosen quote with the store margin, with its source and time', async () => {
       await choose({ currency: 'USD', source: 'commercial' }).expect(200);
       expect(await rates()).toMatchObject({
         settings: { USD: { source: 'commercial', rate: null, markupPercent: '0' } },
@@ -309,7 +323,7 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
         },
       });
       await choose({ currency: 'USD', source: 'tourism', markupPercent: '4' }).expect(200);
-      expect((await rates()).suggested).toEqual({ USD: '6.2915632' });
+      expect((await rates()).suggested).toEqual({ USD: '6.2915632', PYG: '0.000913' });
       // A cotação guardada vale por meia hora: nada de buscar a cada leitura.
       expect(context.quoteFeed.calls).toBe(1);
     });
@@ -328,7 +342,7 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
         .expect(200);
       const order = await sell([[fone, 2, '20000']]);
       await expense({ amount: { amountMinor: '200', currency: 'USD' }, exchangeRate: '5.5' });
-      await choose({ currency: 'USD', source: 'commercial' }).expect(200);
+      // Sem escolha, vale a cotação comercial.
       expect((await resultOf(order)).estimatedCostMinor).toBe('11308');
 
       // A cotação muda: a próxima leitura depois de meia hora já usa a nova.
@@ -343,11 +357,10 @@ describe.skipIf(!databaseUrl)('costs, expenses and results', () => {
       await choose({ currency: 'USD', source: 'commercial' }).expect(200);
       context.quoteFeed.failing = true;
       await age();
-      expect((await rates()).suggested).toEqual({ USD: '5.6539' });
+      expect((await rates()).suggested.USD).toBe('5.6539');
       // Depois de uma falha, espera antes de tentar de novo.
       await rates();
       expect(context.quoteFeed.calls).toBe(2);
-      Reflect.set(context.app.get(MarketQuotes), 'failedAt', 0);
     });
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   QUOTE_MAX_AGE_MS,
+  defaultRateSource,
   isMarkupPercent,
   isQuoteStale,
   quoteKindsFor,
@@ -16,6 +17,14 @@ describe('quoteKindsFor', () => {
 
   it('has no quotes when the store does not sell in reais', () => {
     expect(quoteKindsFor('BRL', 'USD')).toEqual([]);
+  });
+});
+
+describe('defaultRateSource', () => {
+  it('follows the commercial quote unless the currency has none', () => {
+    expect(defaultRateSource('USD', 'BRL')).toBe('commercial');
+    expect(defaultRateSource('PYG', 'BRL')).toBe('commercial');
+    expect(defaultRateSource('BRL', 'USD')).toBe('manual');
   });
 });
 

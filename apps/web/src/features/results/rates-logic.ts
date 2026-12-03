@@ -1,5 +1,10 @@
 import type { CurrencyRatesDto } from '@ordely/contracts';
-import { type CurrencyCode, type RateSource, quoteKindsFor } from '@ordely/domain';
+import {
+  type CurrencyCode,
+  type RateSource,
+  defaultRateSource,
+  quoteKindsFor,
+} from '@ordely/domain';
 import type { SelectOption } from '@/components/ui/select';
 import { formatDate } from '@/lib/format';
 
@@ -26,11 +31,27 @@ const time = new Intl.DateTimeFormat('pt-BR', {
 });
 
 /** A linha de apoio de cada moeda: de onde vem a taxa em uso, e quando. */
-export function rateStatus(code: CurrencyCode, rates: CurrencyRatesDto, now: Date): string {
-  const setting = rates.settings[code];
+/** O que vale para a moeda: a escolha salva ou, sem ela, a comercial onde houver. */
+export function rateSetting(code: CurrencyCode, base: CurrencyCode, rates: CurrencyRatesDto) {
+  return (
+    rates.settings[code] ?? {
+      source: defaultRateSource(code, base),
+      rate: null,
+      markupPercent: '0',
+    }
+  );
+}
+
+export function rateStatus(
+  code: CurrencyCode,
+  base: CurrencyCode,
+  rates: CurrencyRatesDto,
+  now: Date,
+): string {
+  const setting = rateSetting(code, base, rates);
   const inUse = rates.suggested[code];
-  if (!setting || setting.source === 'manual') {
-    if (setting?.rate) return '';
+  if (setting.source === 'manual') {
+    if (setting.rate) return '';
     return inUse ? `última usada: ${localRate(inUse)}` : '';
   }
   const quote = rates.quotes[code]?.[setting.source];

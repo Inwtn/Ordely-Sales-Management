@@ -256,7 +256,7 @@ Com o ciclo aberto, a quantidade necessária **não** é guardada: é `Σ (quant
 
 O **histórico do pedido** é `audit_events WHERE order_id = ?`. Não existe tabela de histórico separada.
 
-**currency_rates** · currency, source (`manual` | `commercial` | `tourism`), rate_to_base (só no modo manual, `CHECK`), markup_percent (0 a 100, só nos modos automáticos), `UNIQUE (organization_id, currency)`. Só sugestão para formulários e estimativas: no modo manual vale a taxa digitada; nos outros, a cotação do dia em `market_quotes` × (1 + margem), arredondada uma vez a 10 casas. Sem escolha, ou sem cotação guardada, vale a taxa da compra mais recente. Apagadas se a moeda base mudar.
+**currency_rates** · currency, source (`manual` | `commercial` | `tourism`), rate_to_base (só no modo manual, `CHECK`), markup_percent (0 a 100, só nos modos automáticos), `UNIQUE (organization_id, currency)`. Só sugestão para formulários e estimativas: no modo manual vale a taxa digitada; nos outros, a cotação do dia em `market_quotes` × (1 + margem), arredondada uma vez a 10 casas. Sem linha para a moeda, vale a cotação comercial sem margem, onde houver. Sem cotação guardada, vale a taxa da compra mais recente. Apagadas se a moeda base mudar.
 
 **market_quotes** · currency, quote_currency, kind (`commercial` | `tourism`), rate, provider, quoted_at (hora da cotação na fonte), fetched_at, `PRIMARY KEY (currency, quote_currency, kind)`. Cotações do dia, iguais para todas as lojas (fora do escopo de organização). Guardam o preço de venda da fonte; renovadas na leitura quando passam de 30 minutos (ARCHITECTURE §2, "Cotações de câmbio"). Nenhuma compra, despesa ou pedido aponta para elas: cada registro congela a própria taxa.
 

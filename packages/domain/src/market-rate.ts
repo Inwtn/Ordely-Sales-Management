@@ -25,6 +25,11 @@ export function quoteKindsFor(currency: CurrencyCode, base: CurrencyCode): reado
   return QUOTED[base]?.[currency] ?? [];
 }
 
+/** Sem escolha da loja, vale a cotação comercial; sem cotação para a moeda, a taxa digitada. */
+export function defaultRateSource(currency: CurrencyCode, base: CurrencyCode): RateSource {
+  return quoteKindsFor(currency, base).includes('commercial') ? 'commercial' : 'manual';
+}
+
 /** Uma cotação guardada vale por meia hora; depois a próxima leitura busca outra. */
 export const QUOTE_MAX_AGE_MS = 30 * 60 * 1000;
 

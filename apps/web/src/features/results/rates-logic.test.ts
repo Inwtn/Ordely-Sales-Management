@@ -28,9 +28,22 @@ describe('rateStatus', () => {
     ...patch,
   });
 
-  it('shows the last rate used when nothing was chosen', () => {
-    expect(rateStatus('USD', rates({ suggested: { USD: '5.5' } }), now)).toBe('última usada: 5,5');
-    expect(rateStatus('USD', rates({}), now)).toBe('');
+  it('follows the commercial quote when nothing was chosen', () => {
+    expect(
+      rateStatus(
+        'USD',
+        'BRL',
+        rates({ suggested: { USD: '5.6539' }, quotes: { USD: { commercial: quote } } }),
+        now,
+      ),
+    ).toBe('5,6539 (hoje, 16:21)');
+  });
+
+  it('shows the last rate used where there is no quote', () => {
+    expect(rateStatus('BRL', 'USD', rates({ suggested: { BRL: '0.18' } }), now)).toBe(
+      'última usada: 0,18',
+    );
+    expect(rateStatus('BRL', 'USD', rates({}), now)).toBe('');
   });
 
   it('shows the quote, its time and the rate with the margin', () => {
@@ -38,6 +51,7 @@ describe('rateStatus', () => {
     expect(
       rateStatus(
         'USD',
+        'BRL',
         rates({ settings, suggested: { USD: '5.880056' }, quotes: { USD: { commercial: quote } } }),
         now,
       ),
@@ -46,7 +60,7 @@ describe('rateStatus', () => {
 
   it('says when there is no quote yet', () => {
     const settings = { USD: { source: 'tourism' as const, rate: null, markupPercent: '0' } };
-    expect(rateStatus('USD', rates({ settings, suggested: { USD: '5.5' } }), now)).toBe(
+    expect(rateStatus('USD', 'BRL', rates({ settings, suggested: { USD: '5.5' } }), now)).toBe(
       'cotação indisponível · usando a última: 5,5',
     );
   });
