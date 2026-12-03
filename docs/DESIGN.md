@@ -67,7 +67,7 @@ O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, repro
 Aprovado em maquete pelo dono do projeto, depois de duas rodadas (a primeira reprovada por ter "cara de painel de avião" e ícones demais; a segunda, pelas fontes que "todo site feito por IA usa"):
 
 - **Uma família só, Instrument Sans**, para texto, títulos e números (§3).
-- **Menu lateral escuro e largo (232 px)**, com ícone e nome, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos). A marca no alto, "Novo pedido" logo abaixo; Configurações e a conta no rodapé. Recolhe numa faixa só com os ícones, pelo símbolo da marca: a largura anima em 200 ms e os nomes esmaecem no lugar, sem nada pular (nenhuma animação com movimento reduzido).
+- **Menu lateral escuro e largo (232 px)**, com ícone e nome, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos). A marca no alto, "Novo pedido" logo abaixo; Configurações e a conta no rodapé. Recolhe numa faixa só com os ícones, pelo símbolo da marca: a largura anima em 200 ms os nomes esmaecem no lugar e os títulos dos grupos fecham, deixando os ícones numa coluna só, sem espaços entre os grupos (nenhuma animação com movimento reduzido).
 - **O conteúdo num painel claro sobre um fundo mais escuro** (`--canvas`), com 8 px de margem e borda fina, no desktop.
 - **Tudo o que é clicável mostra a mãozinha** (botões, links, abas, opções, caixas de marcar); desabilitado mostra o cursor de bloqueado. A regra é global, em `globals.css`.
 - **Ícones só no menu e nos controles que precisam deles** (buscar, fechar, abrir e recolher, remover). Botões, títulos, abas e listas ficam só com texto.

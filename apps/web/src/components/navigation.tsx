@@ -219,11 +219,19 @@ export function Sidebar({
       ) : null}
       <nav aria-label="Principal" className="flex flex-col">
         {groups.map(([group, links]) => (
-          <div key={group ?? links[0]?.href} className="flex flex-col gap-0.5 pb-3">
+          // Recolhido, os títulos e o espaço entre os grupos fecham, e os ícones ficam juntos.
+          <div
+            key={group ?? links[0]?.href}
+            className={`flex flex-col gap-0.5 transition-[padding] duration-200 ease-out motion-reduce:transition-none ${
+              collapsed ? 'pb-0.5' : 'pb-3'
+            }`}
+          >
             {group ? (
               <p
                 aria-hidden={collapsed || undefined}
-                className={`whitespace-nowrap px-2.5 pb-1 pt-2 text-[11.5px] font-semibold text-text-muted ${fade}`}
+                className={`flex items-end overflow-hidden whitespace-nowrap px-2.5 text-[11.5px] font-semibold text-text-muted transition-[height,padding,opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${
+                  collapsed ? 'invisible h-0 pb-0 opacity-0' : 'h-7 pb-1'
+                }`}
               >
                 {group}
               </p>
