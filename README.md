@@ -81,6 +81,19 @@ e2e/          testes de navegador
 docs/         produto, domínio, arquitetura, design e operação
 ```
 
+## Onde roda
+
+| Peça   | Onde                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| Web    | Vercel, região São Paulo                                                                             |
+| API    | Vercel, no mesmo projeto e domínio do web: `/api` vai para a API, o resto para o web                 |
+| Banco  | PostgreSQL no Neon, em São Paulo                                                                     |
+| E-mail | Gmail por SMTP, com o Resend como alternativa: confirmação de conta, convites e recuperação de senha |
+
+Cada push na `main` publica uma nova versão de web e API e aplica as migrations do banco. A CI roda lint, typecheck e todos os testes, inclusive os da API, a cada push, e os de navegador uma vez por noite. Uma cópia cifrada do banco de produção é feita todo dia.
+
+Detalhes de publicação, variáveis e custos em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Rodando localmente
 
 Requisitos: Node 24 e pnpm (`corepack enable`). Docker é opcional.
