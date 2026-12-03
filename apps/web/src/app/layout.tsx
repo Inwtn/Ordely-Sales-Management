@@ -8,6 +8,10 @@ import './globals.css';
 // Uma família para tudo: texto, títulos e números (DESIGN §3, 03/12/2026).
 const instrument = Instrument_Sans({ subsets: ['latin'], variable: '--font-instrument' });
 
+// Mudar a versão quando os ícones mudarem: o navegador guarda o favicon pelo endereço e não o
+// busca de novo sozinho (o laranja antigo seguia aparecendo depois da troca para o violeta).
+const ICON_VERSION = 2;
+
 const productionDomain = process.env['VERCEL_PROJECT_PRODUCTION_URL'];
 const appUrl =
   process.env['APP_URL'] ??
@@ -19,11 +23,11 @@ export const metadata: Metadata = {
   description: messages.tagline,
   icons: {
     icon: [16, 32, 48].map((size) => ({
-      url: `/favicon-${size}.png`,
+      url: `/favicon-${size}.png?v=${ICON_VERSION}`,
       sizes: `${size}x${size}`,
       type: 'image/png',
     })),
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    apple: [{ url: `/apple-touch-icon.png?v=${ICON_VERSION}`, sizes: '180x180' }],
   },
   openGraph: {
     title: messages.brand,

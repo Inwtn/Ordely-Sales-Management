@@ -13,7 +13,7 @@ Arquivos de origem em [`docs/brand/`](brand/); os usados pelo app, em `apps/web/
 - **Frase:** "Da demanda à compra, em um só lugar."
 - **Símbolo:** uma fita violeta em degradê que forma um "O" aberto, com cauda. Em [`ordely-symbol.svg`](brand/ordely-symbol.svg) e, no app, no componente `BrandMark`.
 - **Logotipo:** símbolo + "Ordely" em Inter 700, espaçamento −0,035 em, com ™.
-- **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, com o símbolo sobre carvão. Imagem de compartilhamento 1200 × 630.
+- **Ícones:** favicon 16, 32 e 48 px, ícone da Apple 180 px e do app 192 e 512 px, com o símbolo sobre carvão. Imagem de compartilhamento 1200 × 630. Os endereços do favicon e do ícone da Apple levam uma versão (`?v=2`, em `layout.tsx`), que muda a cada troca dos ícones para o navegador não seguir mostrando o antigo.
 
 | Fundo | Arquivo |
 |---|---|
