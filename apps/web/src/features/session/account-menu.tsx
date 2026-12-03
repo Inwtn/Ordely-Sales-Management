@@ -73,7 +73,7 @@ export function AccountButton() {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          side="bottom"
+          side="top"
           align="start"
           sideOffset={8}
           collisionPadding={12}

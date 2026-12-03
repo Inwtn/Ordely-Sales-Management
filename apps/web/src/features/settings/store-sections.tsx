@@ -197,7 +197,7 @@ function Messages({ store }: { store: OrganizationDto }) {
           onChange={(event) => set({ messageGreeting: event.target.value })}
         />
       </Field>
-      <Field label="Rodapé" hint="Aparece no fim do resumo do pedido e do saldo. Ex.: chave Pix.">
+      <Field label="Rodapé" hint="Aparece no fim da proposta, do saldo e do recibo. Ex.: chave Pix.">
         <Textarea
           maxLength={500}
           value={draft.messageFooter}

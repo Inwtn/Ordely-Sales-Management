@@ -67,7 +67,7 @@ O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, repro
 Aprovado em maquete pelo dono do projeto, depois de duas rodadas (a primeira reprovada por ter "cara de painel de avião" e ícones demais; a segunda, pelas fontes que "todo site feito por IA usa"):
 
 - **Uma família só, Instrument Sans**, para texto, títulos e números (§3).
-- **Menu lateral escuro e largo (232 px)**, com nome ao lado do ícone, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos); Configurações no rodapé. A conta fica no alto e "Novo pedido" logo abaixo dela.
+- **Menu lateral escuro e largo (232 px)**, com ícone e nome, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos). A marca no alto, "Novo pedido" logo abaixo; Configurações e a conta no rodapé. Recolhe numa faixa só com os ícones, pelo símbolo da marca.
 - **O conteúdo num painel claro sobre um fundo mais escuro** (`--canvas`), com 8 px de margem e borda fina, no desktop.
 - **Ícones só no menu e nos controles que precisam deles** (buscar, fechar, abrir e recolher, remover). Botões, títulos, abas e listas ficam só com texto.
 - **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só no gráfico do painel, nas idades de "A receber" e no progresso de uma lista de compras.
@@ -192,7 +192,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 |---|---|
 | **Button** | `primary` (violeta), `secondary` (borda), `ghost`, `destructive` (vermelho cheio, para confirmar) e `danger` (texto vermelho, que ainda pede confirmação). Tamanhos `md` (44 px no celular, 40 no desktop), `sm` (44 / 32) e `icon`. `buttonClass` dá a mesma aparência a links. Um único `primary` por tela ou contexto. |
 | **Actions** | As ações de uma tela. **Até duas ficam à vista; com mais, só a principal, e o resto entra no botão "Ações"** (decidido pelo dono do projeto em 30/11/2026). Sem principal, tudo entra no menu. O que é destrutivo vai ao fim, em vermelho; o que o perfil ou o momento não permitem não aparece. |
-| **BackButton** | O único botão de voltar: círculo com seta, à esquerda do título, lido como "Voltar para …". Leva à tela de cima, não ao histórico do navegador. |
+| **BackButton** | O único botão de voltar, lido como "Voltar para …". No desktop, um botão pequeno com seta e o nome do destino ("← Compras"), acima do título; no celular e nas folhas, só a seta, à esquerda do título (03/12/2026). Leva à tela de cima, não ao histórico do navegador. |
 | **PageHeader / Summary** | Voltar, título, uma linha de contexto e ações. `Summary` acrescenta o número principal entre dois filetes, nas telas de um registro. |
 | **Panel** | Seção com filete no alto e título, sem caixa. |
 | **Pagination** | A única navegação entre páginas: o trecho mostrado ("1–30 de 41") à esquerda; "Anterior", "Página X de Y" e "Próxima" à direita. No celular, os botões ficam só com a seta. Some quando tudo cabe numa página. |
@@ -259,7 +259,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 - `prefers-reduced-motion` desliga tudo, menos mudanças de opacidade.
 
 ### Texto da interface
-- pt-BR direto e verbal: "Registrar compra", "Confirmar entrega", "Enviar resumo".
+- pt-BR direto e verbal: "Registrar compra", "Confirmar entrega", "Enviar proposta".
 - Sem exclamações, sem emojis, sem "Ops!".
 - Valores sempre com moeda; datas relativas até 7 dias ("ontem"), absolutas depois.
 
@@ -268,7 +268,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop (03/12/2026):** menu lateral escuro de 232 px. No alto, a conta (logo, loja e pessoa; abre trocar de organização, nova organização e sair) e "Novo pedido" para quem vende, o único atalho para ele no desktop; depois os grupos Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos); Configurações no rodapé.
+- **Desktop (03/12/2026):** menu lateral escuro de 232 px, com ícone e nome em cada destino (os ícones saíram e voltaram no mesmo dia, a pedido do dono do projeto). No alto, a marca Ordely; o símbolo é também o botão de recolher, que aparece no lugar dele ao passar o mouse ou focar; depois "Novo pedido" para quem vende, o único atalho para ele no desktop; os grupos Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos); no rodapé, Configurações e, logo abaixo, a conta (logo, loja e pessoa; abre trocar de organização, nova organização e sair). Recolhido, o menu vira uma faixa de 56 px só com os ícones (o nome vira a dica), "+" para o pedido novo e Configurações no rodapé; a escolha fica guardada no navegador.
 - **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Estoque, Financeiro, Clientes, Produtos, Configurações e a conta).
 
 ### Lista de compras — a tela mais importante
@@ -296,7 +296,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 ### Fichas
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu) no cabeçalho, à direita do título, e no celular numa linha própria abaixo dele (02/12/2026); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
-- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; as quatro etapas em texto, com um filete no alto e a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos, resultado e cliente.
+- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar proposta, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; as quatro etapas em texto, com um filete no alto e a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos, resultado e cliente.
 - **Pedido do site (01/12/2026):** enquanto é rascunho, uma faixa sob as etapas diz de onde veio e o número no site, lista os itens que a Ordely não pôs no pedido, o desconto ignorado e o pagamento que o site disse ter recebido. O aviso do pagamento segue à vista, mesmo depois de confirmado, até haver um pagamento registrado. No histórico, "Rascunho recebido de Shopify, nº 1001".
 - **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
 - **Cliente:** Novo pedido, Receber (abre a folha que reparte o valor entre os pedidos com saldo, do mais antigo ao mais novo, com cada parte ajustável, PRODUCT §6.8), Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.

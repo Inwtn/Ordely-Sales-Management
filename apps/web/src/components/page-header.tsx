@@ -2,9 +2,18 @@ import type { ReactNode } from 'react';
 import { BrandMark } from './brand';
 import { type Back, BackButton } from './ui/back-button';
 
-/** No celular, a marca ocupa o lugar do botão de voltar nas telas de primeiro nível. */
+/**
+ * No celular, a seta de voltar fica ao lado do título; nas telas de primeiro nível, a marca ocupa
+ * o lugar dela. No desktop, o voltar é o nome do destino acima do título.
+ */
 function Lead({ back }: { back: Back | undefined }) {
-  if (back) return <BackButton {...back} />;
+  if (back) {
+    return (
+      <span className="flex shrink-0 md:hidden">
+        <BackButton {...back} iconOnly />
+      </span>
+    );
+  }
   return (
     <span className="flex shrink-0 md:hidden">
       <BrandMark size={30} />
@@ -34,6 +43,11 @@ export function PageHeader({
     <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-3 pt-2 md:mb-4 md:pt-1">
       <Lead back={back} />
       <div className="min-w-0 flex-1">
+        {back ? (
+          <div className="mb-2 hidden md:block">
+            <BackButton {...back} />
+          </div>
+        ) : null}
         {/* O equilíbrio de linhas dos títulos (globals.css) vence `truncate` sem o `!`. */}
         <h1
           className={`font-display truncate text-[22px] font-semibold leading-7 md:text-[26px] md:leading-9 ${

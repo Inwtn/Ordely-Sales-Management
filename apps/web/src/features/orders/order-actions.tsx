@@ -80,7 +80,7 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
         onSelect: () => setPanel('payment'),
       },
     !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
-    { label: 'Enviar resumo', onSelect: () => setPanel('share') },
+    { label: 'Enviar proposta', onSelect: () => setPanel('share') },
     selling && { label: 'Duplicar', href: `/pedidos/novo?copiar=${order.id}` },
     ...extra,
     !cancelled && selling && { label: 'Editar', href: `/pedidos/${order.id}/editar` },
@@ -102,7 +102,7 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
       ) : null}
       {panel === 'share' ? (
         <ShareSheet
-          title="Enviar resumo"
+          title="Enviar proposta"
           text={orderSummaryText(order, organization)}
           phone={phone}
           onClose={close}

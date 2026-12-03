@@ -70,7 +70,7 @@ test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }
   expect(taps).toBeLessThanOrEqual(6);
 });
 
-test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
+test('recebe, edita, envia a proposta, estorna e cancela', async ({ page }) => {
   const customer = await post(page, '/customers', { name: 'João Silva', whatsapp: '45999887766' });
   const product = await post(page, '/products', { name: 'Fone', suggestedPriceMinor: '10000' });
   const order = await post(page, '/orders', {
@@ -97,13 +97,13 @@ test('recebe, edita, envia o resumo, estorna e cancela', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Ações', exact: true }).click();
   await expectAccessible(page, 'menu de ações');
-  await page.getByRole('menuitem', { name: 'Enviar resumo' }).click();
+  await page.getByRole('menuitem', { name: 'Enviar proposta' }).click();
   await expect(sheet.getByLabel('Texto da mensagem')).toHaveValue(/Olá, João\. Pedido #1/);
   await expect(sheet.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute(
     'href',
     /^https:\/\/wa\.me\/5545999887766\?text=/,
   );
-  await expectAccessible(page, 'enviar resumo');
+  await expectAccessible(page, 'enviar proposta');
   await page.keyboard.press('Escape');
 
   await chooseAction(page, 'Editar');

@@ -162,7 +162,7 @@ test('configura a loja, e o que muda aparece no pedido', async ({ page }) => {
   await expect(sheet.getByRole('radio', { name: 'Pix' })).toBeChecked();
   await expect(sheet.getByRole('radio', { name: 'Dinheiro' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await chooseAction(page, 'Enviar resumo');
+  await chooseAction(page, 'Enviar proposta');
   await expect(sheet.getByLabel('Texto da mensagem')).toHaveValue(
     /^Oi, Maria! Pedido #1[\s\S]*Pix: loja@teste\.dev$/,
   );

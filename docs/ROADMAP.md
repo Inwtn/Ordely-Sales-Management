@@ -141,7 +141,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - Pagamentos, adiantamentos e estornos, com idempotência e janela de exclusão de 10 minutos. A idempotência deve servir também à baixa automática da E11.
 - Histórico do pedido (auditoria).
 - Lista de pedidos com filtros rápidos; detalhe do pedido; saldo por cliente.
-- "Enviar resumo" e "Enviar saldo" (WhatsApp ou cópia).
+- "Enviar proposta" (antes "Enviar resumo") e "Enviar saldo" (WhatsApp ou cópia).
 
 **Dependências:** E3.
 

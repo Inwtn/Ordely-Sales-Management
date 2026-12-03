@@ -190,7 +190,7 @@ O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalh
 - **Idempotência:** o header `Idempotency-Key` é obrigatório em pagamentos e estornos (`POST /orders/{id}/payments` e `…/refund`) e recomendado na criação de pedidos e compras. A chave fica guardada com o recurso criado. Repetir a requisição retorna o mesmo recurso. Num pedido do site, a identidade é a origem mais o número do pedido no site (`ext:<origem>:<número>`): reenviá-lo devolve o mesmo pedido. No envio de várias compras (`POST /purchase-cycles/{id}/purchases/batch`, uma transação só), a chave é obrigatória e cada compra a guarda seguida da própria posição (`chave/0`, `chave/1`); a mesma chave com outro conteúdo recebe `409`.
 - **Concorrência otimista** na edição de pedidos: `If-Match` com a versão (`updated_at`). Uma versão divergente retorna `412`.
 - Datas em ISO 8601 UTC. O fuso de exibição vem da organização.
-- Os textos de "Enviar resumo" e "Enviar saldo" são montados no web (`features/orders/share.ts`) a partir dos mesmos dados da tela: não há rota própria.
+- Os textos de "Enviar proposta" e "Enviar saldo" são montados no web (`features/orders/share.ts`) a partir dos mesmos dados da tela: não há rota própria.
 - Dinheiro trafega como `{ amountMinor: string, currency: "BRL" }`. A string evita perda de precisão de `bigint` em JSON.
 
 Recursos do MVP (esboço; o contrato detalhado nasce em `contracts` em cada entrega):

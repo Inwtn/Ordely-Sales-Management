@@ -46,7 +46,7 @@ export function Sheet({
           className="sheet fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col rounded-t-lg border border-border bg-surface text-text md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[460px] md:rounded-lg"
         >
           <header className="flex items-center gap-3 border-b border-border px-5 py-3.5">
-            {back ? <BackButton {...back} /> : null}
+            {back ? <BackButton {...back} iconOnly /> : null}
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-[17px] font-semibold leading-6">{title}</Dialog.Title>
               {description ? (

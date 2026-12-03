@@ -174,7 +174,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   );
   const inOrder = new Map(items.map((item) => [item.productId, item.quantity]));
 
-  // O cliente criado na hora só tem o nome; o WhatsApp opcional deixa o "Enviar resumo" pronto.
+  // O cliente criado na hora só tem o nome; o WhatsApp opcional deixa o "Enviar proposta" pronto.
   const addWhatsapp = useMutation({
     mutationFn: (value: string) => customersApi.update(customer!.id, { whatsapp: value }),
     onSuccess: async (saved) => {
@@ -281,7 +281,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
             <div className="pt-2">
               <Field
                 label="WhatsApp (opcional)"
-                hint="Para enviar o resumo do pedido."
+                hint="Para enviar a proposta do pedido."
                 error={addWhatsapp.error?.message}
               >
                 <Input

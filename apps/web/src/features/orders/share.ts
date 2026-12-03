@@ -10,7 +10,7 @@ const greeting = (store: Store, customer: string) =>
 
 const footer = (store: Store) => (store.messageFooter ? ['', store.messageFooter] : []);
 
-/** Texto de "Enviar resumo" (PRODUCT §6.11). */
+/** Texto de "Enviar proposta" (PRODUCT §6.11). */
 export function orderSummaryText(order: OrderDto, store: Store): string {
   const amount = amountIn(order.currency);
   const lines = [

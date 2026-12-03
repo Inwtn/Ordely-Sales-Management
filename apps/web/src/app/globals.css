@@ -454,7 +454,18 @@ a {
 }
 
 /* Papel: só o conteúdo, em preto sobre branco. */
+/* O recibo numa página própria, sem as margens do navegador: sem data e endereço no papel. */
+@page receipt {
+  size: A4;
+  margin: 0;
+}
+
 @media print {
+  .receipt {
+    page: receipt;
+    padding: 16mm 18mm;
+  }
+
   aside,
   nav,
   .skip-link {

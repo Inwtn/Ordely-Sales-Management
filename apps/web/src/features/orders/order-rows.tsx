@@ -51,7 +51,7 @@ export function OrderRows({
               type="button"
               aria-current={active ? 'true' : undefined}
               onClick={() => onOpen(order)}
-              className="grid w-full grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left active:bg-surface-subtle"
+              className="grid w-full grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2.5 text-left active:bg-surface-subtle"
             >
               <PhotoStack products={order.preview} max={1} />
               <span className="min-w-0">
@@ -89,7 +89,7 @@ export function OrderRows({
         </colgroup>
         <thead>
           <tr className="border-b border-border text-xs text-text-muted">
-            <th scope="col" className="py-2 pr-3 font-medium">
+            <th scope="col" className="py-2 pr-3 pl-4 font-medium">
               Pedido
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
@@ -101,7 +101,7 @@ export function OrderRows({
             <th scope="col" className="hidden px-3 py-2 font-medium @3xl:table-cell">
               Falta receber
             </th>
-            <th scope="col" className="py-2 pl-3 text-right font-medium">
+            <th scope="col" className="py-2 pr-4 pl-3 text-right font-medium">
               Total
             </th>
           </tr>
@@ -113,7 +113,7 @@ export function OrderRows({
               onClick={() => onOpen(order)}
               className={`cursor-pointer ${active ? 'bg-accent-subtle' : 'hover:bg-surface-subtle'}`}
             >
-              <td className="py-2.5 pr-3 font-semibold text-accent-text">#{order.number}</td>
+              <td className="py-2.5 pr-3 pl-4 font-semibold text-accent-text">#{order.number}</td>
               <td className="px-3 py-2">
                 <span className="flex min-w-0 items-center gap-3">
                   <PhotoStack products={order.preview} size="sm" max={2} />
@@ -150,7 +150,7 @@ export function OrderRows({
               >
                 {owed}
               </td>
-              <td className="whitespace-nowrap py-2 pl-3 text-right font-mono font-medium">
+              <td className="whitespace-nowrap py-2 pr-4 pl-3 text-right font-mono font-medium">
                 {total}
               </td>
             </tr>

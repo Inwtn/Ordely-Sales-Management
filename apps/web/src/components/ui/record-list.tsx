@@ -52,7 +52,7 @@ export function RecordList<Row extends { id: string }>({
               <th
                 key={column.header}
                 scope="col"
-                className={`px-3 py-2.5 font-medium first:pl-1 last:pr-1 ${column.numeric ? 'text-right' : ''} ${
+                className={`px-3 py-2.5 font-medium first:pl-4 last:pr-4 ${column.numeric ? 'text-right' : ''} ${
                   index === 0 ? (columns.length > 5 ? 'w-1/5' : 'w-1/3') : ''
                 }`}
               >
@@ -71,7 +71,7 @@ export function RecordList<Row extends { id: string }>({
               {columns.map((column, index) => (
                 <td
                   key={column.header}
-                  className={`h-12 px-3 text-[13px] first:pl-1 last:pr-1 ${
+                  className={`h-12 px-3 text-[13px] first:pl-4 last:pr-4 ${
                     column.numeric ? 'whitespace-nowrap text-right font-mono' : 'truncate'
                   }`}
                 >

@@ -8,6 +8,8 @@ import {
   Menu,
   Settings,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   ShoppingBasket,
   Users,
@@ -15,7 +17,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { messages } from '@/messages/pt-BR';
 import { BrandMark } from './brand';
 import { Sheet } from './ui/sheet';
@@ -89,7 +91,32 @@ interface NavigationProps {
   account?: ReactNode;
 }
 
-/** Menu lateral escuro e largo: loja, pedido novo e os destinos em grupos, com o nome ao lado. */
+const COLLAPSED_KEY = 'ordely.sidebar.collapsed';
+const COLLAPSED_EVENT = 'ordely:sidebar';
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function subscribeCollapsed(onChange: () => void) {
+  window.addEventListener(COLLAPSED_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(COLLAPSED_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+/**
+ * Menu lateral escuro: a marca no alto, o pedido novo e os destinos em grupos, com ícone e nome; no
+ * rodapé, Configurações e a conta (DESIGN §9). A marca é também o botão de recolher: ao passar o
+ * mouse ou focar, ela vira o ícone do painel. Recolhido, o menu fica só com os ícones; a escolha
+ * fica guardada no navegador.
+ */
 export function Sidebar({
   items = appItems,
   newOrderHref,
@@ -97,6 +124,19 @@ export function Sidebar({
   account,
 }: NavigationProps) {
   const pathname = usePathname();
+  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
+  const toggle = () => {
+    try {
+      localStorage.setItem(COLLAPSED_KEY, collapsed ? '0' : '1');
+    } catch {
+      // Sem armazenamento, o menu não recolhe.
+    }
+    window.dispatchEvent(new Event(COLLAPSED_EVENT));
+  };
+  const home = items[0]?.href ?? '/';
+  const toggleName = collapsed ? 'Abrir o menu' : 'Recolher o menu';
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+
   const renderLink = ({ href, label, icon: Icon }: NavItem) => {
     const active = isActive(pathname, href);
     return (
@@ -104,13 +144,19 @@ export function Sidebar({
         key={href}
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium ${
+        // Recolhido, o nome vira a dica e o nome acessível.
+        aria-label={collapsed ? label : undefined}
+        title={collapsed ? label : undefined}
+        className={`flex h-9 items-center gap-2.5 rounded-md text-[13.5px] font-medium ${
+          collapsed ? 'w-9 justify-center' : 'px-2.5'
+        } ${
           active
             ? 'bg-surface-subtle text-text'
             : 'text-text-muted hover:bg-surface hover:text-text'
         }`}
       >
-        <Icon size={17} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
+        <Icon size={17} aria-hidden className={active ? 'text-accent-text' : ''} />
+        {collapsed ? null : label}
       </Link>
     );
   };
@@ -120,26 +166,53 @@ export function Sidebar({
     if (last && last[0] === item.group) last[1].push(item);
     else groups.push([item.group, [item]]);
   }
+
   return (
-    <aside className="ink-surface sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-3 overflow-y-auto px-3 py-3 md:flex">
-      {account ?? (
-        <Link href={items[0]?.href ?? '/'} className="flex items-center gap-2.5 px-1.5 py-1">
-          <BrandMark size={26} />
-          <span className="text-[15px] font-bold tracking-[-0.02em]">{messages.brand}</span>
-        </Link>
-      )}
+    <aside
+      className={`ink-surface sticky top-0 hidden h-dvh shrink-0 flex-col gap-3 overflow-y-auto py-3 md:flex ${
+        collapsed ? 'w-14 items-center px-2' : 'w-[232px] px-3'
+      }`}
+    >
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={toggleName}
+          aria-expanded={!collapsed}
+          title={toggleName}
+          className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-surface focus-visible:bg-surface"
+        >
+          <span className="group-hover:opacity-0 group-focus-visible:opacity-0">
+            <BrandMark size={26} />
+          </span>
+          <ToggleIcon
+            size={18}
+            aria-hidden
+            className="absolute text-text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+          />
+        </button>
+        {collapsed ? null : (
+          <Link href={home} className="text-[15px] font-bold tracking-[-0.02em]">
+            {messages.brand}
+          </Link>
+        )}
+      </div>
       {newOrderHref ? (
         <Link
           href={newOrderHref}
-          className="flex h-9 items-center justify-center rounded-md bg-accent text-[13.5px] font-semibold text-on-accent hover:bg-accent-hover"
+          aria-label={collapsed ? messages.nav.newOrder : undefined}
+          title={collapsed ? messages.nav.newOrder : undefined}
+          className={`flex h-9 items-center justify-center rounded-md bg-accent text-[13.5px] font-semibold text-on-accent hover:bg-accent-hover ${
+            collapsed ? 'w-9' : ''
+          }`}
         >
-          {messages.nav.newOrder}
+          {collapsed ? <Plus size={18} aria-hidden /> : messages.nav.newOrder}
         </Link>
       ) : null}
-      <nav aria-label="Principal" className="flex flex-1 flex-col">
+      <nav aria-label="Principal" className="flex flex-col">
         {groups.map(([group, links]) => (
           <div key={group ?? links[0]?.href} className="flex flex-col gap-0.5 pb-3">
-            {group ? (
+            {group && !collapsed ? (
               <p className="px-2.5 pb-1 pt-2 text-[11.5px] font-semibold text-text-muted">
                 {group}
               </p>
@@ -147,12 +220,18 @@ export function Sidebar({
             {links.map(renderLink)}
           </div>
         ))}
-        {footerItems.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
-            {footerItems.map(renderLink)}
-          </div>
-        ) : null}
       </nav>
+      {/* Configurações e a conta ficam juntas, no rodapé. */}
+      <div
+        className={`mt-auto flex flex-col gap-1 border-t border-border pt-3 ${collapsed ? 'items-center' : ''}`}
+      >
+        {footerItems.length > 0 ? (
+          <nav aria-label="Configurações" className="flex flex-col gap-0.5">
+            {footerItems.map(renderLink)}
+          </nav>
+        ) : null}
+        {collapsed ? null : account}
+      </div>
     </aside>
   );
 }

@@ -172,7 +172,7 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 ### 6.2 Clientes
 
 - **[DECIDIDO]** Só o nome é obrigatório. Telefone, WhatsApp, e-mail, endereço e observações são opcionais.
-- **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome. (02/12/2026) O pedido novo oferece, logo abaixo, o WhatsApp do cliente criado ali, opcional, para o "Enviar resumo" já abrir a conversa.
+- **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome. (02/12/2026) O pedido novo oferece, logo abaixo, o WhatsApp do cliente criado ali, opcional, para o "Enviar proposta" já abrir a conversa.
 - **[DECIDIDO]** Telefone duplicado gera aviso, não bloqueio (familiares podem compartilhar número).
 - **[DECIDIDO]** Clientes com pedidos são arquivados, nunca excluídos.
 - Valores consolidados (sempre calculados, nunca digitados):
@@ -385,11 +385,11 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 
 ### 6.11 Compartilhar com o cliente
 
-- **[DECIDIDO]** No pedido, "Enviar resumo" gera um texto com os itens, o total, os valores pagos e o saldo, e abre o WhatsApp com o texto pronto (link `wa.me`) ou copia para a área de transferência.
+- **[DECIDIDO]** No pedido, "Enviar proposta" (chamado "Enviar resumo" até 03/12/2026) gera um texto com os itens, o total, os valores pagos e o saldo, e abre o WhatsApp com o texto pronto (link `wa.me`) ou copia para a área de transferência.
 - **[DECIDIDO]** No cliente, "Enviar saldo" faz o mesmo com os pedidos em aberto.
 - **[DECIDIDO]** (29/11/2026, E9) A loja pode trocar a saudação das mensagens (`{nome}` é o primeiro nome do cliente) e acrescentar um rodapé, por exemplo a chave Pix.
 - Não há integração com a API do WhatsApp nem envio automático. "WhatsApp", nas fichas, só abre a conversa.
-- **[DECIDIDO]** (30/11/2026) **Imprimir recibo** gera um comprovante com a loja, o cliente, os itens, os pagamentos e o saldo, com o aviso "sem valor fiscal". Nota fiscal continua fora do escopo.
+- **[DECIDIDO]** (30/11/2026) **Imprimir recibo** gera um comprovante com a loja, o cliente, os itens, os pagamentos e o saldo, com o aviso "sem valor fiscal". (03/12/2026) Em A4, sem a data e o endereço do navegador: no alto a logo, o nome e o contato da loja e, à direita, "Recibo · Pedido #n" com as datas do pedido e da emissão; depois o cliente, os itens em tabela, os pagamentos ao lado do total, do pago e do valor a pagar, e o rodapé das mensagens da loja. Nota fiscal continua fora do escopo.
 
 **Dados da loja** (E9): nome, telefone, e-mail, endereço, logo (PNG, JPEG ou WebP até 256 KB), prazo de entrega sugerido, que preenche a previsão de um pedido novo. A logo aparece no menu e, com o telefone e o endereço, na lista de compras impressa.
 
