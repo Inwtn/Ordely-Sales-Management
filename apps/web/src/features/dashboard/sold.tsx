@@ -8,16 +8,15 @@ import { monthName } from './months';
 
 type View = 'products' | 'categories' | 'customers';
 
-const VIEWS: Record<View, { tab: string; name: string; quantity: string; rest: string }> = {
-  products: { tab: 'Produtos', name: 'Produto', quantity: 'Unid.', rest: 'Demais produtos' },
-  categories: { tab: 'Categorias', name: 'Categoria', quantity: '', rest: 'Outras' },
-  customers: { tab: 'Clientes', name: 'Cliente', quantity: 'Pedidos', rest: 'Demais clientes' },
+const VIEWS: Record<View, { tab: string; name: string; rest: string }> = {
+  products: { tab: 'Produtos', name: 'Produto', rest: 'Demais produtos' },
+  categories: { tab: 'Categorias', name: 'Categoria', rest: 'Outras' },
+  customers: { tab: 'Clientes', name: 'Cliente', rest: 'Demais clientes' },
 };
 
 interface Row {
   id: string;
   label: string;
-  quantity?: number;
   salesMinor: string;
   href?: string;
 }
@@ -35,13 +34,11 @@ function rowsOf(insights: InsightsDto, view: View): Row[] {
       ? insights.topProducts.map((product) => ({
           id: product.productId,
           label: product.name,
-          quantity: product.units,
           salesMinor: product.salesMinor,
         }))
       : insights.topCustomers.map((customer) => ({
           id: customer.customerId,
           label: customer.name,
-          quantity: customer.orders,
           salesMinor: customer.salesMinor,
           href: `/pedidos?cliente=${customer.customerId}`,
         }));
@@ -64,14 +61,13 @@ export function Sold({
   const rows = rowsOf(insights, view);
   const total = Number(insights.trend.at(-1)!.salesMinor);
   const share = (minor: string) => (total === 0 ? 0 : (Number(minor) / total) * 100);
-  const { name, quantity } = VIEWS[view];
+  const { name } = VIEWS[view];
   const title = `O que vendeu em ${monthName(insights.month)}`;
 
   return (
-    <section aria-label="O que vendeu" className="min-w-0 border-t border-border-strong">
-      {/* No celular, as abas descem para baixo do título. */}
-      <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-3">
-        <h2 className="font-display pt-2 text-[16px] font-bold sm:pt-0">{title}</h2>
+    <section aria-label="O que vendeu" className="min-w-0">
+      <header className="flex min-h-10 flex-wrap items-center justify-between gap-x-3">
+        <h2 className="text-[14px] font-semibold">Mais vendidos</h2>
         <StageTabs
           inline
           label="Agrupar por"
@@ -89,9 +85,6 @@ export function Sold({
             <tr className="border-b border-border text-xs text-text-muted">
               <th scope="col" className="py-2 text-left font-medium">
                 {name}
-              </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                {quantity}
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
                 Valor
@@ -113,17 +106,8 @@ export function Sold({
                     row.label
                   )}
                 </th>
-                <td className="px-2 font-mono">{row.quantity}</td>
                 <td className="whitespace-nowrap px-2 font-mono">{amount(row.salesMinor)}</td>
                 <td className="whitespace-nowrap pl-2 font-mono">
-                  <span
-                    aria-hidden
-                    className="mr-2 hidden h-1 rounded-r-sm align-middle sm:inline-block"
-                    style={{
-                      width: share(row.salesMinor) * 0.8,
-                      background: 'var(--chart-sold)',
-                    }}
-                  />
                   {Math.round(share(row.salesMinor))}%
                 </td>
               </tr>

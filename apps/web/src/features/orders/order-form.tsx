@@ -443,7 +443,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
               ? ` (desconto de ${amount(totals.discountMinor)})`
               : ''}
           </span>
-          <span className="font-display text-[30px] font-bold leading-9 text-accent-text">
+          <span className="font-display text-[30px] font-semibold leading-9">
             {totals ? amount(totals.totalMinor) : '–'}
           </span>
         </div>

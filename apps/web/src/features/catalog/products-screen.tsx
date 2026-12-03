@@ -3,7 +3,6 @@
 import type { ProductDto } from '@ordely/contracts';
 import { type CurrencyCode, isCurrencyCode, money } from '@ordely/domain';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Tags } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -76,12 +75,12 @@ export function ProductsScreen() {
           <>
             {managing ? (
               <Button aria-label="Gerenciar categorias" onClick={() => setCategoriesOpen(true)}>
-                <Tags size={16} aria-hidden /> Categorias
+                Categorias
               </Button>
             ) : null}
             {creating ? (
               <Button variant="primary" onClick={() => setAdding(true)}>
-                <Plus size={16} aria-hidden /> Novo produto
+                Novo produto
               </Button>
             ) : null}
           </>

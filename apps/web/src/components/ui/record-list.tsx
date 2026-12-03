@@ -23,7 +23,7 @@ export function RecordList<Row extends { id: string }>({
   onOpen: (row: Row) => void;
 }) {
   return (
-    <div className="border-y border-border-strong">
+    <div className="border-y border-border">
       <ul aria-label={label} className="divide-y divide-border md:hidden">
         {rows.map((row) => {
           const { title, value, meta } = summary(row);
@@ -76,7 +76,7 @@ export function RecordList<Row extends { id: string }>({
                   }`}
                 >
                   {index === 0 ? (
-                    <button type="button" className="max-w-full truncate text-left font-semibold">
+                    <button type="button" className="max-w-full truncate text-left font-medium">
                       {column.cell(row)}
                     </button>
                   ) : (
@@ -98,7 +98,7 @@ export function ListSkeleton() {
     <div
       role="status"
       aria-label="Carregando"
-      className="skeleton divide-y divide-border border-y border-border-strong"
+      className="skeleton divide-y divide-border border-y border-border"
     >
       {[60, 45, 70, 50, 65].map((width) => (
         <div key={width} className="flex h-16 flex-col justify-center gap-2 md:h-12">

@@ -2,7 +2,6 @@
 
 import type { CustomerRowDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -58,7 +57,7 @@ export function CustomersScreen() {
 
   const newCustomer = editable ? (
     <Button variant="primary" onClick={() => setCreating(true)}>
-      <Plus size={16} aria-hidden /> Novo cliente
+      Novo cliente
     </Button>
   ) : null;
 
@@ -195,7 +194,7 @@ function Row({
     <button
       type="button"
       onClick={onOpen}
-      className="-mx-2 grid min-h-16 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-2.5 text-left -outline-offset-2 hover:bg-surface-subtle md:grid-cols-[minmax(0,1fr)_7rem_8rem_8rem]"
+      className="-mx-2 grid min-h-16 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-2.5 text-left -outline-offset-2 hover:bg-surface-subtle md:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_8rem_8rem]"
     >
       <span className="min-w-0">
         <span className="block truncate text-[15px] font-semibold md:text-[14px]">
@@ -210,12 +209,15 @@ function Row({
           {about.filter(Boolean).join(' · ')}
         </span>
       </span>
-      <span className="hidden md:block">
+      <span className="hidden min-w-0 items-center gap-2.5 md:flex">
         {customer.products.length > 0 ? (
           <>
-            <PhotoStack products={customer.products} size="sm" />
-            <span className="sr-only">
-              Mais compra: {customer.products.map((product) => product.name).join(', ')}
+            <PhotoStack products={customer.products} size="sm" max={1} />
+            <span className="min-w-0 text-xs text-text-muted">
+              <span className="sr-only">Mais compra: </span>
+              <span className="line-clamp-2">
+                {customer.products.map((product) => product.name).join(', ')}
+              </span>
             </span>
           </>
         ) : null}
@@ -223,9 +225,7 @@ function Row({
       <span className="hidden text-right md:block">
         {customer.orders > 0 ? (
           <>
-            <span className="font-display block text-[14px] font-semibold">
-              {amount(customer.purchasedMinor)}
-            </span>
+            <span className="block font-mono text-[13px]">{amount(customer.purchasedMinor)}</span>
             <span className="block text-xs text-text-muted">comprado</span>
           </>
         ) : null}
@@ -233,7 +233,7 @@ function Row({
       <span className="text-right">
         {owes ? (
           <>
-            <span className="font-display block text-[14px] font-semibold text-warning">
+            <span className="block font-mono text-[13px] font-semibold">
               {amount(customer.balanceMinor)}
             </span>
             <span className="block text-xs text-text-muted">a receber</span>

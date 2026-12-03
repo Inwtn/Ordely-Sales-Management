@@ -159,7 +159,7 @@ export function ReceiptSheet({
         </Field>
 
         <section aria-label="Como o valor é repartido">
-          <h3 className="font-display flex min-h-10 items-center text-[15px] font-bold">
+          <h3 className="font-display flex min-h-10 items-center text-[14px] font-semibold">
             Em quais pedidos
           </h3>
           <p className="mb-1 text-xs text-text-muted">

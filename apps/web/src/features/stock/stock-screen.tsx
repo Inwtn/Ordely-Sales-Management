@@ -3,7 +3,7 @@
 import type { LeftoverDto, LeftoverListDto } from '@ordely/contracts';
 import type { CurrencyCode } from '@ordely/domain';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
@@ -68,7 +68,7 @@ function Stock({ data, base }: { data: LeftoverListDto; base: CurrencyCode }) {
         title={messages.nav.stock}
         aside={
           <Button variant="primary" onClick={() => setBuying(true)}>
-            <Plus size={16} aria-hidden /> Compra avulsa
+            Compra avulsa
           </Button>
         }
         figure={total}
@@ -112,7 +112,7 @@ function Stock({ data, base }: { data: LeftoverListDto; base: CurrencyCode }) {
           {shown.length === 0 ? (
             <EmptyState>Nenhum produto com esses filtros.</EmptyState>
           ) : (
-            <table className="w-full border-y border-border-strong text-left">
+            <table className="w-full border-y border-border text-left">
               <caption className="sr-only">Produtos em estoque</caption>
               <thead>
                 <tr className="border-b border-border text-xs text-text-muted">

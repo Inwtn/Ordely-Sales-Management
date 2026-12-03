@@ -14,7 +14,7 @@ import { QueryState } from '@/features/settings/section';
 import { api } from '@/lib/api';
 import { messages } from '@/messages/pt-BR';
 import { Attention } from './attention';
-import { Debtors } from './debtors';
+import { Debtors, Receivable } from './debtors';
 import { currentMonth, monthName, recentMonths } from './months';
 import { Sold } from './sold';
 import { Statement } from './statement';
@@ -67,14 +67,12 @@ export function DashboardScreen() {
             </Link>
           ) : null}
         </EmptyState>
+      ) : finance ? (
+        <Analysis month={month} data={data} amount={amount} />
       ) : (
-        <div className="flex flex-col gap-6">
-          <Flow data={data} amount={amount} />
-          {finance ? (
-            <Analysis month={month} data={data} amount={amount} />
-          ) : (
-            <Attention data={data} amount={amount} />
-          )}
+        <div className="flex flex-col gap-8">
+          <Counts data={data} />
+          <Attention data={data} amount={amount} />
         </div>
       )}
     </>
@@ -84,8 +82,9 @@ export function DashboardScreen() {
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * A visão do negócio: o resultado dos seis meses e, abaixo, o que vendeu ao lado do que pede
- * ação. A análise é lida à parte: soma seis meses, e o resto do painel não espera por ela.
+ * A visão do negócio (DESIGN §7): à esquerda, o mês em um número e o gráfico dos seis meses; à
+ * direita, o que fazer agora; embaixo, três colunas com quem deve e o que vendeu. A análise é
+ * lida à parte: soma seis meses, e o resto do painel não espera por ela.
  */
 function Analysis({
   month,
@@ -103,94 +102,58 @@ function Analysis({
     staleTime: 0,
   });
   return (
-    <>
-      {insights.data ? (
-        <Statement trend={insights.data.trend} amount={amount} ready={data.ordersReady} />
-      ) : insights.error ? (
-        <QueryState error={insights.error} onRetry={() => insights.refetch()} />
-      ) : (
-        <ListSkeleton />
-      )}
-      <div className="grid items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {/* No celular, o que pede ação vem antes do que vendeu. */}
-        <div className="flex min-w-0 flex-col gap-8 xl:order-2">
+    <div className="flex flex-col gap-10">
+      <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* No celular, o que fazer vem antes do resultado. */}
+        <div className="min-w-0 xl:order-2">
           <Attention data={data} amount={amount} />
-          <Debtors data={data} aging={insights.data?.aging} amount={amount} />
         </div>
+        <div className="min-w-0 xl:border-r xl:border-border xl:pr-10">
+          {insights.data ? (
+            <Statement trend={insights.data.trend} amount={amount} ready={data.ordersReady} />
+          ) : insights.error ? (
+            <QueryState error={insights.error} onRetry={() => insights.refetch()} />
+          ) : (
+            <ListSkeleton />
+          )}
+        </div>
+      </div>
+      <div className="grid items-start gap-x-10 gap-y-8 border-t border-border pt-6 lg:grid-cols-3">
+        <Receivable data={data} aging={insights.data?.aging} amount={amount} />
+        <Debtors data={data} amount={amount} />
         {insights.data ? <Sold insights={insights.data} amount={amount} /> : null}
       </div>
-    </>
+    </div>
   );
 }
 
-/** O caminho de um pedido, da venda ao recebimento, com o que há em cada etapa. */
-function Flow({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
-  const { can } = useSession();
-  const purchasing = can('purchasing');
-  const sold = data.period.salesMinor;
-  const steps = [
+/** Para quem não vê o financeiro: as contagens do mês, sem dinheiro. */
+function Counts({ data }: { data: DashboardDto }) {
+  const facts = [
+    { label: 'Pedidos do mês', value: data.periodOrders, href: '/pedidos' },
     {
-      title: 'Pedidos do mês',
-      href: '/pedidos',
-      figure: data.periodOrders,
-      note: sold === null ? 'confirmados' : `${amount(sold)} vendidos`,
-      tone: 'ink-surface',
-    },
-    {
-      title: 'Comprar',
-      href: !purchasing
-        ? '/pedidos?filtro=aguardando'
-        : data.ordersWithoutCycle > 0
-          ? '/compras/nova'
-          : '/compras',
-      figure: `${data.unitsToBuy} un.`,
-      note:
-        data.ordersWithoutCycle > 0
-          ? `${data.ordersWithoutCycle} ${plural(data.ordersWithoutCycle, 'pedido', 'pedidos')} sem lista`
-          : 'faltam nas listas',
-      tone: data.unitsToBuy > 0 ? 'bg-accent text-on-accent' : 'bg-surface',
-    },
-    {
-      title: 'Entregar',
+      label: plural(data.ordersReady, 'Pronto para entrega', 'Prontos para entrega'),
+      value: data.ordersReady,
       href: '/pedidos?filtro=prontos',
-      figure: data.ordersReady,
-      note: plural(data.ordersReady, 'pedido pronto', 'pedidos prontos'),
-      tone: 'bg-surface',
     },
     {
-      title: 'Receber',
+      label: plural(data.ordersWithBalance, 'Pedido com saldo', 'Pedidos com saldo'),
+      value: data.ordersWithBalance,
       href: '/pedidos?filtro=saldo',
-      // Sem ver o financeiro, a etapa conta os pedidos em vez de somar o dinheiro.
-      figure: data.receivableMinor === null ? data.ordersWithBalance : amount(data.receivableMinor),
-      note:
-        data.receivableMinor === null
-          ? plural(data.ordersWithBalance, 'pedido com saldo', 'pedidos com saldo')
-          : `em ${data.ordersWithBalance} ${plural(data.ordersWithBalance, 'pedido', 'pedidos')}`,
-      tone: 'bg-surface',
     },
   ];
   return (
-    <nav
-      aria-label="Etapas dos pedidos"
-      className="flow grid grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-1"
-    >
-      {steps.map((step) => (
-        <Link
-          key={step.title}
-          href={step.href}
-          className={`flex min-w-0 flex-col gap-1 px-4 py-4 ${step.tone}`}
-        >
-          <span className="text-[13px] font-semibold">{step.title}</span>
-          <span className="font-display truncate text-[20px] font-bold leading-8 sm:text-[24px] lg:text-[21px] xl:text-[27px] xl:leading-10 2xl:text-[30px]">
-            {step.figure}
-          </span>
-          <span
-            className={`truncate text-[12px] ${step.tone.startsWith('bg-accent') ? '' : 'text-text-muted'}`}
-          >
-            {step.note}
-          </span>
-        </Link>
+    <dl className="flex flex-wrap gap-x-12 gap-y-4">
+      {facts.map((fact) => (
+        <div key={fact.href}>
+          <dt className="text-[12px] text-text-muted">{fact.label}</dt>
+          <dd className="mt-0.5 text-[26px] font-semibold tracking-[-0.025em]">
+            <Link href={fact.href} className="hover:text-accent-text">
+              {fact.value}
+            </Link>
+          </dd>
+        </div>
       ))}
-    </nav>
+    </dl>
   );
 }

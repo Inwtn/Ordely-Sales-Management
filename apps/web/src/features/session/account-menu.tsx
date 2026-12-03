@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, LogOut, Plus } from 'lucide-react';
+import { Check, ChevronsUpDown, LogOut, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
@@ -49,26 +49,32 @@ export function AccountButton() {
   const { me, organization, change, signOut } = useAccount();
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="flex w-full flex-col items-center gap-1 rounded-sm py-1.5 text-[11px] text-text-muted hover:bg-surface hover:text-text data-[state=open]:bg-surface">
+      <DropdownMenu.Trigger className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left hover:bg-surface data-[state=open]:bg-surface">
         <StoreLogo
           organization={organization}
+          className="h-8 w-8 shrink-0"
           fallback={
             <span
               aria-hidden
-              className="flex h-9 w-9 items-center justify-center rounded-sm bg-surface-subtle text-[12px] font-bold text-text"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-[12px] font-bold text-text"
             >
               {initials(organization.name)}
             </span>
           }
         />
-        <span>
-          Conta<span className="sr-only"> e loja: {organization.name}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13.5px] font-semibold">{organization.name}</span>
+          <span className="block truncate text-[12px] text-text-muted">
+            {me.user.name}
+            <span className="sr-only">: conta e loja</span>
+          </span>
         </span>
+        <ChevronsUpDown size={15} aria-hidden className="shrink-0 text-text-muted" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          side="right"
-          align="end"
+          side="bottom"
+          align="start"
           sideOffset={8}
           collisionPadding={12}
           className="menu z-50 w-64 p-1.5"

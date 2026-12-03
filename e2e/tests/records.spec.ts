@@ -61,7 +61,13 @@ test('parte de uma ficha para o próximo passo', async ({ page }, info) => {
 
   await page.goto(`/clientes/${customer.id}`);
   await expect(page.getByRole('link', { name: /^#1 / })).toBeVisible();
-  await page.getByRole('link', { name: 'Novo pedido' }).filter({ visible: true }).first().click();
+  // O da ficha, que já leva o cliente; o do menu lateral abre um pedido em branco.
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Novo pedido' })
+    .filter({ visible: true })
+    .first()
+    .click();
   await expect(page.getByRole('button', { name: 'Trocar' })).toBeVisible();
 
   await page.goto(`/compras/${cycle.id}`);

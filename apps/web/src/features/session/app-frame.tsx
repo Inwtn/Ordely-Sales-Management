@@ -44,10 +44,17 @@ function Frame({ children }: { children: ReactNode }) {
   });
 
   return (
-    <div className="flex min-h-dvh">
-      <Sidebar items={items} account={<AccountButton />} />
-      <main id="conteudo" className="min-w-0 flex-1 px-4 pb-24 md:px-6 md:pb-10 md:pt-4">
-        <div className="mx-auto max-w-[1240px]">
+    <div className="flex min-h-dvh md:bg-canvas">
+      <Sidebar
+        items={items}
+        account={<AccountButton />}
+        {...(can('sales.write') ? { newOrderHref: '/pedidos/novo' } : {})}
+      />
+      <main
+        id="conteudo"
+        className="min-w-0 flex-1 bg-bg px-4 pb-24 md:my-2 md:mr-2 md:rounded-[10px] md:border md:border-border md:px-8 md:pb-10 md:pt-5"
+      >
+        <div className="mx-auto max-w-[1320px]">
           <SubscriptionNotice />
           {needed && !can(needed) ? (
             <div className="pt-6">

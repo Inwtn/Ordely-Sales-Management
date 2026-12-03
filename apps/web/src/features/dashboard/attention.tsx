@@ -26,7 +26,9 @@ export function Attention({
 }) {
   const purchasing = useSession().can('purchasing');
   const { late, ready, unpaid, drafts, unavailable } = data.attention;
-  const nothing = late.total + drafts.total + ready.total + unpaid.total + unavailable.length === 0;
+  const toBuy = data.unitsToBuy > 0;
+  const nothing =
+    late.total + drafts.total + ready.total + unpaid.total + unavailable.length === 0 && !toBuy;
   const due = (order: AttentionOrderDto) => {
     const when = order.expectedDate
       ? `previsto para ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
@@ -39,7 +41,33 @@ export function Attention({
   return (
     <Panel title={messages.dashboard.attention}>
       {nothing ? <p className="py-3 text-text-muted">{messages.dashboard.attentionEmpty}</p> : null}
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border border-y border-border">
+        {toBuy ? (
+          <Link
+            href={
+              !purchasing
+                ? '/pedidos?filtro=aguardando'
+                : data.ordersWithoutCycle > 0
+                  ? '/compras/nova'
+                  : '/compras'
+            }
+            className="flex min-h-14 items-center gap-3 py-2 hover:bg-surface-subtle"
+          >
+            <span aria-hidden className="w-8 shrink-0 text-[17px] font-semibold">
+              {data.unitsToBuy}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">
+                Comprar {data.unitsToBuy === 1 ? '1 unidade' : `${data.unitsToBuy} unidades`}
+              </span>
+              <span className="block truncate text-xs text-text-muted">
+                {data.ordersWithoutCycle > 0
+                  ? `${data.ordersWithoutCycle} ${data.ordersWithoutCycle === 1 ? 'pedido' : 'pedidos'} sem lista`
+                  : 'faltam nas listas de compra'}
+              </span>
+            </span>
+          </Link>
+        ) : null}
         <Orders
           one="Pedido atrasado"
           many="Pedidos atrasados"
@@ -172,16 +200,18 @@ function Subject({
   return (
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 hover:bg-surface-subtle [&::-webkit-details-marker]:hidden">
-        <span
-          className={`font-display w-8 shrink-0 text-[20px] font-bold ${urgent ? 'text-accent-text' : ''}`}
-        >
+        <span className={`w-8 shrink-0 text-[17px] font-semibold ${urgent ? 'text-danger' : ''}`}>
           {count}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{title}</span>
+          <span className="block font-medium">{title}</span>
           <span className="block truncate text-xs text-text-muted">{summary}</span>
         </span>
-        <ChevronDown size={16} aria-hidden className="shrink-0 group-open:rotate-180" />
+        <ChevronDown
+          size={16}
+          aria-hidden
+          className="shrink-0 text-text-faint group-open:rotate-180"
+        />
       </summary>
       <ul className="divide-y divide-border border-t border-border pl-11">{children}</ul>
     </details>

@@ -49,7 +49,7 @@ function Subscribers() {
         list.data.length === 0 ? (
           <EmptyState>Nenhuma loja ainda.</EmptyState>
         ) : (
-          <ul className="divide-y divide-border border-y border-border-strong">
+          <ul className="divide-y divide-border border-y border-border">
             {list.data.map((store) => (
               <li
                 key={store.organizationId}

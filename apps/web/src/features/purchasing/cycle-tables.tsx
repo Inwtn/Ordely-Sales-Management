@@ -23,18 +23,15 @@ export function CycleOrders({
   }
   return (
     <>
-      <table className="w-full border-y border-border-strong text-right text-[13px]">
+      <table className="w-full border-y border-border text-right text-[13px]">
         <caption className="sr-only">Pedidos na lista</caption>
         <thead>
           <tr className="border-b border-border text-xs text-text-muted">
             <th scope="col" className="py-2 text-left font-medium">
               Pedido
             </th>
-            <th scope="col" className={`hidden md:table-cell ${head}`}>
-              Atendido
-            </th>
             <th scope="col" className={head}>
-              Unid.
+              Comprado
             </th>
             <th scope="col" className={`hidden sm:table-cell ${head}`}>
               Total
@@ -55,16 +52,8 @@ export function CycleOrders({
                   #{order.orderNumber} {order.customerName}
                 </Link>
               </th>
-              <td className="hidden px-2 md:table-cell">
-                <progress
-                  aria-label={`${order.allocated} de ${order.units} unidades compradas`}
-                  className="cycle-progress w-32!"
-                  max={order.units}
-                  value={order.allocated}
-                />
-              </td>
               <td className="whitespace-nowrap px-2 font-mono">
-                {order.allocated}/{order.units}
+                {order.allocated} de {order.units}
               </td>
               <td className="hidden whitespace-nowrap px-2 font-mono sm:table-cell">
                 {amount(order.totalMinor)}
@@ -111,7 +100,7 @@ export function CyclePurchases({
   }
   return (
     <>
-      <table className="w-full border-y border-border-strong text-right text-[13px]">
+      <table className="w-full border-y border-border text-right text-[13px]">
         <caption className="sr-only">Compras feitas</caption>
         <thead>
           <tr className="border-b border-border text-xs text-text-muted">

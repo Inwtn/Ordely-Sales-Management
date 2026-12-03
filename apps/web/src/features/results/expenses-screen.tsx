@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState, Summary } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -38,7 +37,7 @@ export function ExpensesScreen() {
         back={{ href: '/compras', label: 'Compras' }}
         aside={
           <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus size={16} aria-hidden /> Nova despesa
+            Nova despesa
           </Button>
         }
         figure={expenses.data ? amountIn(base)(expenses.data.totalMinor) : '–'}
@@ -66,7 +65,7 @@ export function ExpensesScreen() {
           lista de compras.
         </EmptyState>
       ) : (
-        <div className="border-y border-border-strong">
+        <div className="border-y border-border">
           <ExpenseList expenses={expenses.data.items} base={base} editable />
         </div>
       )}

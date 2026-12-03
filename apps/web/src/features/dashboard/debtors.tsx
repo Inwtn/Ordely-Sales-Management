@@ -3,15 +3,17 @@ import Link from 'next/link';
 import { Panel } from '@/components/page-header';
 import { formatShortDate } from '@/lib/format';
 
-/** Do saldo mais novo ao mais antigo, do tom apagado ao mais forte. */
 const AGES = {
-  week: { label: 'até 7 dias', color: 'var(--text-faint)' },
-  month: { label: '8 a 30', color: 'var(--text-muted)' },
-  older: { label: 'mais de 30', color: 'var(--text)' },
+  week: 'até 7 dias',
+  month: '8 a 30 dias',
+  older: 'mais de 30 dias',
 } as const;
 
-/** Quanto falta receber, há quanto tempo e de quem. */
-export function Debtors({
+/**
+ * Quanto falta receber e há quanto tempo: uma barra por idade, alinhadas, com o valor ao lado.
+ * Âmbar só no saldo com mais de 30 dias (DESIGN §2).
+ */
+export function Receivable({
   data,
   aging,
   amount,
@@ -20,89 +22,79 @@ export function Debtors({
   aging: InsightsDto['aging'] | undefined;
   amount: (minor: string) => string;
 }) {
+  if (data.receivableMinor === null) return null;
+  const total = Math.max(1, ...(aging ?? []).map((age) => Number(age.balanceMinor)));
   return (
-    <Panel
-      title="Quem deve"
-      action={
-        data.receivableMinor === null ? null : (
-          <span className="font-mono text-[15px]">{amount(data.receivableMinor)}</span>
-        )
-      }
-    >
+    <Panel title="A receber">
+      <p className="text-[26px] font-semibold tracking-[-0.025em]">
+        {amount(data.receivableMinor)}
+      </p>
+      <p className="mb-3 text-[12.5px] text-text-muted">
+        {data.ordersWithBalance === 1
+          ? '1 pedido com saldo'
+          : `${data.ordersWithBalance} pedidos com saldo`}
+        , por tempo em aberto
+      </p>
+      {aging ? (
+        <ul aria-label="A receber por idade" className="flex flex-col gap-3">
+          {aging.map((age) => (
+            <li key={age.range} className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-x-3 gap-y-1.5">
+              <span className="flex justify-between gap-2 text-[13px]">
+                {AGES[age.range]}
+                <span className="text-text-muted">
+                  {age.orders === 1 ? '1 ped.' : `${age.orders} ped.`}
+                </span>
+              </span>
+              <span className="row-span-2 self-center text-right font-mono text-[13px]">
+                {amount(age.balanceMinor)}
+              </span>
+              <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-subtle">
+                <span
+                  className={`block h-full rounded-full ${age.range === 'older' ? 'bg-warning' : 'bg-text-muted'}`}
+                  style={{ width: `${(Number(age.balanceMinor) / total) * 100}%` }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Panel>
+  );
+}
+
+/** Os clientes que mais devem, do maior saldo para o menor. */
+export function Debtors({
+  data,
+  amount,
+}: {
+  data: DashboardDto;
+  amount: (minor: string) => string;
+}) {
+  if (data.receivableMinor === null) return null;
+  return (
+    <Panel title="Quem mais deve">
       {data.debtors.length === 0 ? (
         <p className="py-3 text-text-muted">Ninguém está devendo.</p>
       ) : (
-        <>
-          {aging ? (
-            <>
-              <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
-                {aging.map((age) =>
-                  age.balanceMinor === '0' ? null : (
-                    <span
-                      key={age.range}
-                      style={{
-                        flexGrow: Number(age.balanceMinor),
-                        background: AGES[age.range].color,
-                      }}
-                    />
-                  ),
-                )}
-              </div>
-              <ul
-                aria-label="A receber por idade"
-                className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs text-text-muted"
+        <ul className="divide-y divide-border border-y border-border">
+          {data.debtors.map((debtor) => (
+            <li key={debtor.customerId}>
+              <Link
+                href={`/pedidos?cliente=${debtor.customerId}&filtro=saldo`}
+                className="flex min-h-11 items-center justify-between gap-3 text-[13px] hover:text-accent-text"
               >
-                {aging.map((age) => (
-                  <li key={age.range} className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="h-2 w-2"
-                      style={{ background: AGES[age.range].color }}
-                    />
-                    {AGES[age.range].label}{' '}
-                    <span className="font-mono">{amount(age.balanceMinor)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          <table className="w-full text-right">
-            <caption className="sr-only">Clientes que mais devem</caption>
-            <thead>
-              <tr className="border-b border-border text-xs text-text-muted">
-                <th scope="col" className="py-2 text-left font-medium">
-                  Cliente
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Desde
-                </th>
-                <th scope="col" className="py-2 pl-2 font-medium">
-                  Saldo
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {data.debtors.map((debtor) => (
-                <tr key={debtor.customerId} className="text-[13px]">
-                  <th scope="row" className="w-full max-w-0 truncate text-left font-medium">
-                    <Link
-                      href={`/pedidos?cliente=${debtor.customerId}&filtro=saldo`}
-                      className="flex min-h-11 items-center hover:text-accent-text md:min-h-10"
-                    >
-                      <span className="truncate">{debtor.customerName}</span>
-                    </Link>
-                  </th>
-                  <td className="px-2 font-mono text-text-muted">
-                    {formatShortDate(new Date(`${debtor.since}T12:00:00Z`))}
-                  </td>
-                  <td className="whitespace-nowrap pl-2 font-mono">
-                    {amount(debtor.balanceMinor)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+                <span className="min-w-0 truncate">
+                  <span className="font-medium">{debtor.customerName}</span>
+                  <span className="text-text-muted">
+                    {' '}
+                    · desde {formatShortDate(new Date(`${debtor.since}T12:00:00Z`))}
+                  </span>
+                </span>
+                <span className="whitespace-nowrap font-mono">{amount(debtor.balanceMinor)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </Panel>
   );

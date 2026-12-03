@@ -36,18 +36,20 @@ export function OrderStages({
   return (
     <ol
       aria-label="Etapas do pedido"
-      className="flow mb-6 grid grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-1"
+      className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4"
     >
       {stagesOf(order, amount).map((stage) => (
         <li
           key={stage.title}
           aria-current={stage.current ? 'step' : undefined}
-          className={`min-w-0 px-4 py-2 ${stage.current ? 'bg-accent text-on-accent' : 'bg-surface'}`}
+          className={`min-w-0 border-t-2 pt-2 ${stage.current ? 'border-accent' : 'border-border'}`}
         >
-          <span className="block text-[13px] font-semibold">{stage.title}</span>
-          <span className={`block truncate text-[12px] ${stage.current ? '' : 'text-text-muted'}`}>
-            {stage.note}
+          <span
+            className={`block text-[13px] font-semibold ${stage.current ? 'text-accent-text' : ''}`}
+          >
+            {stage.title}
           </span>
+          <span className="block truncate text-[12px] text-text-muted">{stage.note}</span>
         </li>
       ))}
     </ol>

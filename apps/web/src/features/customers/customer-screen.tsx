@@ -2,7 +2,6 @@
 
 import type { CustomerActivityDto, CustomerDto, OrderSummaryDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader, Panel } from '@/components/page-header';
@@ -99,7 +98,6 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
             actions={[
               selling && {
                 label: 'Novo pedido',
-                icon: <Plus size={16} aria-hidden />,
                 primary: true,
                 href: `/pedidos/novo?cliente=${customer.id}`,
               },

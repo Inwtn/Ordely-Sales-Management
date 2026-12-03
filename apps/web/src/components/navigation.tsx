@@ -24,16 +24,48 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Grupo do menu lateral (DESIGN §5). */
+  group?: string;
 }
 
 export const appItems: NavItem[] = [
-  { href: '/', label: messages.nav.dashboard, icon: Home },
-  { href: '/pedidos', label: messages.nav.orders, icon: ClipboardList },
-  { href: '/compras', label: messages.nav.purchasing, icon: ShoppingBasket },
-  { href: '/estoque', label: messages.nav.stock, icon: Boxes },
-  { href: '/financeiro', label: messages.nav.finance, icon: Wallet },
-  { href: '/clientes', label: messages.nav.customers, icon: Users },
-  { href: '/produtos', label: messages.nav.products, icon: Package },
+  { href: '/', label: messages.nav.dashboard, icon: Home, group: messages.nav.groups.operation },
+  {
+    href: '/pedidos',
+    label: messages.nav.orders,
+    icon: ClipboardList,
+    group: messages.nav.groups.operation,
+  },
+  {
+    href: '/compras',
+    label: messages.nav.purchasing,
+    icon: ShoppingBasket,
+    group: messages.nav.groups.operation,
+  },
+  {
+    href: '/estoque',
+    label: messages.nav.stock,
+    icon: Boxes,
+    group: messages.nav.groups.operation,
+  },
+  {
+    href: '/financeiro',
+    label: messages.nav.finance,
+    icon: Wallet,
+    group: messages.nav.groups.money,
+  },
+  {
+    href: '/clientes',
+    label: messages.nav.customers,
+    icon: Users,
+    group: messages.nav.groups.records,
+  },
+  {
+    href: '/produtos',
+    label: messages.nav.products,
+    icon: Package,
+    group: messages.nav.groups.records,
+  },
 ];
 
 export const settingsItem: NavItem = {
@@ -53,11 +85,11 @@ interface NavigationProps {
   newOrderHref?: string;
   /** Destinos secundários: rodapé do menu lateral no desktop, menu "Mais" no celular. */
   footerItems?: NavItem[];
-  /** Conta e organização ativa, exibidas junto aos destinos secundários. */
+  /** Conta e organização ativa: no alto do menu lateral, no "Mais" do celular. */
   account?: ReactNode;
 }
 
-/** Menu lateral estreito, com o nome sob o ícone. */
+/** Menu lateral escuro e largo: loja, pedido novo e os destinos em grupos, com o nome ao lado. */
 export function Sidebar({
   items = appItems,
   newOrderHref,
@@ -72,37 +104,55 @@ export function Sidebar({
         key={href}
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`flex min-h-[58px] flex-col items-center justify-center gap-1.5 rounded-sm px-1 text-[11px] leading-none ${
+        className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium ${
           active
-            ? 'bg-surface-subtle font-semibold text-text'
+            ? 'bg-surface-subtle text-text'
             : 'text-text-muted hover:bg-surface hover:text-text'
         }`}
       >
-        <Icon size={20} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
+        <Icon size={17} aria-hidden className={active ? 'text-accent-text' : ''} /> {label}
       </Link>
     );
   };
+  const groups: [string | undefined, NavItem[]][] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last && last[0] === item.group) last[1].push(item);
+    else groups.push([item.group, [item]]);
+  }
   return (
-    <aside className="ink-surface sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-stretch gap-1 overflow-y-auto px-2 py-4 md:flex">
-      <Link href={items[0]?.href ?? '/'} aria-label={messages.brand} className="mx-auto mb-2">
-        <BrandMark size={34} />
-      </Link>
-      {/* No app, o pedido novo nasce na tela de Pedidos; o protótipo mantém o atalho aqui. */}
+    <aside className="ink-surface sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-3 overflow-y-auto px-3 py-3 md:flex">
+      {account ?? (
+        <Link href={items[0]?.href ?? '/'} className="flex items-center gap-2.5 px-1.5 py-1">
+          <BrandMark size={26} />
+          <span className="text-[15px] font-bold tracking-[-0.02em]">{messages.brand}</span>
+        </Link>
+      )}
       {newOrderHref ? (
         <Link
           href={newOrderHref}
-          className="mb-2 flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-sm bg-accent text-[11px] font-semibold leading-none text-on-accent hover:bg-accent-hover"
+          className="flex h-9 items-center justify-center rounded-md bg-accent text-[13.5px] font-semibold text-on-accent hover:bg-accent-hover"
         >
-          <Plus size={22} aria-hidden /> {messages.nav.newOrder}
+          {messages.nav.newOrder}
         </Link>
       ) : null}
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
-        {items.map(renderLink)}
+      <nav aria-label="Principal" className="flex flex-1 flex-col">
+        {groups.map(([group, links]) => (
+          <div key={group ?? links[0]?.href} className="flex flex-col gap-0.5 pb-3">
+            {group ? (
+              <p className="px-2.5 pb-1 pt-2 text-[11.5px] font-semibold text-text-muted">
+                {group}
+              </p>
+            ) : null}
+            {links.map(renderLink)}
+          </div>
+        ))}
         {footerItems.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-1">{footerItems.map(renderLink)}</div>
+          <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
+            {footerItems.map(renderLink)}
+          </div>
         ) : null}
       </nav>
-      {account ? <div className="border-t border-border pt-2">{account}</div> : null}
     </aside>
   );
 }

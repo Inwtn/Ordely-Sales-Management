@@ -43,12 +43,12 @@ O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
 
 Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. A interface mostra em que etapa cada coisa está e deixa os números à mão.
 
-- **O painel abre com a faixa de etapas** (Pedidos do mês → Comprar → Entregar → Receber), cada uma levando à tela onde se resolve. É a peça que identifica o produto. Em telas menores vira uma grade de duas colunas.
-- **Menu lateral escuro e estreito**, com ícone e nome; no celular, barra inferior escura.
+- **O painel abre com o mês e o que fazer** (03/12/2026): o vendido, o gráfico dos seis meses e a lista "Para fazer", que leva à tela onde cada coisa se resolve (§9).
+- **Menu lateral escuro e largo**, com ícone e nome, em grupos (03/12/2026); no celular, barra inferior escura.
 - **Filetes no lugar de caixas** nas listas, nos formulários e nas telas de um registro. Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
 - **Números grandes sobre a página**, entre dois filetes: o saldo de um pedido, o que falta comprar numa lista. Sem cartão em volta.
 - **Cantos quase retos.** Nada em formato de pílula.
-- **Violeta significa "agir".** Nas listas, o quadro violeta é a quantidade que falta comprar. Fora delas, violeta é a ação primária.
+- **Violeta significa "agir".** Nas listas, o quadro violeta claro é a quantidade que falta comprar. Fora delas, violeta é a ação primária.
 - **Uma barra por unidade.** Cada unidade pedida é uma barra, preenchida quando atendida.
 
 ### Listas com foto (30/11/2026)
@@ -59,8 +59,19 @@ O dono do projeto achou o visual só de filetes "quase um Excel" e, antes, repro
 - **Sub-abas** para a etapa ou a categoria, só com o nome; o total da aba escolhida fica na linha de baixo.
 - **O próximo passo em palavras** ("Entregar 2 un.", "Receber") no lugar de selos.
 - **O registro escolhido num trilho ao lado**, nas telas a partir de 1280 px; nas menores, abre a tela dele. O trilho segue as regras das fichas (02/12/2026): separado da lista por um filete, sem cartão; o título é o mesmo da ficha ("Pedido #n") e o número principal também (num rascunho, o total "no rascunho", nunca "R$ 0,00 a receber").
-- **Archivo** em títulos e valores, na largura normal (a expandida foi retirada a pedido do dono do projeto em 30/11/2026); Inter no resto, inclusive nas abas.
+- **Archivo** em títulos e valores, na largura normal (a expandida foi retirada a pedido do dono do projeto em 30/11/2026); Inter no resto, inclusive nas abas. (Substituídas por Instrument Sans em 03/12/2026, §3.)
 - Continuam fora: quadro em colunas (reprovado), gráficos pequenos em linhas de lista (reprovados) e cartões de número.
+
+### Redesenho de 03/12/2026
+
+Aprovado em maquete pelo dono do projeto, depois de duas rodadas (a primeira reprovada por ter "cara de painel de avião" e ícones demais; a segunda, pelas fontes que "todo site feito por IA usa"):
+
+- **Uma família só, Instrument Sans**, para texto, títulos e números (§3).
+- **Menu lateral escuro e largo (232 px)**, com nome ao lado do ícone, em grupos: Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos); Configurações no rodapé. A conta fica no alto e "Novo pedido" logo abaixo dela.
+- **O conteúdo num painel claro sobre um fundo mais escuro** (`--canvas`), com 8 px de margem e borda fina, no desktop.
+- **Ícones só no menu e nos controles que precisam deles** (buscar, fechar, abrir e recolher, remover). Botões, títulos, abas e listas ficam só com texto.
+- **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só no gráfico do painel, nas idades de "A receber" e no progresso de uma lista de compras.
+- **Títulos mais leves**: tela em 26 px e seção em 14 px, peso 600; o número em destaque na cor do texto, não em violeta.
 
 ### Referências de aprendizado (sem copiar)
 
@@ -68,7 +79,7 @@ Linear (hierarquia e navegação), Stripe (números como protagonistas), Shopify
 
 ### Proibido
 
-Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · cartões soltos com um número dentro · etiquetas de situação com fundo · botões, filtros e campos em pílula · bolinhas com iniciais · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens · controles nativos de lista suspensa e janelas de confirmação do navegador.
+Gradientes decorativos · glassmorphism · emojis ou caracteres Unicode no lugar de ícones · sombras em superfícies estáticas · cartões soltos com um número dentro · etiquetas de situação com fundo · botões, filtros e campos em pílula · bolinhas com iniciais · ilustrações em estados vazios · animações de entrada em listas · rótulo pequeno acima de um título · listra colorida na lateral de itens · ícone dentro de botão com texto · marcador decorativo nas abas · controles nativos de lista suspensa e janelas de confirmação do navegador.
 
 ---
 
@@ -109,17 +120,16 @@ Contraste verificado no navegador: todo texto visível das telas do protótipo a
 
 ## 3. Tipografia
 
-- **Inter** para a interface e a marca (tipografia do catálogo).
-- **Archivo** na largura normal (classe `font-display`) para títulos de tela e de seção, valores em destaque e nomes de grupo (30/11/2026). Nunca a variante expandida.
-- **JetBrains Mono** para valores em tabelas, SKU, contagens e campos de valor, com algarismos tabulares. Não usar algarismos tabulares no texto corrido: podem alargar a pontuação.
-- (02/12/2026) **Todo número em destaque é Archivo**: o número do cabeçalho, a fileira de números das fichas e do Financeiro, a faixa de etapas, o total do pedido novo e as contagens da lista de atenção. JetBrains Mono fica dentro de linhas e tabelas.
+- (03/12/2026) **Instrument Sans** em tudo: texto, títulos, números e campos. Substituiu Inter, Archivo e JetBrains Mono, que o dono do projeto reprovou por serem as fontes de todo site feito por IA. A marca continua em Inter (§0).
+- As classes `font-display` e `font-mono` continuam, na mesma família: a primeira aperta o espaçamento dos títulos e números grandes; a segunda liga os algarismos tabulares, só em colunas e tabelas. Número em destaque fora de tabela usa algarismos proporcionais.
 
 Servidas pelo próprio app (`next/font`).
 
 | Uso | Tamanho | Peso |
 |---|---|---|
-| Número do cabeçalho | 30 px no celular, 48 px no desktop (Archivo) | 700 |
-| Título da tela | 22 / 28 px (Archivo) | 700 |
+| Número do cabeçalho | 30 px no celular, 40 px no desktop; 48 px no vendido do painel | 600 |
+| Título da tela | 22 / 26 px | 600 |
+| Título de seção | 14 px | 600 |
 | Nome em linha de lista | 15 px no celular, 13 px no desktop | 600 |
 | Metadados | 12 px | 400 |
 | Título de grupo | 12 px | 700 |
@@ -140,7 +150,7 @@ Servidas pelo próprio app (`next/font`).
 
 ## 5. Iconografia
 
-Lucide, 16 px em linhas e botões, 20 px na navegação móvel. Ícone acompanha texto, exceto em ações universais. Cada quadro e barra com significado tem rótulo acessível.
+Lucide, 17 px no menu lateral e 20 px na navegação móvel. Fora do menu, ícone só nos controles universais sem texto (buscar, fechar, abrir e recolher, remover), sempre com nome acessível (03/12/2026). Cada quadro e barra com significado tem rótulo acessível.
 
 ---
 
@@ -150,7 +160,7 @@ Lucide, 16 px em linhas e botões, 20 px na navegação móvel. Ícone acompanha
 
 | Quadro | Significado |
 |---|---|
-| Violeta com número | Unidades que faltam comprar |
+| Violeta claro com número | Unidades que faltam comprar |
 | Neutro com ✓ verde (ícone) | Tudo comprado |
 | Neutro com ✕ vermelho (ícone) | Indisponível |
 | Tracejado | Rascunho |
@@ -258,7 +268,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 ## 9. Navegação e telas principais
 
 ### Navegação
-- **Desktop:** menu lateral escuro de 96 px com Painel, Pedidos, Compras, Estoque, Financeiro, Clientes e Produtos ("Novo pedido" fica no topo da tela de Pedidos, decidido em 29/11/2026); no rodapé, Configurações e o botão "Conta" (trocar de organização, nova organização, sair).
+- **Desktop (03/12/2026):** menu lateral escuro de 232 px. No alto, a conta (logo, loja e pessoa; abre trocar de organização, nova organização e sair) e "Novo pedido" para quem vende, o único atalho para ele no desktop; depois os grupos Operação (Painel, Pedidos, Compras, Estoque), Dinheiro (Financeiro) e Cadastros (Clientes, Produtos); Configurações no rodapé.
 - **Mobile:** barra inferior com Painel, Pedidos, **+** (novo pedido), Compras e Mais (Estoque, Financeiro, Clientes, Produtos, Configurações e a conta).
 
 ### Lista de compras — a tela mais importante
@@ -286,7 +296,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 ### Fichas
 Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): voltar, título e uma linha de contexto; as ações (componente `Actions`: a principal e o menu) no cabeçalho, à direita do título, e no celular numa linha própria abaixo dele (02/12/2026); os números entre dois filetes (`KeyFigures`), o primeiro em destaque; o que se movimenta à esquerda e os dados à direita (abaixo, no celular e em telas médias). Sem cartões.
 
-- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; a faixa de etapas, com a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos com a barra do que foi pago, resultado e cliente.
+- **Pedido:** título "Pedido #n" com o cliente em link; status e ações (principal: a primeira que valer entre Confirmar pedido, Confirmar entrega e Registrar pagamento; no menu: WhatsApp, Enviar resumo, Duplicar, Imprimir recibo, Editar e Cancelar); A receber, Total, Pago e Lucro; as quatro etapas em texto, com um filete no alto e a que pede ação em violeta; itens em tabela (barras do que foi comprado, entregues, preço, custo com a moeda de origem e a lista), entregas, observações e histórico com "Anotar"; ao lado, pagamentos, resultado e cliente.
 - **Pedido do site (01/12/2026):** enquanto é rascunho, uma faixa sob as etapas diz de onde veio e o número no site, lista os itens que a Ordely não pôs no pedido, o desconto ignorado e o pagamento que o site disse ter recebido. O aviso do pagamento segue à vista, mesmo depois de confirmado, até haver um pagamento registrado. No histórico, "Rascunho recebido de Shopify, nº 1001".
 - **Cliente (30/11/2026):** a lista tem as abas Com saldo, Todos e Arquivados, e cada linha traz as fotos do que a pessoa mais compra, o comprado e o saldo.
 - **Cliente:** Novo pedido, Receber (abre a folha que reparte o valor entre os pedidos com saldo, do mais antigo ao mais novo, com cada parte ajustável, PRODUCT §6.8), Enviar saldo, WhatsApp, Editar e Arquivar; pedidos e pagamentos; contato e o que mais compra. O clique na lista abre a ficha, e o cadastro se edita numa folha dentro dela.
@@ -305,7 +315,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Movimentos de 15 em 15 e quem deve de 8 em 8, com `Pagination`; o CSV leva todos.
 
 ### Pedidos, Clientes e Produtos (listas)
-- Pedidos (30/11/2026): abas Todos, Entregar, Comprar, Receber, Rascunhos, Concluídos e Cancelados, nesta ordem (decidida pelo dono do projeto); Rascunhos e Cancelados só aparecem quando há algum. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada linha: fotos, cliente e número, produtos, próximo passo, total e saldo. A partir de 1280 px, o pedido escolhido abre no trilho com etapas, ações, itens, conta e histórico.
+- Pedidos (30/11/2026): abas Todos, Entregar, Comprar, Receber, Rascunhos, Concluídos e Cancelados, nesta ordem (decidida pelo dono do projeto); Rascunhos e Cancelados só aparecem quando há algum. Abre na primeira etapa com algo a fazer; uma busca procura em todas. Cada aba traz a contagem. No desktop, uma tabela (03/12/2026): Pedido · Cliente e itens (com a foto) · Próximo passo · Falta receber (some quando o trilho está aberto e a tabela fica estreita) · Total; no celular, uma lista de duas linhas. A partir de 1280 px, o pedido escolhido abre no trilho: número e datas, o cliente como título, ações, "Próximo passo" e "Falta receber" em texto, itens, pagamentos com o lucro e histórico.
 - (02/12/2026) O saldo da linha fica na cor do texto; âmbar só quando o pedido já foi entregue e não foi pago, a mesma regra do próximo passo "Receber".
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
@@ -322,13 +332,11 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Uma tela aberta pelo endereço, sem permissão, diz isso e leva ao painel.
 
 ### Painel
-- Redesenhado em 30/11/2026, depois de reprovada a versão em blocos: sem cartões, e cada número aparece uma vez.
-- **Faixa de etapas** no topo: pedidos do mês, unidades a comprar (com os pedidos sem lista), pedidos prontos e valor a receber.
-- **Resultado dos seis meses**, uma tabela com vendas, recebido, lucro realizado, pedidos e ticket médio e a variação para o mês anterior. O gráfico de vendido e recebido é a primeira linha da tabela e divide as colunas com ela. No celular ficam o mês escolhido e a variação, sem o gráfico.
-- Abaixo, à esquerda, **o que vendeu** no mês numa tabela só, agrupada por produtos, categorias ou clientes, com a parte de cada um.
-- À direita (no celular, antes), a **lista de atenção** (PRODUCT §8), uma linha por assunto que se abre nos itens com a ação direta (rascunhos se confirmam na própria linha); e **quem deve**: o total, a barra por idade do saldo e os cinco maiores, com a data do mais antigo.
-- Vendido é sempre violeta e recebido, verde-azulado.
-- Quem não vê o financeiro fica com a faixa de etapas e a lista de atenção.
+- Redesenhado em 03/12/2026 (maquete aprovada pelo dono do projeto), no lugar da faixa de etapas e da tabela de meses.
+- **À esquerda, o mês**: "Vendido em <mês>" como o número da tela, a variação sobre o mês anterior e os pedidos; abaixo, recebido, lucro realizado e ticket médio. Depois, **o gráfico dos seis meses**: uma série só (vendido), o mês escolhido em violeta com o valor escrito e os outros em cinza; ao passar o mouse, vendido, recebido e pedidos do mês. A tabela com todos os números (vendas, recebido, lucro realizado, pedidos, ticket médio e a variação) fica em "Ver os números dos seis meses" e é o que o leitor de tela lê.
+- **À direita (no celular, antes), "Para fazer"** (PRODUCT §8): comprar (as unidades e os pedidos sem lista), atrasados, rascunhos (confirmados na própria linha), prontos, entregues com saldo e indisponíveis. Cada assunto se abre nos itens com a ação direta.
+- **Embaixo, três colunas**: "A receber" (o total e uma barra por idade do saldo, âmbar só acima de 30 dias), "Quem mais deve" (os cinco maiores, com a data do mais antigo) e "Mais vendidos" (produtos, categorias ou clientes, com a parte de cada um).
+- Quem não vê o financeiro fica com as contagens do mês (pedidos, prontos e com saldo) e "Para fazer".
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 
 ---

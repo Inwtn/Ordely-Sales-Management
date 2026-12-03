@@ -18,7 +18,7 @@ export function KeyFigures({ figures }: { figures: KeyFigure[] }) {
           className="min-w-0 border-border px-4 odd:pl-0 even:border-l lg:border-l lg:px-6 lg:odd:pl-6 lg:first:border-l-0 lg:first:pl-0!"
         >
           <dt className="truncate text-[12px] text-text-muted">{figure.label}</dt>
-          <dd className="font-display truncate text-[18px] font-semibold md:text-[22px] md:leading-8 [div:first-child>&]:font-bold [div:first-child>&]:text-accent-text md:[div:first-child>&]:text-[28px]">
+          <dd className="font-display truncate text-[17px] font-semibold md:text-[20px] md:leading-8 md:[div:first-child>&]:text-[26px]">
             {figure.value}
           </dd>
           {figure.note ? (

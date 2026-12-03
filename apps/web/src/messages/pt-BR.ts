@@ -12,6 +12,7 @@ export const messages = {
     newOrder: 'Novo pedido',
     more: 'Mais',
     settings: 'Configurações',
+    groups: { operation: 'Operação', money: 'Dinheiro', records: 'Cadastros' },
   },
   empty: {
     orders: 'Os pedidos dos seus clientes aparecem aqui.',
@@ -19,7 +20,7 @@ export const messages = {
     settings: 'As configurações da sua organização aparecem aqui.',
   },
   dashboard: {
-    attention: 'O que precisa da sua atenção',
+    attention: 'Para fazer',
     attentionEmpty: 'Nada pendente por enquanto.',
   },
 } as const;

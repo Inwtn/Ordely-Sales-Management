@@ -15,7 +15,19 @@ const age = (createdAt: string, now: Date) => {
 };
 
 /** O que falta fazer com o pedido, em palavras; o que dá para entregar vem antes de comprar. */
-export function nextStep(order: OrderSummaryDto, now: Date): NextStep {
+export function nextStep(
+  order: Pick<
+    OrderSummaryDto,
+    | 'lifecycle'
+    | 'units'
+    | 'allocatedUnits'
+    | 'deliveredUnits'
+    | 'createdAt'
+    | 'totalMinor'
+    | 'paidMinor'
+  >,
+  now: Date,
+): NextStep {
   if (order.lifecycle === 'cancelled') return { title: 'Cancelado', note: 'sem pendências' };
   if (order.lifecycle === 'draft') return { title: 'Confirmar', note: 'rascunho' };
   const deliverable = order.allocatedUnits - order.deliveredUnits;

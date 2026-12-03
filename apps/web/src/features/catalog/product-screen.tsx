@@ -2,7 +2,6 @@
 
 import type { ProductActivityDto, ProductDto } from '@ordely/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -94,7 +93,6 @@ function ProductView({ product }: { product: ProductDto }) {
               can('sales.write') &&
                 product.active && {
                   label: 'Novo pedido com ele',
-                  icon: <Plus size={16} aria-hidden />,
                   primary: true,
                   href: `/pedidos/novo?produto=${product.id}`,
                 },

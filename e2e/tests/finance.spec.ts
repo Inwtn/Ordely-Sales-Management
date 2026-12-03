@@ -69,13 +69,15 @@ test('mostra o dinheiro do mês, quem deve e o que está em mãos', async ({ pag
 
   await page.goto('/');
   const result = page.getByRole('region', { name: 'Resultado dos últimos seis meses' });
+  // A tabela dos meses fica a um clique, abaixo do gráfico.
+  await result.getByText('Ver os números dos seis meses').click();
   await expect(result.getByRole('row', { name: /^Vendas/ })).toContainText(/R\$\s200,00/);
   await expect(result.getByRole('row', { name: /^Recebido/ })).toContainText(/R\$\s50,00/);
   const sold = page.getByRole('region', { name: 'O que vendeu' });
   await expect(sold.getByRole('row', { name: /^Fone/ })).toContainText(/R\$\s200,00\s*100%/);
   await sold.getByRole('button', { name: 'Clientes' }).click();
   await expect(sold.getByRole('link', { name: 'João' })).toBeVisible();
-  const owes = page.getByRole('region', { name: 'Quem deve' });
+  const owes = page.getByRole('region', { name: 'A receber', exact: true });
   await expect(owes.getByRole('list', { name: 'A receber por idade' })).toContainText(
     /até 7 dias\s*R\$\s150,00/,
   );

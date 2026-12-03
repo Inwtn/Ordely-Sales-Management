@@ -197,12 +197,6 @@ function OrderView({ order }: { order: OrderDto }) {
 
           <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             <Block title="Pagamentos">
-              <progress
-                aria-label={`${paidShare}% do pedido pago`}
-                className="cycle-progress mb-2"
-                max={100}
-                value={paidShare}
-              />
               {order.discountMinor !== '0' ? (
                 <dl className="space-y-1 border-b border-border pb-2 text-[13px]">
                   <Line label="Subtotal" value={amount(order.subtotalMinor)} />

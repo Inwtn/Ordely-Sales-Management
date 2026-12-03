@@ -2,7 +2,7 @@
 
 import type { OrderFilter, OrderOverviewDto, OrderSummaryDto } from '@ordely/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -196,14 +196,7 @@ export function OrdersScreen() {
                 }`
               : undefined
           }
-          // No celular, o botão "+" da barra inferior já faz isso.
-          actions={
-            selling ? (
-              <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'max-md:hidden')}>
-                <Plus size={16} aria-hidden /> {messages.nav.newOrder}
-              </Link>
-            ) : null
-          }
+          // "Novo pedido" fica no menu lateral e, no celular, no "+" da barra inferior.
         />
         <div className="flex flex-col gap-2">
           <SearchField
@@ -220,7 +213,11 @@ export function OrdersScreen() {
           ) : null}
           <StageTabs
             label="Etapa"
-            tabs={tabs.map((item) => ({ value: item.filter, label: item.label }))}
+            tabs={tabs.map((item) => ({
+              value: item.filter,
+              label: item.label,
+              ...(counts && item.filter !== 'all' ? { count: counts[item.filter] } : {}),
+            }))}
             value={filter ?? 'all'}
             onChange={(value) => set('filtro', STAGES.find((item) => item.filter === value)!.slug)}
           />

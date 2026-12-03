@@ -36,7 +36,7 @@ export function PageHeader({
       <div className="min-w-0 flex-1">
         {/* O equilíbrio de linhas dos títulos (globals.css) vence `truncate` sem o `!`. */}
         <h1
-          className={`font-display truncate text-[22px] font-bold leading-7 md:text-[28px] md:leading-9 ${
+          className={`font-display truncate text-[22px] font-semibold leading-7 md:text-[26px] md:leading-9 ${
             oneLine ? 'max-md:truncate!' : ''
           }`}
         >
@@ -101,7 +101,7 @@ export function Summary({
           <div className="flex flex-col gap-1.5 md:gap-3 xl:flex-row xl:items-end xl:justify-between xl:gap-6">
             {figure !== undefined ? (
               <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="font-display text-[30px] font-bold leading-9 text-accent-text md:text-[48px] md:leading-[52px]">
+                <span className="font-display text-[30px] font-semibold leading-9 md:text-[40px] md:leading-[48px]">
                   {figure}
                 </span>
                 <span className="text-[13px] text-text-muted">{caption}</span>
@@ -116,7 +116,7 @@ export function Summary({
                   >
                     <dt className="text-[12px] text-text-muted">{stat.label}</dt>
                     {/* O valor não se separa do "≈" nem da moeda; quem quebra é o rótulo. */}
-                    <dd className="font-display whitespace-nowrap text-[14px] font-semibold md:text-[18px]">
+                    <dd className="whitespace-nowrap text-[14px] font-semibold md:text-[17px]">
                       {stat.value}
                     </dd>
                   </div>
@@ -149,12 +149,9 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label={label ?? title}
-      className={`min-w-0 border-t border-border-strong ${className}`}
-    >
-      <header className="flex min-h-12 items-center justify-between gap-3">
-        <h2 className="font-display text-[16px] font-bold">
+    <section aria-label={label ?? title} className={`min-w-0 ${className}`}>
+      <header className="flex min-h-10 items-center justify-between gap-3">
+        <h2 className="text-[14px] font-semibold">
           {title}
           {count === undefined ? null : (
             <span className="ml-2 font-mono text-[13px] font-normal text-text-muted">{count}</span>

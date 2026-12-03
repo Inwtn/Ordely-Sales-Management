@@ -141,7 +141,7 @@ test('confirma um rascunho direto da lista de atenção do painel', async ({ pag
   });
 
   await page.goto('/');
-  const attention = page.getByRole('region', { name: 'O que precisa da sua atenção' });
+  const attention = page.getByRole('region', { name: 'Para fazer' });
   await attention.getByText('Rascunho para confirmar').click();
   await attention.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByText(/Pedido #1 confirmado\./)).toBeVisible();

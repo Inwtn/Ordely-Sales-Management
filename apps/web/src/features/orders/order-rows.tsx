@@ -3,9 +3,21 @@ import { PhotoStack } from '@/components/ui/product-photo';
 import { amountIn, balanceOf } from './labels';
 import { itemsText, nextStep } from './next-step';
 
+/** O saldo em palavras: quanto falta ou, sem saldo, em que pé o pedido está. */
+function owed(order: OrderSummaryDto, amount: (minor: bigint) => string) {
+  const balance = balanceOf(order);
+  if (balance > 0n) return amount(balance);
+  return order.lifecycle === 'confirmed'
+    ? 'pago'
+    : order.lifecycle === 'draft'
+      ? 'rascunho'
+      : 'cancelado';
+}
+
 /**
- * Uma linha por pedido: o que foi pedido, o que fazer em seguida e quanto falta. A linha
- * inteira abre o pedido.
+ * Uma linha por pedido: o número, quem pediu e o quê, o que fazer em seguida, quanto falta e o
+ * total (DESIGN §6). Tudo em texto: âmbar só no dinheiro parado (next-step.ts). Tabela nas telas
+ * largas, lista de duas linhas no celular; a linha inteira abre o pedido.
  */
 export function OrderRows({
   orders,
@@ -18,76 +30,133 @@ export function OrderRows({
   onOpen: (order: OrderSummaryDto) => void;
 }) {
   const now = new Date();
+  const rows = orders.map((order) => {
+    const money = amountIn(order.currency);
+    return {
+      order,
+      step: nextStep(order, now),
+      total: money(order.totalMinor),
+      owed: owed(order, (minor) => money(String(minor))),
+      due: balanceOf(order) > 0n,
+      active: order.id === selected,
+    };
+  });
+
   return (
-    <ul aria-label="Pedidos" className="mt-1">
-      {orders.map((order) => {
-        const amount = amountIn(order.currency);
-        const step = nextStep(order, now);
-        const balance = balanceOf(order);
-        const active = order.id === selected;
-        return (
-          <li key={order.id} className="border-b border-border last:border-b-0">
+    <div className="@container mt-1">
+      <ul aria-label="Pedidos" className="divide-y divide-border border-b border-border md:hidden">
+        {rows.map(({ order, step, total, owed, due, active }) => (
+          <li key={order.id}>
             <button
               type="button"
               aria-current={active ? 'true' : undefined}
               onClick={() => onOpen(order)}
-              className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-lg px-2 py-2.5 text-left -outline-offset-2 md:grid-cols-[4rem_minmax(0,1fr)_auto_8.5rem] ${
-                active ? 'bg-accent-subtle' : 'hover:bg-surface-subtle'
-              }`}
+              className="grid w-full grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left active:bg-surface-subtle"
             >
-              <span className="flex w-16">
-                <PhotoStack products={order.preview} max={2} />
-              </span>
+              <PhotoStack products={order.preview} max={1} />
               <span className="min-w-0">
-                <span className="flex items-baseline gap-1.5">
-                  <span className="truncate text-[15px] font-semibold md:text-[14px]">
-                    {order.customer.name}
-                  </span>
-                  <span className="font-display shrink-0 text-[12px] font-bold text-accent-text">
-                    #{order.number}
-                  </span>
-                </span>
-                <span className="hidden truncate text-xs text-text-muted md:block">
-                  {itemsText(order)}
+                <span className="block truncate text-[15px] font-semibold">
+                  {order.customer.name}{' '}
+                  <span className="text-[12.5px] font-medium text-text-muted">#{order.number}</span>
                 </span>
                 <span
-                  className={`block truncate text-xs md:hidden ${step.warn ? 'text-warning' : 'text-text-muted'}`}
+                  className={`block truncate text-xs ${step.warn ? 'text-warning' : 'text-text-muted'}`}
                 >
                   {step.title}
                 </span>
-              </span>
-              <span className="hidden text-right md:block">
-                <span
-                  className={`block whitespace-nowrap text-[13px] font-semibold ${step.warn ? 'text-warning' : ''}`}
-                >
-                  {step.title}
-                </span>
-                <span className="block whitespace-nowrap text-xs text-text-muted">{step.note}</span>
               </span>
               <span className="text-right">
-                <span className="font-display block whitespace-nowrap text-[14px] font-semibold">
-                  {amount(order.totalMinor)}
-                </span>
+                <span className="block whitespace-nowrap text-[14px] font-semibold">{total}</span>
                 <span
-                  // Âmbar só para dinheiro parado (entregue e não pago, next-step.ts); um saldo
-                  // de pedido que nem foi comprado é o normal do negócio.
-                  className={`block whitespace-nowrap text-xs ${
-                    step.warn ? 'text-warning' : balance > 0n ? 'text-text' : 'text-text-muted'
-                  }`}
+                  className={`block whitespace-nowrap text-xs ${step.warn ? 'text-warning' : due ? '' : 'text-text-muted'}`}
                 >
-                  {balance > 0n
-                    ? `falta ${amount(balance)}`
-                    : order.lifecycle === 'confirmed'
-                      ? 'pago'
-                      : order.lifecycle === 'draft'
-                        ? 'rascunho'
-                        : 'cancelado'}
+                  {due ? `falta ${owed}` : owed}
                 </span>
               </span>
             </button>
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+
+      <table className="hidden w-full table-fixed text-left text-[13px] md:table">
+        <caption className="sr-only">Pedidos</caption>
+        <colgroup>
+          <col className="w-16" />
+          <col />
+          <col className="w-44" />
+          <col className="hidden w-32 @3xl:table-column" />
+          <col className="w-28" />
+        </colgroup>
+        <thead>
+          <tr className="border-b border-border text-xs text-text-muted">
+            <th scope="col" className="py-2 pr-3 font-medium">
+              Pedido
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Cliente e itens
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Próximo passo
+            </th>
+            <th scope="col" className="hidden px-3 py-2 font-medium @3xl:table-cell">
+              Falta receber
+            </th>
+            <th scope="col" className="py-2 pl-3 text-right font-medium">
+              Total
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border border-b border-border">
+          {rows.map(({ order, step, total, owed, due, active }) => (
+            <tr
+              key={order.id}
+              onClick={() => onOpen(order)}
+              className={`cursor-pointer ${active ? 'bg-accent-subtle' : 'hover:bg-surface-subtle'}`}
+            >
+              <td className="py-2.5 pr-3 font-semibold text-accent-text">#{order.number}</td>
+              <td className="px-3 py-2">
+                <span className="flex min-w-0 items-center gap-3">
+                  <PhotoStack products={order.preview} size="sm" max={2} />
+                  <span className="min-w-0">
+                    {/* O botão leva o teclado até a linha; o clique na linha faz o mesmo. */}
+                    <button
+                      type="button"
+                      aria-current={active ? 'true' : undefined}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onOpen(order);
+                      }}
+                      className="block max-w-full truncate text-left font-semibold"
+                    >
+                      {order.customer.name}
+                      <span className="sr-only">, pedido {order.number}</span>
+                    </button>
+                    <span className="block truncate text-xs text-text-muted">
+                      {itemsText(order)}
+                    </span>
+                  </span>
+                </span>
+              </td>
+              <td className="px-3 py-2">
+                <span className={`block truncate font-medium ${step.warn ? 'text-warning' : ''}`}>
+                  {step.title}
+                </span>
+                <span className="block truncate text-xs text-text-muted">{step.note}</span>
+              </td>
+              <td
+                className={`hidden whitespace-nowrap px-3 py-2 font-mono @3xl:table-cell ${
+                  step.warn ? 'text-warning' : due ? '' : 'text-text-muted'
+                }`}
+              >
+                {owed}
+              </td>
+              <td className="whitespace-nowrap py-2 pl-3 text-right font-mono font-medium">
+                {total}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

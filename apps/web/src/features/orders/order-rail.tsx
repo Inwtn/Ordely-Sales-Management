@@ -19,7 +19,7 @@ import { describeEvent } from './history';
 import { balanceOf, paymentMethodLabels } from './labels';
 import { useOrderActions } from './order-actions';
 import { OrderFromSite } from './order-external';
-import { stagesOf } from './order-stages';
+import { nextStep } from './next-step';
 
 const EVENTS = 4;
 
@@ -30,7 +30,7 @@ export function OrderRail({ id, onClose }: { id: string; onClose: () => void }) 
     <aside
       aria-label="Pedido selecionado"
       // Um filete separa o trilho da lista, como as seções das fichas: sem cartão (DESIGN §1).
-      className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto border-l border-border-strong pl-6"
+      className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto border-l border-border pl-6"
     >
       {order.data ? (
         <Rail key={id} order={order.data} onClose={onClose} />
@@ -59,59 +59,72 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
   const draft = order.lifecycle === 'draft';
   const cancelled = order.lifecycle === 'cancelled';
   const profit = result.data?.applies ? profitFigure(result.data) : null;
-  const paid =
-    order.totalMinor === '0'
-      ? 0
-      : Number((BigInt(order.paidMinor) * 100n) / BigInt(order.totalMinor));
   const phone = order.customer.whatsapp ?? order.customer.phone;
+  const step = nextStep(
+    {
+      ...order,
+      units: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      allocatedUnits: order.items.reduce((sum, item) => sum + item.allocatedQuantity, 0),
+      deliveredUnits: order.items.reduce((sum, item) => sum + item.deliveredQuantity, 0),
+    },
+    new Date(),
+  );
 
   return (
     <>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          {/* O mesmo título da ficha, que ele abre; o cliente vem na linha de contexto. */}
-          <h2 className="font-display truncate text-[22px] font-bold leading-7">
-            <Link href={`/pedidos/${order.id}`} className="hover:text-accent-text">
-              Pedido #{order.number}
-            </Link>
-          </h2>
-          <p className="truncate text-[13px] text-text-muted">
-            {[
-              order.customer.name,
-              formatShortDate(new Date(order.createdAt)),
-              order.expectedDate
-                ? `previsão ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
-                : null,
-              phone ? formatPhone(phone) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
+      <div className="flex items-center gap-2 text-[13px] text-text-muted">
+        {/* O mesmo título da ficha, que ele abre. */}
+        <h2 className="font-semibold text-accent-text">
+          <Link href={`/pedidos/${order.id}`} className="hover:underline">
+            Pedido #{order.number}
+          </Link>
+        </h2>
+        <span className="min-w-0 flex-1 truncate">
+          · {formatShortDate(new Date(order.createdAt))}
+          {order.expectedDate
+            ? ` · previsto ${formatShortDate(new Date(`${order.expectedDate}T12:00:00Z`))}`
+            : null}
+        </span>
         <Button variant="ghost" size="icon" aria-label="Fechar o pedido" onClick={onClose}>
           <X size={18} aria-hidden />
         </Button>
       </div>
-
-      {order.lifecycle === 'cancelled' ? null : (
-        <ol aria-label="Etapas do pedido" className="mt-4 mb-4 grid grid-cols-4 gap-1">
-          {stagesOf(order, amount).map((stage) => (
-            <li
-              key={stage.title}
-              aria-current={stage.current ? 'step' : undefined}
-              className={`border-t-4 pt-1.5 text-[11.5px] leading-4 ${
-                stage.current
-                  ? 'border-accent font-semibold text-accent-text'
-                  : 'border-border-strong text-text-muted'
-              }`}
-            >
-              {stage.title}
-              <span className="sr-only">: {stage.note}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <p className="truncate text-[21px] font-semibold leading-7 tracking-[-0.02em]">
+        {order.customer.name}
+      </p>
+      <p className="mb-4 truncate text-[13px] text-text-muted">
+        {[
+          amount(order.totalMinor),
+          order.items.length === 1 ? '1 item' : `${order.items.length} itens`,
+          phone ? formatPhone(phone) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
       <Actions actions={actions} />
+
+      <dl className="mt-5 grid grid-cols-2 border-y border-border">
+        <div className="border-r border-border py-3 pr-3">
+          <dt className="text-xs text-text-muted">Próximo passo</dt>
+          <dd className={`mt-0.5 font-semibold ${step.warn ? 'text-warning' : ''}`}>
+            {step.title}
+          </dd>
+          <dd className="text-xs text-text-muted">{step.note}</dd>
+        </div>
+        <div className="py-3 pl-4">
+          <dt className="text-xs text-text-muted">{draft ? 'No rascunho' : 'Falta receber'}</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">
+            {amount(draft ? order.totalMinor : balance)}
+          </dd>
+          <dd className="text-xs text-text-muted">
+            {draft
+              ? 'ainda não deve'
+              : cancelled
+                ? 'pedido cancelado'
+                : `pago ${amount(order.paidMinor)}`}
+          </dd>
+        </div>
+      </dl>
 
       <div className="mt-4">
         <OrderFromSite order={order} amount={amount} />
@@ -127,7 +140,7 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
                   name: item.productName,
                   photoVersion: item.photoVersion,
                 }}
-                size="lg"
+                size="md"
               />
               <span className="min-w-0 flex-1">
                 <Link
@@ -151,41 +164,26 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
         </ul>
       </Block>
 
-      <Block title="Conta">
-        {/* O mesmo número que abre a ficha (KeyFigures): um rascunho não deve nada ainda. */}
-        <p className="font-display text-[28px] font-bold leading-9 text-accent-text">
-          {amount(draft ? order.totalMinor : balance)}
-        </p>
-        <p className="text-[13px] text-text-muted">
-          {draft
-            ? 'no rascunho'
-            : cancelled
-              ? `cancelado · total de ${amount(order.totalMinor)}`
-              : `a receber de ${amount(order.totalMinor)}`}
-        </p>
-        <progress
-          aria-label={`${paid}% do pedido pago`}
-          className="cycle-progress mt-2 mb-2"
-          max={100}
-          value={paid}
-        />
-        <dl className="text-[13px]">
-          {order.payments.slice(-3).map((payment) => (
-            <Line
-              key={payment.id}
-              label={`${payment.refundOfPaymentId ? 'Estorno' : 'Pagamento'} · ${paymentMethodLabels[payment.method]} · ${formatShortDate(new Date(payment.paidAt))}`}
-              value={amount(payment.amountMinor)}
-            />
-          ))}
-          {profit && profit.minor !== null ? (
-            <Line
-              label={`Lucro ${profit.kind}`}
-              value={`${profit.kind === 'estimado' ? '≈ ' : ''}${amount(profit.minor)}`}
-              strong
-            />
-          ) : null}
-        </dl>
-      </Block>
+      {order.payments.length > 0 || (profit && profit.minor !== null) ? (
+        <Block title="Pagamentos">
+          <dl className="text-[13px]">
+            {order.payments.slice(-3).map((payment) => (
+              <Line
+                key={payment.id}
+                label={`${payment.refundOfPaymentId ? 'Estorno' : 'Pagamento'} · ${paymentMethodLabels[payment.method]} · ${formatShortDate(new Date(payment.paidAt))}`}
+                value={amount(payment.amountMinor)}
+              />
+            ))}
+            {profit && profit.minor !== null ? (
+              <Line
+                label={`Lucro ${profit.kind}`}
+                value={`${profit.kind === 'estimado' ? '≈ ' : ''}${amount(profit.minor)}`}
+                strong
+              />
+            ) : null}
+          </dl>
+        </Block>
+      ) : null}
 
       {history.data ? (
         <Block title="Histórico">
@@ -213,8 +211,8 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-5 border-t border-border-strong">
-      <h3 className="font-display flex min-h-12 items-center text-[16px] font-bold">{title}</h3>
+    <section className="mt-4 border-t border-border pt-1">
+      <h3 className="flex min-h-10 items-center text-[13px] font-semibold">{title}</h3>
       {children}
     </section>
   );

@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Inter, JetBrains_Mono } from 'next/font/google';
+import { Instrument_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { messages } from '@/messages/pt-BR';
 import { Providers } from './providers';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
-// Títulos e valores em destaque (DESIGN §3).
-const archivo = Archivo({ subsets: ['latin'], variable: '--font-archivo' });
+// Uma família para tudo: texto, títulos e números (DESIGN §3, 03/12/2026).
+const instrument = Instrument_Sans({ subsets: ['latin'], variable: '--font-instrument' });
 
 const productionDomain = process.env['VERCEL_PROJECT_PRODUCTION_URL'];
 const appUrl =
@@ -45,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${jetbrains.variable} ${archivo.variable}`}>
+    <html lang="pt-BR" className={instrument.variable}>
       <body>
         <a href="#conteudo" className="skip-link">
           Ir para o conteúdo

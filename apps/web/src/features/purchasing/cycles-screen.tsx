@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EmptyState, PageHeader } from '@/components/page-header';
@@ -44,7 +43,7 @@ export function CyclesScreen() {
               Despesas gerais
             </Link>
             <Link href="/compras/nova" className={buttonClass('primary')}>
-              <Plus size={16} aria-hidden /> Nova lista
+              Nova lista
             </Link>
           </>
         }

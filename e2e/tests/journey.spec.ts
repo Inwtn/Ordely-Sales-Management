@@ -84,7 +84,7 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
   await sheet.getByRole('button', { name: 'Marcar como indisponível' }).click();
   await page.keyboard.press('Escape');
   await page.goto('/');
-  const attention = page.getByRole('region', { name: 'O que precisa da sua atenção' });
+  const attention = page.getByRole('region', { name: 'Para fazer' });
   // Cada assunto é uma linha que se abre nos itens.
   await attention.getByText('Produto indisponível').click();
   await attention.getByText('Pronto para entrega', { exact: true }).click();

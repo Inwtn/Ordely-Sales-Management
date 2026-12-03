@@ -62,7 +62,8 @@ test('cada perfil vê e faz só o que pode', async ({ page, browser }) => {
   await expect(bia.getByRole('region', { name: 'Resultado dos últimos seis meses' })).toHaveCount(
     0,
   );
-  await expect(bia.getByRole('heading', { name: 'Quem deve' })).toHaveCount(0);
+  await expect(bia.getByRole('heading', { name: 'Quem mais deve' })).toHaveCount(0);
+  await expect(bia.getByRole('heading', { name: 'A receber', exact: true })).toHaveCount(0);
   await expectAccessible(bia, 'painel do vendedor');
   await bia.goto(`/pedidos/${order.id}`);
   await expect(bia.getByRole('button', { name: 'Registrar pagamento' })).toBeVisible();
