@@ -79,7 +79,7 @@ test('mostra o dinheiro do mês, quem deve e o que está em mãos', async ({ pag
   await expect(sold.getByRole('link', { name: 'João' })).toBeVisible();
   const owes = page.getByRole('region', { name: 'A receber', exact: true });
   await expect(owes.getByRole('list', { name: 'A receber por idade' })).toContainText(
-    /até 7 dias\s*R\$\s150,00/,
+    /até 7 dias\s*1 pedido\s*R\$\s150,00/,
   );
   await expectAccessible(page, 'painel com a análise');
 

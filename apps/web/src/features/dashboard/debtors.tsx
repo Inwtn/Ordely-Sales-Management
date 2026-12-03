@@ -10,8 +10,8 @@ const AGES = {
 } as const;
 
 /**
- * Quanto falta receber e há quanto tempo: uma barra por idade, alinhadas, com o valor ao lado.
- * Âmbar só no saldo com mais de 30 dias (DESIGN §2).
+ * Quanto falta receber e há quanto tempo: uma linha por idade, com o valor e a parte do total, sem
+ * barras. Âmbar só no saldo com mais de 30 dias (DESIGN §2).
  */
 export function Receivable({
   data,
@@ -23,7 +23,10 @@ export function Receivable({
   amount: (minor: string) => string;
 }) {
   if (data.receivableMinor === null) return null;
-  const total = Math.max(1, ...(aging ?? []).map((age) => Number(age.balanceMinor)));
+  const total = Math.max(
+    1,
+    (aging ?? []).reduce((sum, age) => sum + Number(age.balanceMinor), 0),
+  );
   return (
     <Panel title="A receber">
       <p className="text-[26px] font-semibold tracking-[-0.025em]">
@@ -36,23 +39,27 @@ export function Receivable({
         , por tempo em aberto
       </p>
       {aging ? (
-        <ul aria-label="A receber por idade" className="flex flex-col gap-3">
+        <ul
+          aria-label="A receber por idade"
+          className="divide-y divide-border border-y border-border"
+        >
           {aging.map((age) => (
-            <li key={age.range} className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-x-3 gap-y-1.5">
-              <span className="flex justify-between gap-2 text-[13px]">
-                {AGES[age.range]}
-                <span className="text-text-muted">
-                  {age.orders === 1 ? '1 ped.' : `${age.orders} ped.`}
+            <li key={age.range} className="flex items-baseline justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium">{AGES[age.range]}</span>
+                <span className="block text-xs text-text-muted">
+                  {age.orders === 1 ? '1 pedido' : `${age.orders} pedidos`}
                 </span>
               </span>
-              <span className="row-span-2 self-center text-right font-mono text-[13px]">
-                {amount(age.balanceMinor)}
-              </span>
-              <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-subtle">
+              <span className="text-right">
                 <span
-                  className={`block h-full rounded-full ${age.range === 'older' ? 'bg-warning' : 'bg-text-muted'}`}
-                  style={{ width: `${(Number(age.balanceMinor) / total) * 100}%` }}
-                />
+                  className={`block font-mono text-[13px] font-semibold ${age.range === 'older' && age.balanceMinor !== '0' ? 'text-warning' : ''}`}
+                >
+                  {amount(age.balanceMinor)}
+                </span>
+                <span className="block text-xs text-text-muted">
+                  {Math.round((Number(age.balanceMinor) / total) * 100)}% do total
+                </span>
               </span>
             </li>
           ))}
