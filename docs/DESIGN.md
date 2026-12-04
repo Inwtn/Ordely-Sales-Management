@@ -342,6 +342,12 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - **Sem nenhum pedido, "Primeiros passos"** (04/12/2026, onboarding da E14): uma lista numerada em texto, sem ícones nem barra de progresso. Loja (logo ou WhatsApp), produtos, primeiro pedido, compras e equipe, cada passo só para quem tem a permissão. O próximo passo tem o botão principal; os outros, um link; os feitos ficam marcados "· feito". Some quando chega o primeiro pedido.
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 
+### Páginas abertas sem conta
+- (04/12/2026, E14) **Conheça** (`/conheca`), **Ajuda** (`/ajuda`), **Privacidade** e **Termos** dividem a mesma moldura: faixa escura com a marca (leva a Conheça), "Ajuda" e "Entrar"; no rodapé, os documentos e o e-mail de contato. Coluna de 720 px, só texto.
+- Conheça: a frase da marca como título, uma frase de para quem é, "Criar conta" e "Entrar"; o fluxo em cinco passos numerados, para quem é e o que não é, e o preço. Sem ilustração, ícone, depoimento ou número inventado.
+- Ajuda: perguntas curtas por assunto (começar, pedidos, lista de compras, entrega e pagamento, equipe, dados), com o índice no alto. O texto segue o PRODUCT §6: mudar uma regra lá é mudar a ajuda.
+- As telas de entrada levam a Conheça, Ajuda, Privacidade e Termos.
+
 ---
 
 ## 10. Validação antes de construir telas

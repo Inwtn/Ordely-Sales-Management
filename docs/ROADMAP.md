@@ -391,6 +391,9 @@ Domínio e marca definitivos, página pública, onboarding guiado, revisão fina
 
 **Estado (04/12/2026)**
 - Onboarding guiado: feito. O painel de uma loja sem pedidos mostra os primeiros passos (DESIGN, Painel).
+- Página pública e documentação de suporte: feitas em `/conheca` e `/ajuda` (DESIGN, Páginas abertas sem conta). Quando houver domínio próprio, decidir se a raiz mostra a apresentação para quem não entrou.
+- Erros no Sentry: código pronto, falta a conta e o DSN (OPERATIONS).
+- Falta: domínio e registro da marca (a cargo do dono); revisão final de segurança e teste de carga, perto do lançamento, já no domínio definitivo.
 
 ---
 
