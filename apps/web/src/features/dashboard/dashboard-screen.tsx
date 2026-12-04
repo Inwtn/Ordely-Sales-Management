@@ -4,8 +4,7 @@ import { type DashboardDto, dashboardSchema, insightsSchema } from '@ordely/cont
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { EmptyState, PageHeader } from '@/components/page-header';
-import { buttonClass } from '@/components/ui/button';
+import { PageHeader } from '@/components/page-header';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { Select } from '@/components/ui/select';
 import { amountIn } from '@/features/orders/labels';
@@ -15,6 +14,7 @@ import { api } from '@/lib/api';
 import { messages } from '@/messages/pt-BR';
 import { Attention } from './attention';
 import { Debtors, Receivable } from './debtors';
+import { FirstSteps } from './first-steps';
 import { currentMonth, monthName, recentMonths } from './months';
 import { Sold } from './sold';
 import { Statement } from './statement';
@@ -59,14 +59,7 @@ export function DashboardScreen() {
           <ListSkeleton />
         )
       ) : data.orders === 0 ? (
-        <EmptyState>
-          <p>O painel começa a falar quando houver pedidos.</p>
-          {can('sales.write') ? (
-            <Link href="/pedidos/novo" className={buttonClass('primary', 'md', 'mt-4')}>
-              Registrar o primeiro pedido
-            </Link>
-          ) : null}
-        </EmptyState>
+        <FirstSteps />
       ) : finance ? (
         <Analysis month={month} data={data} amount={amount} />
       ) : (

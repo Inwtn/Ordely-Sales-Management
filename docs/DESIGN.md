@@ -339,6 +339,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - **À direita (no celular, antes), "Para fazer"** (PRODUCT §8): comprar (as unidades e os pedidos sem lista), atrasados, rascunhos (confirmados na própria linha), prontos, entregues com saldo e indisponíveis. Cada assunto se abre nos itens com a ação direta.
 - **Embaixo, três colunas**: "A receber" (o total e uma linha por idade do saldo, com os pedidos, o valor e a parte do total, sem barras; o valor acima de 30 dias em âmbar), "Quem mais deve" (os cinco maiores, com a data do mais antigo) e "Mais vendidos" (produtos, categorias ou clientes, com a parte de cada um).
 - Quem não vê o financeiro fica com as contagens do mês (pedidos, prontos e com saldo) e "Para fazer".
+- **Sem nenhum pedido, "Primeiros passos"** (04/12/2026, onboarding da E14): uma lista numerada em texto, sem ícones nem barra de progresso. Loja (logo ou WhatsApp), produtos, primeiro pedido, compras e equipe, cada passo só para quem tem a permissão. O próximo passo tem o botão principal; os outros, um link; os feitos ficam marcados "· feito". Some quando chega o primeiro pedido.
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.
 
 ---

@@ -389,6 +389,9 @@ O que o piloto ia responder sai do uso real, sem uma etapa própria:
 
 Domínio e marca definitivos, página pública, onboarding guiado, revisão final de segurança, teste de carga, documentação de suporte.
 
+**Estado (04/12/2026)**
+- Onboarding guiado: feito. O painel de uma loja sem pedidos mostra os primeiros passos (DESIGN, Painel).
+
 ---
 
 ## Backlog depois do MVP (sem compromisso)
