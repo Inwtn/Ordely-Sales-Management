@@ -69,6 +69,7 @@ const bodies: Record<string, object> = {
 const capabilityRoutes = new Set([
   'GET /api/v1/public/payment-links/:token',
   'GET /api/v1/public/payment-links/:token/logo',
+  'GET /api/v1/public/payment-links/:token/items/:index/photo',
   'POST /api/v1/public/payment-links/:token/checkout',
   'POST /api/v1/webhooks/mercadopago/:checkoutId',
   'POST /api/v1/webhooks/infinitepay/:checkoutId',
