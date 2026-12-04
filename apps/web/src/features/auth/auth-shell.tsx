@@ -49,7 +49,7 @@ export function AuthShell({
           {description ? <p className="mt-1 text-text-muted">{description}</p> : null}
           <div className="mt-6 flex flex-col gap-4">{children}</div>
           {/* Links públicos exigidos pelo Google para liberar a entrada com ele. */}
-          <p className="mt-8 flex gap-4 text-[12px] text-text-muted">
+          <p className="mt-8 flex justify-center gap-4 text-[12px] text-text-muted">
             <Link href="/privacidade" className="py-2 hover:text-text">
               Política de privacidade
             </Link>
