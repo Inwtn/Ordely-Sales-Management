@@ -239,7 +239,7 @@ SEM PILOTO (04/12/2026): quem entra já é cliente real, desde a E10.
 **Estado (28/11/2026): parte técnica publicada**
 - Conferido no ar: rotas novas exigem sessão, cabeçalhos de segurança presentes e telas públicas sem bloqueio da política de conteúdo. As telas com login foram testadas na CI, não no endereço publicado.
 - Feito: painel com lista de atenção e os seis indicadores do PRODUCT §8, cada um conferido contra uma consulta de referência; manifest e ícones (instalação); cabeçalhos de segurança no web e na API; `pnpm audit` na CI e Dependabot; script de exportação e exclusão (LGPD); jornada de navegador cobrindo UC1 a UC10 em desktop e celular, com acessibilidade; medição de desempenho com 10 mil pedidos; [OPERATIONS.md](OPERATIONS.md) com o checklist; [privacidade](legal/PRIVACIDADE.md) e [termos](legal/TERMOS.md) publicados em `/privacidade` e `/termos` (03/12/2026), ainda sem revisão jurídica.
-- **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); Sentry (código pronto em 04/12/2026, falta a conta e o DSN) e alertas; ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
+- **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); alertas além do e-mail de novo problema do Sentry (ligado em 04/12/2026); ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
 
 **Critérios de aceite**
 - Cada indicador bate com uma consulta de referência escrita no teste.
@@ -392,7 +392,7 @@ Domínio e marca definitivos, página pública, onboarding guiado, revisão fina
 **Estado (04/12/2026)**
 - Onboarding guiado: feito. O painel de uma loja sem pedidos mostra os primeiros passos (DESIGN, Painel).
 - Página pública e documentação de suporte: feitas em `/conheca` e `/ajuda` (DESIGN, Páginas abertas sem conta). Quando houver domínio próprio, decidir se a raiz mostra a apresentação para quem não entrou.
-- Erros no Sentry: código pronto, falta a conta e o DSN (OPERATIONS).
+- Erros no Sentry: ligado em produção em 04/12/2026 (OPERATIONS).
 - Falta: domínio e registro da marca (a cargo do dono); revisão final de segurança e teste de carga, perto do lançamento, já no domínio definitivo.
 
 ---

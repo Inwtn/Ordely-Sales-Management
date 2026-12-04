@@ -10,7 +10,7 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
   - API: `SENTRY_DSN`. Cada erro 500 vai com o padrão da rota (`POST /orders/:orderId/payments`) e o `requestId`, sem cabeçalhos, corpo nem IP.
   - Página: `NEXT_PUBLIC_SENTRY_DSN`. Erros não tratados no navegador, com o caminho sem ids nem query e sem dados de quem usa. O SDK só é baixado com o DSN, e só então a origem do Sentry entra no `connect-src`.
   - **Conta (04/12/2026):** plano gratuito, organização `ordely` (região US), projetos `ordely-api` e `ordely-web`. Os DSN ficam em cada projeto, em Settings, Client Keys; um DSN não é segredo. Um erro de teste da API chegou (ORDELY-API-1).
-  - **Para ligar:** pôr o DSN de `ordely-api` em `SENTRY_DSN` e o de `ordely-web` em `NEXT_PUBLIC_SENTRY_DSN`, nas variáveis da Vercel (Production), e refazer o deploy.
+  - **Ligado em produção (04/12/2026):** o DSN de `ordely-api` está em `SENTRY_DSN` e o de `ordely-web` em `NEXT_PUBLIC_SENTRY_DSN`, nas variáveis da Vercel (Production, tipo Config). Um erro de teste da página em produção chegou sem usuário nem IP (ORDELY-WEB-1). Trocar o DSN só vale depois de um Redeploy.
   - Nos dois SDKs, `dataCollection` desliga usuário, cookies, cabeçalhos, corpos, query, variáveis locais e dados de banco: no SDK 11, sem ele, tudo isso é coletado.
   - Alternativa gratuita compatível: GlitchTip aceita o mesmo SDK; trocar é só mudar os DSN.
 - **Pendente:** alertas de taxa de erro e latência. No Sentry, um alerta de "novo problema" por e-mail já cobre o essencial. No plano gratuito, os logs da Vercel ficam por pouco tempo.
