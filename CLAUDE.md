@@ -17,6 +17,13 @@
 
 Os documentos listados no [README.md](README.md) definem produto, domínio, arquitetura, design e roadmap. Ao mudar um comportamento, atualizar o documento correspondente no mesmo commit.
 
+## caveman
+
+- O modo caveman fica **sempre ligado** (plugin `JuliusBrussee/caveman`): respostas curtas, sem cerimônia, com todo o conteúdo técnico.
+- Depois de um resumo da conversa (compactação), reativar o caveman antes de responder.
+- Relatório final em poucas linhas: o que mudou, o que falhou e o que depende do dono do repositório.
+- Commits, documentos e código continuam em prosa normal.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
