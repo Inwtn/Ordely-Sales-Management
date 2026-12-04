@@ -3,11 +3,22 @@ import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { type Back, BackButton } from '@/components/ui/back-button';
 import { messages } from '@/messages/pt-BR';
-import { AuthIllustration } from './auth-illustration';
+import { AuthDrone, AuthIllustration } from './auth-illustration';
+
+/** Contorno ondulado da borda direita da arte, esticado na altura da tela. */
+const EDGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 1000" preserveAspectRatio="none"><path d="M0 0 H72 C40 90 96 150 74 240 C56 310 28 340 52 420 C78 500 98 530 70 610 C46 680 30 730 58 810 C80 870 92 930 66 1000 H0 Z"/></svg>`;
+
+const WAVY_EDGE = {
+  maskImage: `url("data:image/svg+xml,${encodeURIComponent(EDGE_SVG)}"), linear-gradient(#000, #000)`,
+  maskSize: '110px 100%, calc(100% - 108px) 100%',
+  maskPosition: 'right top, left top',
+  maskRepeat: 'no-repeat',
+} as const;
 
 /**
  * Telas fora da área autenticada, sempre no tema escuro. No desktop largo, a ilustração ocupa
- * metade da tela de ponta a ponta; em telas menores resta o formulário com a marca no topo.
+ * metade da tela de ponta a ponta, com a borda ondulada; em telas menores resta o formulário
+ * com a marca no topo. O drone da arte atravessa a borda até o lado do formulário.
  */
 export function AuthShell({
   title,
@@ -22,10 +33,19 @@ export function AuthShell({
 }) {
   return (
     <div className="ink-surface flex min-h-dvh flex-col lg:flex-row">
-      <div className="sticky top-0 hidden h-dvh flex-1 overflow-hidden bg-[#160b3a] lg:block">
-        <AuthIllustration
-          label={`Ordely. ${messages.tagline} Pedidos saem do armazém, passam pela esteira e viram caixas atendidas.`}
+      <div className="sticky top-0 z-10 hidden h-dvh flex-1 lg:block">
+        {/* Borda recortada em duas camadas, a rosa aparecendo por trás da arte. */}
+        <div
+          aria-hidden
+          className="absolute inset-0 translate-x-[14px] bg-[#ff5fa8]"
+          style={WAVY_EDGE}
         />
+        <div className="absolute inset-0 overflow-hidden bg-[#140838]" style={WAVY_EDGE}>
+          <AuthIllustration
+            label={`Ordely. ${messages.tagline} A venda fechada no celular vira pedido, a máquina monta a lista de compras, as caixas saem para entrega e o dinheiro chega ao banco.`}
+          />
+        </div>
+        <AuthDrone className="pointer-events-none absolute top-[44%] -right-[110px] hidden w-[230px] xl:block" />
       </div>
       <main
         id="conteudo"
