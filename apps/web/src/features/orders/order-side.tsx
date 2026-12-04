@@ -51,7 +51,7 @@ export function OrderCustomer({ order }: { order: OrderDto }) {
             `Em aberto #${other.number}`,
             <Link
               key={other.id}
-              href={`/pedidos/${other.id}`}
+              href={`/pedidos/${other.number}`}
               className="font-mono text-accent-text"
             >
               {amount(balanceOf(other))}

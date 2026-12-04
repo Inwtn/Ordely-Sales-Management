@@ -159,7 +159,7 @@ export function OrdersScreen() {
       ? null
       : (orders?.find((order) => order.id === picked)?.id ?? orders?.[0]?.id ?? null);
   const open = (order: OrderSummaryDto) =>
-    wide ? setPicked(order.id) : router.push(`/pedidos/${order.id}`);
+    wide ? setPicked(order.id) : router.push(`/pedidos/${order.number}`);
 
   async function turn(next: number) {
     if (next > loaded) await list.fetchNextPage();

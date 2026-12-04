@@ -29,11 +29,14 @@ import { OrderItems } from './order-items';
 import { OrderCustomer } from './order-side';
 import { OrderStages } from './order-stages';
 import { Receipt } from './receipt';
+import { RecordAddress, useCanonicalAddress } from '@/features/records/record-address';
+import { recordPath } from '@/features/records/record-paths';
 
 type Panel = { refund: PaymentDto } | { release: OrderItemDto } | null;
 
 export function OrderScreen({ id }: { id: string }) {
   const order = useQuery({ queryKey: orderKey(id), queryFn: () => ordersApi.get(id) });
+  useCanonicalAddress(order.data ? recordPath('order', order.data.number) : null);
   if (order.data) return <OrderView order={order.data} />;
   return order.error ? (
     <QueryState error={order.error} onRetry={() => order.refetch()} />
@@ -306,5 +309,14 @@ function Line({ label, value }: { label: string; value: string }) {
       <dt className="text-text-muted">{label}</dt>
       <dd className="font-mono text-xs">{value}</dd>
     </div>
+  );
+}
+
+/** A ficha pelo endereço: o número na loja ou o id dos links antigos. */
+export function OrderPage({ param }: { param: string }) {
+  return (
+    <RecordAddress kind="order" param={param}>
+      {(id) => <OrderScreen key={id} id={id} />}
+    </RecordAddress>
   );
 }

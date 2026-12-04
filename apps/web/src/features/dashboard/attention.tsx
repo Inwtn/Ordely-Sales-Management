@@ -162,7 +162,7 @@ function Orders({
         ) : (
           <Item
             key={order.orderId}
-            href={`/pedidos/${order.orderId}`}
+            href={`/pedidos/${order.number}`}
             title={`${order.customerName} #${order.number}`}
             detail={detail(order)}
             action={confirmable ? 'Abrir' : action}
@@ -271,7 +271,7 @@ function ConfirmItem({
   });
   return (
     <li className="flex min-h-14 items-center justify-between gap-3 py-2">
-      <Link href={`/pedidos/${order.orderId}`} className="min-w-0 hover:text-accent-text">
+      <Link href={`/pedidos/${order.number}`} className="min-w-0 hover:text-accent-text">
         <span className="block truncate font-semibold">
           {order.customerName} #{order.number}
         </span>

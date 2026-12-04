@@ -88,7 +88,7 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
     { label: 'Enviar proposta', onSelect: () => setPanel('share') },
     selling && { label: 'Duplicar', href: `/pedidos/novo?copiar=${order.id}` },
     ...extra,
-    !cancelled && selling && { label: 'Editar', href: `/pedidos/${order.id}/editar` },
+    !cancelled && selling && { label: 'Editar', href: `/pedidos/${order.number}/editar` },
     !cancelled &&
       selling &&
       !anyDelivered && {

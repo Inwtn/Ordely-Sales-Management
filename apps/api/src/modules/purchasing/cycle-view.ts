@@ -237,7 +237,7 @@ async function ordersOf(db: Reader, rows: readonly CycleRowDto[]): Promise<Cycle
 }
 
 function summaryOf(
-  cycle: { id: string; name: string; startsOn: Date; status: 'open' | 'closed' },
+  cycle: { id: string; number: number; name: string; startsOn: Date; status: 'open' | 'closed' },
   rows: readonly CycleRowDto[],
 ): CycleSummaryDto {
   const sum = (pick: (row: CycleRowDto) => bigint) =>
@@ -245,6 +245,7 @@ function summaryOf(
   const wanted = rows.filter((row) => !row.unavailable);
   return {
     id: cycle.id,
+    number: cycle.number,
     name: cycle.name,
     startsOn: cycle.startsOn.toISOString().slice(0, 10),
     status: cycle.status,

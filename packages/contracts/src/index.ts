@@ -14,3 +14,4 @@ export * from './records.js';
 export * from './integrations.js';
 export * from './subscription.js';
 export * from './payment-links.js';
+export * from './record-numbers.js';

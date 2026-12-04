@@ -21,6 +21,8 @@ import { formatShortDate } from '@/lib/format';
 import { catalogApi } from './api';
 import { PhotoField } from './photo-field';
 import { ProductForm } from './product-form';
+import { RecordAddress, useCanonicalAddress } from '@/features/records/record-address';
+import { recordPath } from '@/features/records/record-paths';
 
 const PAGE = 10;
 const day = (date: string) => formatShortDate(new Date(`${date}T12:00:00Z`));
@@ -34,6 +36,7 @@ export function ProductScreen({ id }: { id: string }) {
     queryKey: ['products', 'one', id],
     queryFn: () => catalogApi.product(id),
   });
+  useCanonicalAddress(product.data ? recordPath('product', product.data.number) : null);
   if (product.data) return <ProductView product={product.data} />;
   return product.error ? (
     <QueryState error={product.error} onRetry={() => product.refetch()} />
@@ -170,9 +173,9 @@ function ProductView({ product }: { product: ProductDto }) {
           onClose={close}
           onOpen={(other) => {
             close();
-            router.push(`/produtos/${other.id}`);
+            router.push(`/produtos/${other.number}`);
           }}
-          onCreated={(created) => router.push(`/produtos/${created.id}`)}
+          onCreated={(created) => router.push(`/produtos/${created.number}`)}
         />
       ) : null}
       {sheet === 'buy' && rates.data ? (
@@ -275,7 +278,7 @@ function Orders({
                 <tr key={order.orderId}>
                   <th scope="row" className="w-full max-w-0 py-2.5 text-left font-normal">
                     <Link
-                      href={`/pedidos/${order.orderId}`}
+                      href={`/pedidos/${order.number}`}
                       className="block truncate text-accent-text"
                     >
                       {order.customerName} #{order.number}
@@ -361,5 +364,14 @@ function Purchases({
         </>
       )}
     </Panel>
+  );
+}
+
+/** A ficha pelo endereço: o número na loja ou o id dos links antigos. */
+export function ProductPage({ param }: { param: string }) {
+  return (
+    <RecordAddress kind="product" param={param}>
+      {(id) => <ProductScreen key={id} id={id} />}
+    </RecordAddress>
   );
 }

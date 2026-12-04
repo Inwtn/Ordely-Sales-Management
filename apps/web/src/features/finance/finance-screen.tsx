@@ -182,7 +182,7 @@ function Movements({ data, base }: { data: FinanceDto; base: string }) {
                 </>
               );
               const href = entry.orderId
-                ? `/pedidos/${entry.orderId}`
+                ? `/pedidos/${entry.orderNumber}`
                 : entry.cycleId
                   ? `/compras/${entry.cycleId}`
                   : null;

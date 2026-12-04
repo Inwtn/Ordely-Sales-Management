@@ -35,7 +35,7 @@ export function ProductsScreen() {
   const categoryId = params.get('categoria') ?? '';
   const router = useRouter();
   const [adding, setAdding] = useState(false);
-  const open = (product: ProductDto) => router.push(`/produtos/${product.id}`);
+  const open = (product: ProductDto) => router.push(`/produtos/${product.number}`);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: catalogApi.categories });

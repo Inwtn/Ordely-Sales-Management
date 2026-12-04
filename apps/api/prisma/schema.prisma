@@ -95,6 +95,10 @@ model Organization {
   /// Próximo número da sequência de SKU: só cresce, para nunca reutilizar um código.
   nextSkuNumber         Int             @default(1) @map("next_sku_number")
   nextOrderNumber       Int             @default(1) @map("next_order_number")
+  /// Contadores dos números de cliente, produto e lista, preenchidos por gatilho no banco.
+  nextCustomerNumber    Int             @default(1) @map("next_customer_number")
+  nextProductNumber     Int             @default(1) @map("next_product_number")
+  nextCycleNumber       Int             @default(1) @map("next_cycle_number")
   /// Dados da loja, usados nas mensagens e nas listas.
   contactPhone          String?         @map("contact_phone")
   contactEmail          String?         @map("contact_email")
@@ -268,6 +272,8 @@ model Invitation {
 model Customer {
   id             String    @id @default(uuid(7)) @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
+  /// Número na loja, para o endereço (/clientes/7). O banco preenche ao inserir.
+  number         Int       @default(0)
   name           String
   /// Nome sem acentos nem caixa, para a busca por trigramas.
   searchName     String    @map("search_name")
@@ -284,6 +290,7 @@ model Customer {
   orders       Order[]
 
   @@unique([organizationId, id])
+  @@unique([organizationId, number])
   @@index([organizationId, searchName])
   @@index([organizationId, phone])
   @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_search_name_trgm_idx")
@@ -307,6 +314,8 @@ model ProductCategory {
 model Product {
   id                    String   @id @default(uuid(7)) @db.Uuid
   organizationId        String   @map("organization_id") @db.Uuid
+  /// Número na loja, para o endereço (/produtos/12). O banco preenche ao inserir.
+  number                Int      @default(0)
   name                  String
   searchName            String   @map("search_name")
   sku                   String
@@ -328,6 +337,7 @@ model Product {
   photo        ProductPhoto?
 
   @@unique([organizationId, id])
+  @@unique([organizationId, number])
   @@index([organizationId, searchName])
   @@index([organizationId, categoryId])
   @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_search_name_trgm_idx")
@@ -501,6 +511,8 @@ enum CycleStatus {
 model PurchaseCycle {
   id             String      @id @default(uuid(7)) @db.Uuid
   organizationId String      @map("organization_id") @db.Uuid
+  /// Número na loja, para o endereço (/compras/3). O banco preenche ao inserir.
+  number         Int         @default(0)
   name           String
   startsOn       DateTime    @map("starts_on") @db.Date
   status         CycleStatus @default(open)
@@ -516,6 +528,7 @@ model PurchaseCycle {
   expenses     Expense[]
 
   @@unique([organizationId, id])
+  @@unique([organizationId, number])
   @@index([organizationId, status])
   @@map("purchase_cycles")
 }

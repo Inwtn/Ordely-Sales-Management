@@ -283,7 +283,7 @@ function Demands({
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
                   <Link
-                    href={`/pedidos/${demand.orderId}`}
+                    href={`/pedidos/${demand.orderNumber}`}
                     className="block truncate font-semibold"
                   >
                     {demand.customerName} #{demand.orderNumber}

@@ -19,6 +19,7 @@ describe('product form values', () => {
     const values = valuesOf(
       {
         id: '019a0000-0000-7000-8000-000000000000',
+        number: 7,
         name: 'Notebook',
         sku: 'P07',
         brand: null,

@@ -340,7 +340,7 @@ function Details({ id, row, actions }: { id: string; row: StockRow; actions: Rea
                 {delivery.orders.map((order) => (
                   <li key={order.orderId}>
                     <Link
-                      href={`/pedidos/${order.orderId}`}
+                      href={`/pedidos/${order.orderNumber}`}
                       className="flex min-h-11 items-center justify-between gap-3 text-xs hover:text-accent-text md:min-h-9"
                     >
                       <span className="min-w-0 truncate">

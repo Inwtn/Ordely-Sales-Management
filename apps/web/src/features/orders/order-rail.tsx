@@ -75,7 +75,7 @@ function Rail({ order, onClose }: { order: OrderDto; onClose: () => void }) {
       <div className="flex items-center gap-2 text-[13px] text-text-muted">
         {/* O mesmo título da ficha, que ele abre. */}
         <h2 className="font-semibold text-accent-text">
-          <Link href={`/pedidos/${order.id}`} className="hover:underline">
+          <Link href={`/pedidos/${order.number}`} className="hover:underline">
             Pedido #{order.number}
           </Link>
         </h2>

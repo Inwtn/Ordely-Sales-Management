@@ -219,7 +219,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
           ? 'Pedido atualizado.'
           : `${saved.lifecycle === 'draft' ? 'Rascunho' : 'Pedido'} #${saved.number} salvo.`,
       );
-      router.replace(`/pedidos/${saved.id}`);
+      router.replace(`/pedidos/${saved.number}`);
     },
   });
 
@@ -250,7 +250,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
         confirm: 'Descartar',
         keep: 'Continuar editando',
       }));
-    if (sure) router.push(order ? `/pedidos/${order.id}` : '/pedidos');
+    if (sure) router.push(order ? `/pedidos/${order.number}` : '/pedidos');
   }
 
   const stale = save.error instanceof ApiError && save.error.code === 'ORDER_CHANGED';

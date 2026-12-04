@@ -65,7 +65,7 @@ export function CyclesScreen() {
         <RecordList
           label="Listas de compras"
           rows={cycles.data}
-          onOpen={(cycle) => router.push(`/compras/${cycle.id}`)}
+          onOpen={(cycle) => router.push(`/compras/${cycle.number}`)}
           columns={[
             { header: 'Lista', cell: (cycle) => cycle.name },
             { header: 'Data', cell: (cycle) => dayOf(cycle.startsOn) },

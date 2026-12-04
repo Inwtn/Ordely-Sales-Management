@@ -12,7 +12,7 @@
 3. **Valores derivados são calculados por uma única função de domínio.** Quando precisam ser guardados para filtro e desempenho (contadores e status), são atualizados **na mesma transação** que os origina, protegidos por `CHECK` e verificados por um teste de reconciliação.
 4. **Snapshots onde o passado não pode mudar:** o nome e o preço do produto no item do pedido, e o custo e a taxa de câmbio na compra.
 5. **Exclusão lógica só onde há necessidade de negócio** (arquivar cliente, inativar produto). Registros financeiros são compensados (estorno), não excluídos. A única exceção é a correção de digitação de um pagamento nos primeiros 10 minutos (PRODUCT §6.8), sempre registrada na auditoria.
-6. **IDs:** UUID v7 (ordenáveis no tempo, sem expor volume de negócio). O número do pedido é separado e sequencial por organização.
+6. **IDs:** UUID v7 (ordenáveis no tempo, sem expor volume de negócio). O número do pedido é separado e sequencial por organização. Desde 04/12/2026, clientes, produtos e listas de compras também têm `number`, sequencial por organização, só para o endereço da ficha (`/clientes/7`). Um gatilho `BEFORE INSERT` (`assign_record_number`) tira o número de `next_customer_number`, `next_product_number` ou `next_cycle_number`, venha a inserção de onde vier; a API continua trabalhando com o id, e `GET /api/v1/lookup/<tipo>/<número>` converte um no outro dentro da loja.
 
 ---
 

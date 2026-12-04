@@ -22,6 +22,8 @@ import { formatPhone, formatShortDate } from '@/lib/format';
 import { customersApi } from './api';
 import { CustomerForm } from './customer-form';
 import { ReceiptSheet } from './receipt-sheet';
+import { RecordAddress, useCanonicalAddress } from '@/features/records/record-address';
+import { recordPath } from '@/features/records/record-paths';
 
 const ORDERS_PAGE = 10;
 const day = (date: string) => formatShortDate(new Date(`${date}T12:00:00Z`));
@@ -32,6 +34,7 @@ export function CustomerScreen({ id }: { id: string }) {
     queryKey: ['customers', 'one', id],
     queryFn: () => customersApi.get(id),
   });
+  useCanonicalAddress(customer.data ? recordPath('customer', customer.data.number) : null);
   if (customer.data) return <CustomerView customer={customer.data} />;
   return customer.error ? (
     <QueryState error={customer.error} onRetry={() => customer.refetch()} />
@@ -240,7 +243,7 @@ function Orders({
                 return (
                   <tr key={order.id} className="h-12">
                     <th scope="row" className="w-full text-left font-normal">
-                      <Link href={`/pedidos/${order.id}`} className="font-mono text-accent-text">
+                      <Link href={`/pedidos/${order.number}`} className="font-mono text-accent-text">
                         #{order.number} · {formatShortDate(new Date(order.createdAt))}
                       </Link>
                     </th>
@@ -267,7 +270,7 @@ function Orders({
                     <td className="py-1 pl-2">
                       {action ? (
                         <Link
-                          href={`/pedidos/${order.id}`}
+                          href={`/pedidos/${order.number}`}
                           className={buttonClass('secondary', 'sm')}
                         >
                           {action}
@@ -306,7 +309,7 @@ function Payments({
               return (
                 <li key={payment.id}>
                   <Link
-                    href={`/pedidos/${payment.orderId}`}
+                    href={`/pedidos/${payment.orderNumber}`}
                     className="flex min-h-12 items-center justify-between gap-3 py-2 text-[13px] hover:bg-surface-subtle"
                   >
                     <span>
@@ -370,5 +373,14 @@ function MostBought({
         </tbody>
       </table>
     </Panel>
+  );
+}
+
+/** A ficha pelo endereço: o número na loja ou o id dos links antigos. */
+export function CustomerPage({ param }: { param: string }) {
+  return (
+    <RecordAddress kind="customer" param={param}>
+      {(id) => <CustomerScreen key={id} id={id} />}
+    </RecordAddress>
   );
 }

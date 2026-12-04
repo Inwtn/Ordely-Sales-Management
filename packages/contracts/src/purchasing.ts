@@ -112,6 +112,8 @@ export type ProposalDto = z.infer<typeof proposalSchema>;
 
 export const cycleSummarySchema = z.object({
   id: z.uuid(),
+  /** Número na loja, para o endereço da lista. */
+  number: z.number().int(),
   name: z.string(),
   startsOn: z.iso.date(),
   status: cycleStatusSchema,

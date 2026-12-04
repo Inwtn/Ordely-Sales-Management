@@ -112,7 +112,7 @@ export function CustomersScreen() {
           term={term}
           amount={amount}
           onClear={() => setSearch('')}
-          onOpen={(customer) => router.push(`/clientes/${customer.id}`)}
+          onOpen={(customer) => router.push(`/clientes/${customer.number}`)}
         />
       ) : null}
       {creating ? <CustomerForm customer={null} onClose={() => setCreating(false)} /> : null}

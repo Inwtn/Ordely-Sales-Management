@@ -29,6 +29,8 @@ export type ProductUpdate = z.infer<typeof productUpdateSchema>;
 
 export const productSchema = z.object({
   id: z.uuid(),
+  /** Número na loja, para o endereço da ficha. */
+  number: z.number().int(),
   name: z.string(),
   sku: z.string(),
   brand: z.string().nullable(),

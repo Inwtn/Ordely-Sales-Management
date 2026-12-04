@@ -25,6 +25,8 @@ export type CustomerUpdate = z.infer<typeof customerUpdateSchema>;
 
 export const customerSchema = z.object({
   id: z.uuid(),
+  /** Número na loja, para o endereço da ficha. */
+  number: z.number().int(),
   name: z.string(),
   phone: z.string().nullable(),
   whatsapp: z.string().nullable(),

@@ -44,6 +44,8 @@ import { PrintList } from './print-list';
 import { ProductSheet } from './product-sheet';
 import { ProductPurchaseSheet } from './purchase-sheet';
 import { useRefreshPurchasing } from './refresh';
+import { RecordAddress, useCanonicalAddress } from '@/features/records/record-address';
+import { recordPath } from '@/features/records/record-paths';
 
 type Panel =
   | { productId: string; purchaseId?: string }
@@ -68,6 +70,7 @@ const VIEWS: Record<View, string> = {
 
 export function CycleScreen({ id }: { id: string }) {
   const cycle = useQuery({ queryKey: cycleKey(id), queryFn: () => purchasingApi.cycle(id) });
+  useCanonicalAddress(cycle.data ? recordPath('cycle', cycle.data.number) : null);
   if (cycle.data) return <CycleView cycle={cycle.data} />;
   return cycle.error ? (
     <QueryState error={cycle.error} onRetry={() => cycle.refetch()} />
@@ -505,5 +508,14 @@ function AddOrders({ cycleId, onClose }: { cycleId: string; onClose: () => void 
       )}
       <FormError message={add.error?.message} />
     </Sheet>
+  );
+}
+
+/** A ficha pelo endereço: o número na loja ou o id dos links antigos. */
+export function CyclePage({ param }: { param: string }) {
+  return (
+    <RecordAddress kind="cycle" param={param}>
+      {(id) => <CycleScreen key={id} id={id} />}
+    </RecordAddress>
   );
 }

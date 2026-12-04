@@ -14,6 +14,7 @@ import { PlatformModule } from './modules/platform/platform.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
 import { ResultsModule } from './modules/results/results.module.js';
 import { PaymentLinksModule } from './modules/payment-links/payment-links.module.js';
+import { RecordsModule } from './modules/records/records.module.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PaymentLinksModule } from './modules/payment-links/payment-links.module
     PurchasingModule,
     ResultsModule,
     PaymentLinksModule,
+    RecordsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })

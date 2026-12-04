@@ -236,6 +236,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 - **Filtros rápidos** como segmentos acima da lista, com contagem (ex.: "Todos 84 · Aguardando compra 12 · Prontos 5 · Com saldo 19"). Cobrem 90% dos usos.
 - Filtros avançados num popover, aplicados como chips removíveis.
 - O estado de filtros e busca fica na URL.
+- (04/12/2026) Endereços curtos: a ficha abre pelo número na loja (`/pedidos/41`, `/pedidos/41/editar`, `/clientes/7`, `/produtos/12`, `/compras/3`) e o link de pagamento é `/p/<código>`. Um link antigo, com o id, ainda abre a ficha e troca o endereço pelo número sem recarregar. Número que não existe na loja: "Não encontramos este endereço nesta loja", com o caminho de volta para a lista.
 
 ### Formulários
 - Validação ao sair do campo e ao enviar, nunca a cada tecla.

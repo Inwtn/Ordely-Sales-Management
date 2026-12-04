@@ -46,7 +46,7 @@ export function CycleOrders({
             <tr key={order.orderId} className="h-12">
               <th scope="row" className="w-full max-w-0 text-left font-normal">
                 <Link
-                  href={`/pedidos/${order.orderId}`}
+                  href={`/pedidos/${order.orderNumber}`}
                   className="block truncate text-accent-text"
                 >
                   #{order.orderNumber} {order.customerName}

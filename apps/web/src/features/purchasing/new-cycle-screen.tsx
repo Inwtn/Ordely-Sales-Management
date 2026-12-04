@@ -72,7 +72,7 @@ function NewCycleForm({ proposal }: { proposal: ProposalDto }) {
     onSuccess: async (cycle) => {
       await refresh();
       notify('Lista criada.');
-      router.replace(`/compras/${cycle.id}`);
+      router.replace(`/compras/${cycle.number}`);
     },
   });
 

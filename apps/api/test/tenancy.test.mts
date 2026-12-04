@@ -128,6 +128,8 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       orderId: order.body.id as string,
       paymentId: order.body.payments[0].id as string,
       itemId: order.body.items[0].id as string,
+      // A Ana não tem fichas: o número 1 só existe na loja do Beto.
+      number: '1',
     };
     // Lista, compra (com sobra) e entrega do outro lado.
     const send = (path: string, body: object) =>
@@ -178,7 +180,10 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
       '7.7777',
       '4321',
       '+5545999887766',
-      ...Object.values(foreignIds),
+      // O número de ficha se repete entre lojas: procurá-lo nas respostas não diz nada.
+      ...Object.entries(foreignIds)
+        .filter(([name]) => name !== 'number')
+        .map(([, value]) => value),
     ];
   });
   afterAll(() => context.app.close());

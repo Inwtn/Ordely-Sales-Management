@@ -27,6 +27,7 @@ const owing = {
 
 interface CustomerRow {
   id: string;
+  number: number;
   name: string;
   phone: string | null;
   whatsapp: string | null;
@@ -38,6 +39,7 @@ interface CustomerRow {
 
 const toDto = (row: CustomerRow): CustomerDto => ({
   id: row.id,
+  number: row.number,
   name: row.name,
   phone: row.phone,
   whatsapp: row.whatsapp,

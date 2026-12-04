@@ -35,6 +35,7 @@ const include = {
 
 interface ProductRow {
   id: string;
+  number: number;
   name: string;
   sku: string;
   brand: string | null;
@@ -49,6 +50,7 @@ interface ProductRow {
 
 const toDto = (row: ProductRow): ProductDto => ({
   id: row.id,
+  number: row.number,
   name: row.name,
   sku: row.sku,
   brand: row.brand,
