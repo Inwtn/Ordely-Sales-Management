@@ -43,6 +43,17 @@ function init(Sentry: typeof import('@sentry/browser'), dsn: string): void {
     // Só o que pega erros não tratados; sem gravação de sessão nem rastros de clique e console.
     defaultIntegrations: false,
     integrations: [Sentry.globalHandlersIntegration(), Sentry.dedupeIntegration()],
+    // No SDK 11, sem `dataCollection` o padrão coleta usuário, cookies, cabeçalhos e corpos.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+      genAI: { inputs: false, outputs: false },
+    },
     tracesSampleRate: 0,
     beforeSend(event) {
       delete event.user;

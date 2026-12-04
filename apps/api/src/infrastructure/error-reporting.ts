@@ -16,6 +16,17 @@ export function initErrorReporting(env: Env): void {
     release: process.env['VERCEL_GIT_COMMIT_SHA'],
     // Sem as integrações padrão, nada da requisição (cabeçalhos, corpo, IP) é coletado.
     defaultIntegrations: false,
+    // No SDK 11, sem `dataCollection` o padrão coleta usuário, cookies, cabeçalhos e corpos.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+      genAI: { inputs: false, outputs: false },
+    },
     tracesSampleRate: 0,
   });
   enabled = true;
