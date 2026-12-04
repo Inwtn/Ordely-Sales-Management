@@ -348,6 +348,11 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Ajuda: perguntas curtas por assunto (começar, pedidos, lista de compras, entrega e pagamento, equipe, dados), com o índice no alto. O texto segue o PRODUCT §6: mudar uma regra lá é mudar a ajuda.
 - As telas de entrada levam a Conheça, Ajuda, Privacidade e Termos.
 
+### Página de pagamento
+- (04/12/2026, E11) `/pagar/<código>` é da loja, não da Ordely: sem a faixa da marca. Coluna de 480 px pensada para o celular: logo e nome da loja, pedido e primeiro nome do cliente; um cartão com os itens e os totais; um botão largo "Pagar R$ X" e, embaixo, "Pix ou cartão, na página da <provedor>". Quando o link não vale, o motivo ocupa o lugar do botão. A Ordely aparece só numa linha no rodapé.
+- Na volta do provedor, a página avisa que a confirmação chega em instantes e confere sozinha por um minuto.
+- Na ficha do pedido, "Link de pagamento" abre uma folha: valor (o saldo, ou menos para um sinal) e "Gerar link"; depois, o endereço, "Enviar no WhatsApp", "Copiar link", "Mudar o valor" e "Desativar". Nas configurações, "Recebimento por link" fica só para o Proprietário.
+
 ---
 
 ## 10. Validação antes de construir telas

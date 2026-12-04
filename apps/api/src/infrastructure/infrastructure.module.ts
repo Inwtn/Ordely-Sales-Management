@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { InfinitePayApi, MercadoPagoApi } from './payment-gateways.js';
 import { ENV, type Env, loadEnv } from './env.js';
 import { GmailTransport } from './gmail.js';
 import { Mailer, createMailer } from './mailer.js';
@@ -21,6 +22,8 @@ import { TENANT_PRISMA, createTenantPrisma } from './tenant-prisma.js';
     GmailTransport,
     QuoteFeed,
     MarketQuotes,
+    MercadoPagoApi,
+    InfinitePayApi,
     {
       provide: Mailer,
       inject: [ENV, GmailTransport],
@@ -36,6 +39,8 @@ import { TENANT_PRISMA, createTenantPrisma } from './tenant-prisma.js';
     GmailTransport,
     QuoteFeed,
     MarketQuotes,
+    MercadoPagoApi,
+    InfinitePayApi,
   ],
 })
 export class InfrastructureModule {}

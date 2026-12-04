@@ -28,6 +28,9 @@ const envSchema = z
     EMAIL_FROM: optionalSecret,
     // Erros 500 vão para o Sentry. Sem o DSN, nada sai daqui (OPERATIONS, "Acompanhar o serviço").
     SENTRY_DSN: optionalSecret,
+    // O aplicativo da Ordely no Mercado Pago, para a loja conectar a própria conta (ROADMAP E11).
+    MERCADOPAGO_CLIENT_ID: optionalSecret,
+    MERCADOPAGO_CLIENT_SECRET: optionalSecret,
     // Quem cuida da plataforma e vê a administração das assinaturas: e-mails separados por vírgula.
     PLATFORM_ADMIN_EMAILS: optionalSecret.transform((value) =>
       (value ?? '')
@@ -43,6 +46,10 @@ const envSchema = z
   .refine((env) => Boolean(env.GMAIL_USER) === Boolean(env.GMAIL_APP_PASSWORD), {
     path: ['GMAIL_APP_PASSWORD'],
     message: 'Defina o endereço do Gmail e a senha de app, ou nenhum dos dois.',
+  })
+  .refine((env) => Boolean(env.MERCADOPAGO_CLIENT_ID) === Boolean(env.MERCADOPAGO_CLIENT_SECRET), {
+    path: ['MERCADOPAGO_CLIENT_SECRET'],
+    message: 'Defina as duas credenciais do Mercado Pago ou nenhuma.',
   })
   .refine((env) => Boolean(env.RESEND_API_KEY) === Boolean(env.EMAIL_FROM), {
     path: ['EMAIL_FROM'],

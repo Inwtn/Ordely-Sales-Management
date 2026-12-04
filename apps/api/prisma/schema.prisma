@@ -88,51 +88,56 @@ model RateLimit {
 // Organizações (DOMAIN_MODEL.md §4.1)
 
 model Organization {
-  id              String          @id @default(uuid(7)) @db.Uuid
-  name            String
-  baseCurrency    String          @map("base_currency") @db.Char(3)
-  skuPrefix       String          @default("P") @map("sku_prefix")
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  name                  String
+  baseCurrency          String          @map("base_currency") @db.Char(3)
+  skuPrefix             String          @default("P") @map("sku_prefix")
   /// Próximo número da sequência de SKU: só cresce, para nunca reutilizar um código.
-  nextSkuNumber   Int             @default(1) @map("next_sku_number")
-  nextOrderNumber Int             @default(1) @map("next_order_number")
+  nextSkuNumber         Int             @default(1) @map("next_sku_number")
+  nextOrderNumber       Int             @default(1) @map("next_order_number")
   /// Dados da loja, usados nas mensagens e nas listas.
-  contactPhone    String?         @map("contact_phone")
-  contactEmail    String?         @map("contact_email")
-  address         String?
+  contactPhone          String?         @map("contact_phone")
+  contactEmail          String?         @map("contact_email")
+  address               String?
   /// Formas de pagamento que a loja aceita; ao menos uma.
-  paymentMethods  PaymentMethod[] @default([pix, cash, card, transfer, other]) @map("payment_methods")
+  paymentMethods        PaymentMethod[] @default([pix, cash, card, transfer, other]) @map("payment_methods")
   /// Dias sugeridos até a entrega de um pedido novo.
-  defaultLeadDays Int?            @map("default_lead_days")
+  defaultLeadDays       Int?            @map("default_lead_days")
   /// Primeira linha das mensagens ao cliente; "{nome}" vira o primeiro nome dele.
-  messageGreeting String?         @map("message_greeting")
+  messageGreeting       String?         @map("message_greeting")
   /// Rodapé das mensagens, por exemplo a chave Pix.
-  messageFooter   String?         @map("message_footer")
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  messageFooter         String?         @map("message_footer")
+  /// Provedor dos links de pagamento novos: mercadopago ou infinitepay (CHECK no banco).
+  activePaymentProvider String?         @map("active_payment_provider")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
-  memberships   Membership[]
-  invitations   Invitation[]
-  auditEvents   AuditEvent[]
-  customers     Customer[]
-  categories    ProductCategory[]
-  products      Product[]
-  orders        Order[]
-  orderItems    OrderItem[]
-  payments      Payment[]
-  cycles        PurchaseCycle[]
-  cycleProducts CycleProduct[]
-  purchases     PurchaseLine[]
-  allocations   Allocation[]
-  writeOffs     WriteOff[]
-  deliveries    Delivery[]
-  deliveryItems DeliveryItem[]
-  expenses      Expense[]
-  currencyRates CurrencyRate[]
-  logo          OrganizationLogo?
-  apiKeys       ApiKey[]
-  subscription  Subscription?
-  productPhotos ProductPhoto[]
-  emailSender   OrganizationEmailSender?
+  memberships        Membership[]
+  invitations        Invitation[]
+  auditEvents        AuditEvent[]
+  customers          Customer[]
+  categories         ProductCategory[]
+  products           Product[]
+  orders             Order[]
+  orderItems         OrderItem[]
+  payments           Payment[]
+  cycles             PurchaseCycle[]
+  cycleProducts      CycleProduct[]
+  purchases          PurchaseLine[]
+  allocations        Allocation[]
+  writeOffs          WriteOff[]
+  deliveries         Delivery[]
+  deliveryItems      DeliveryItem[]
+  expenses           Expense[]
+  currencyRates      CurrencyRate[]
+  logo               OrganizationLogo?
+  apiKeys            ApiKey[]
+  subscription       Subscription?
+  productPhotos      ProductPhoto[]
+  emailSender        OrganizationEmailSender?
+  paymentConnections PaymentConnection[]
+  paymentLinks       PaymentLink[]
+  paymentCheckouts   PaymentCheckout[]
 
   @@map("organizations")
 }
@@ -410,11 +415,12 @@ model Order {
   /// Também é a versão usada na edição concorrente.
   updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  customer     Customer     @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer      @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   items        OrderItem[]
   payments     Payment[]
   deliveries   Delivery[]
+  paymentLinks PaymentLink[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, number])
@@ -723,4 +729,71 @@ model AuditEvent {
   @@index([organizationId, occurredAt])
   @@index([organizationId, orderId, occurredAt])
   @@map("audit_events")
+}
+
+/// A conta da loja num provedor de pagamento (ROADMAP E11). O dinheiro vai direto para ela.
+model PaymentConnection {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// mercadopago ou infinitepay (CHECK no banco).
+  provider       String
+  /// Como a loja aparece no provedor: o id da conta no Mercado Pago, a InfiniteTag na InfinitePay.
+  account        String
+  /// Mercado Pago: os tokens da autorização, cifrados (secret-box, contexto = organização).
+  secret         String?
+  /// Quando o token de acesso vence; é renovado antes disso.
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz
+  connectedById  String    @map("connected_by_id") @db.Uuid
+  connectedAt    DateTime  @default(now()) @map("connected_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, provider])
+  @@map("payment_connections")
+}
+
+/// O link público de um pedido. Um ativo por pedido; revogar o desliga na hora.
+model PaymentLink {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  orderId        String    @map("order_id") @db.Uuid
+  /// Só o hash serve para achar o link; o token, cifrado, é para mostrar o endereço de novo.
+  tokenHash      String    @unique @map("token_hash")
+  token          String
+  provider       String
+  /// Sinal fixo; sem ele, o link cobra o saldo do pedido no momento do pagamento.
+  amountMinor    BigInt?   @map("amount_minor")
+  /// Quem criou o link: os pagamentos que chegam por ele ficam em nome dessa pessoa.
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order             @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  checkouts    PaymentCheckout[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, orderId])
+  @@map("payment_links")
+}
+
+/// Cada vez que o cliente segue para o provedor: o valor daquele momento e a referência enviada.
+model PaymentCheckout {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  linkId         String   @map("link_id") @db.Uuid
+  provider       String
+  amountMinor    BigInt   @map("amount_minor")
+  currency       String   @db.Char(3)
+  /// A página do provedor; reaproveitada enquanto o valor não muda.
+  url            String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  link         PaymentLink  @relation(fields: [organizationId, linkId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, linkId])
+  @@map("payment_checkouts")
 }

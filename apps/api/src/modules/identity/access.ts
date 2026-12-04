@@ -11,6 +11,7 @@ export const IS_PUBLIC = 'ordely:public';
 export const NO_TENANT = 'ordely:no-tenant';
 export const PERMISSIONS = 'ordely:permissions';
 export const API_KEY_AUTH = 'ordely:api-key';
+export const WEBHOOK = 'ordely:webhook';
 
 /** Rota sem sessão. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
@@ -20,6 +21,12 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
  */
 export const ApiKeyAuth = () =>
   applyDecorators(SetMetadata(IS_PUBLIC, true), SetMetadata(API_KEY_AUTH, true));
+/**
+ * Aviso de um provedor de pagamento: sem sessão nem origem de navegador. Nada do corpo é
+ * confiável; o serviço confere cada aviso direto no provedor antes de gravar.
+ */
+export const Webhook = () =>
+  applyDecorators(SetMetadata(IS_PUBLIC, true), SetMetadata(WEBHOOK, true));
 /** Exige sessão, mas não uma organização ativa. */
 export const NoTenant = () => SetMetadata(NO_TENANT, true);
 /**

@@ -9,11 +9,13 @@ import { useSession } from '@/features/session/session-gate';
 import { ORDERS_KEY, orderKey, ordersApi } from './api';
 import { DeliverySheet, waitingDelivery } from './delivery';
 import { amountIn, balanceOf } from './labels';
+import { linkAvailable } from './payment-link';
+import { PaymentLinkSheet } from './payment-link-sheet';
 import { CancelSheet, PaymentSheet } from './payment-sheets';
 import { orderSummaryText, whatsappUrl } from './share';
 import { ShareSheet } from './share-sheet';
 
-type Panel = 'payment' | 'share' | 'cancel' | 'delivery' | null;
+type Panel = 'payment' | 'link' | 'share' | 'cancel' | 'delivery' | null;
 
 /** Atualiza as telas depois de uma mudança no pedido. */
 export function useApplyOrder() {
@@ -33,7 +35,7 @@ export function useApplyOrder() {
  * primeira ação principal que valer fica à vista: confirmar, entregar ou receber.
  */
 export function useOrderActions(order: OrderDto, extra: Action[] = []) {
-  const { organization, can } = useSession();
+  const { organization, can, hasFeature } = useSession();
   const selling = can('sales.write');
   const delivering = can('delivery.write');
   const [panel, setPanel] = useState<Panel>(null);
@@ -79,6 +81,9 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
         primary: true,
         onSelect: () => setPanel('payment'),
       },
+    selling &&
+      hasFeature('paymentLink') &&
+      linkAvailable(order) && { label: 'Link de pagamento', onSelect: () => setPanel('link') },
     !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
     { label: 'Enviar proposta', onSelect: () => setPanel('share') },
     selling && { label: 'Duplicar', href: `/pedidos/novo?copiar=${order.id}` },
@@ -96,6 +101,7 @@ export function useOrderActions(order: OrderDto, extra: Action[] = []) {
   const sheets: ReactNode = (
     <>
       {panel === 'payment' ? <PaymentSheet order={order} onClose={close} onSaved={apply} /> : null}
+      {panel === 'link' ? <PaymentLinkSheet order={order} onClose={close} /> : null}
       {panel === 'cancel' ? <CancelSheet order={order} onClose={close} onSaved={apply} /> : null}
       {panel === 'delivery' ? (
         <DeliverySheet order={order} onClose={close} onSaved={apply} />

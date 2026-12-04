@@ -8,6 +8,7 @@ import { EmailSection } from './email-section';
 import { IntegrationsSection } from './integrations-section';
 import { Section } from './section';
 import { OrganizationSection } from './organization-section';
+import { PaymentsSection } from './payments-section';
 import { PlanSection } from './plan-section';
 import { SettingsHeader } from './settings-header';
 import { LogoSection, StoreSections } from './store-sections';
@@ -29,6 +30,7 @@ export function SettingsScreen() {
           <LogoSection />
           {hasFeature('siteOrders') ? <IntegrationsSection /> : <SiteOrdersLocked />}
           {can('organization.own') ? <EmailSection /> : null}
+          {can('organization.own') ? <PaymentsSection /> : null}
           <RatesSection
             key={organization.baseCurrency}
             base={asCurrency(organization.baseCurrency)}

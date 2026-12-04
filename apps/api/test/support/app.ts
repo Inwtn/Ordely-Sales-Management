@@ -7,6 +7,14 @@ import { configureApp } from '../../src/configure-app.js';
 import { type GmailAccount, GmailTransport } from '../../src/infrastructure/gmail.js';
 import { type Email, Mailer } from '../../src/infrastructure/mailer.js';
 import { type FetchedQuote, QuoteFeed } from '../../src/infrastructure/market-quotes.js';
+import {
+  type InfinitePayCheck,
+  InfinitePayApi,
+  type MercadoPagoPayment,
+  MercadoPagoApi,
+  type MercadoPagoTokens,
+  PaymentGatewayError,
+} from '../../src/infrastructure/payment-gateways.js';
 import { PrismaService } from '../../src/infrastructure/prisma.service.js';
 
 export const databaseUrl = process.env['TEST_DATABASE_URL'];
@@ -36,6 +44,64 @@ export class MemoryQuoteFeed {
     this.calls += 1;
     if (this.failing) return Promise.reject(new Error('offline'));
     return Promise.resolve(this.quotes);
+  }
+}
+
+/** Mercado Pago de mentira: guarda as preferências e devolve os pagamentos combinados. */
+export class MemoryMercadoPago {
+  available = true;
+  readonly preferences: { accessToken: string; reference: string; amountMinor: bigint; notificationUrl: string }[] = [];
+  readonly payments = new Map<string, MercadoPagoPayment>();
+  tokens: MercadoPagoTokens = {
+    accessToken: 'APP_USR-loja',
+    refreshToken: 'TG-renova',
+    expiresIn: 15_552_000,
+    userId: '123456',
+  };
+
+  authorizationUrl(state: string, redirectUri: string): string {
+    const url = new URL('https://auth.mercadopago.test/authorization');
+    url.searchParams.set('state', state);
+    url.searchParams.set('redirect_uri', redirectUri);
+    return url.toString();
+  }
+  exchangeCode(code: string): Promise<MercadoPagoTokens> {
+    if (code !== 'codigo-bom') return Promise.reject(new PaymentGatewayError('MP', 400));
+    return Promise.resolve(this.tokens);
+  }
+  refresh(): Promise<MercadoPagoTokens> {
+    return Promise.resolve(this.tokens);
+  }
+  createPreference(
+    accessToken: string,
+    input: { reference: string; amountMinor: bigint; notificationUrl: string },
+  ): Promise<{ url: string }> {
+    this.preferences.push({ accessToken, ...input });
+    return Promise.resolve({ url: `https://mercadopago.test/checkout/${input.reference}` });
+  }
+  payment(_accessToken: string, id: string): Promise<MercadoPagoPayment> {
+    const found = this.payments.get(id);
+    return found ? Promise.resolve(found) : Promise.reject(new PaymentGatewayError('MP', 404));
+  }
+}
+
+/** InfinitePay de mentira: `paid` diz quais transações o `payment_check` confirma. */
+export class MemoryInfinitePay {
+  readonly links: { handle: string; reference: string; amountMinor: bigint; webhookUrl: string }[] = [];
+  readonly paid = new Map<string, InfinitePayCheck>();
+
+  createLink(input: { handle: string; reference: string; amountMinor: bigint; webhookUrl: string }) {
+    this.links.push(input);
+    return Promise.resolve({ url: `https://checkout.infinitepay.test/${input.reference}` });
+  }
+  check(input: { handle: string; reference: string; transactionNsu: string; slug: string }) {
+    return Promise.resolve(
+      this.paid.get(`${input.handle}:${input.reference}:${input.transactionNsu}:${input.slug}`) ?? {
+        paid: false,
+        amountMinor: 0n,
+        captureMethod: null,
+      },
+    );
   }
 }
 
@@ -79,6 +145,8 @@ export async function createTestApp(env: Record<string, string> = {}) {
   const mailer = new MemoryMailer();
   const gmail = new MemoryGmail();
   const quoteFeed = new MemoryQuoteFeed();
+  const mercadoPago = new MemoryMercadoPago();
+  const infinitePay = new MemoryInfinitePay();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Mailer)
     .useValue(mailer)
@@ -86,11 +154,15 @@ export async function createTestApp(env: Record<string, string> = {}) {
     .useValue(gmail)
     .overrideProvider(QuoteFeed)
     .useValue(quoteFeed)
+    .overrideProvider(MercadoPagoApi)
+    .useValue(mercadoPago)
+    .overrideProvider(InfinitePayApi)
+    .useValue(infinitePay)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app);
   await app.init();
-  return { app, mailer, gmail, quoteFeed, prisma: app.get(PrismaService) };
+  return { app, mailer, gmail, quoteFeed, mercadoPago, infinitePay, prisma: app.get(PrismaService) };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;

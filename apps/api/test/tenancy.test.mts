@@ -63,6 +63,17 @@ const bodies: Record<string, object> = {
   'POST /api/v1/leftovers/:productId/write-off': { quantity: 1, reason: 'Invasão' },
 };
 
+// Rotas em que o parâmetro é a própria credencial (o link do cliente, o aviso do provedor): não
+// há loja a esconder, e a organização vem do que o servidor guardou. O isolamento delas está em
+// payment-links.test.mts.
+const capabilityRoutes = new Set([
+  'GET /api/v1/public/payment-links/:token',
+  'GET /api/v1/public/payment-links/:token/logo',
+  'POST /api/v1/public/payment-links/:token/checkout',
+  'POST /api/v1/webhooks/mercadopago/:checkoutId',
+  'POST /api/v1/webhooks/infinitepay/:checkoutId',
+]);
+
 // Listas com busca percorrem um caminho próprio (SQL cru): precisam de um termo do outro lado.
 const searches: Record<string, object> = {
   '/api/v1/customers': { search: 'Cliente do Beto' },
@@ -184,7 +195,9 @@ describe.skipIf(!databaseUrl)('tenant isolation', () => {
     },
   );
 
-  it.each(routes.filter((route) => route.path.includes(':')))(
+  it.each(
+    routes.filter((route) => route.path.includes(':') && !capabilityRoutes.has(label(route))),
+  )(
     'hides another organization’s resource: $method $path',
     async (route) => {
       const response = await ana[route.method](fill(route.path, foreignIds))

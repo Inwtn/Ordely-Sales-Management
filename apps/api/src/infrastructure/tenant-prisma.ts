@@ -27,6 +27,9 @@ const TENANT_FIELDS: Readonly<Record<string, string>> = {
   DeliveryItem: 'organizationId',
   Expense: 'organizationId',
   CurrencyRate: 'organizationId',
+  PaymentConnection: 'organizationId',
+  PaymentLink: 'organizationId',
+  PaymentCheckout: 'organizationId',
 };
 
 const FILTERED_OPERATIONS = new Set([

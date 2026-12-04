@@ -79,6 +79,10 @@ const topics: { id: string; title: string; items: [string, ReactNode][] }[] = [
         'Cliente que paga vários pedidos de uma vez',
         'Na ficha do cliente, "Receber" reparte o valor entre os pedidos com saldo, do mais antigo ao mais novo, e você ajusta antes de confirmar.',
       ],
+      [
+        'Link de pagamento',
+        'O Proprietário conecta o Mercado Pago ou a InfinitePay em Configurações, e o dinheiro cai direto na conta da loja. No pedido confirmado, "Link de pagamento" gera o endereço para enviar pelo WhatsApp, com o saldo ou um sinal. O cliente paga com Pix ou cartão e o pagamento entra no pedido sozinho.',
+      ],
     ],
   },
   {

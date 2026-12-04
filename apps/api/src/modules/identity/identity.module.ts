@@ -24,6 +24,7 @@ import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
 import { OrganizationService } from './organization.service.js';
+import { PublicTenant } from './public-tenant.js';
 
 @Module({
   controllers: [
@@ -41,6 +42,7 @@ import { OrganizationService } from './organization.service.js';
     DataExportService,
     MembersService,
     InvitationsService,
+    PublicTenant,
     // A ordem importa: origem, sessão, organização e, por fim, permissão.
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
@@ -48,6 +50,6 @@ import { OrganizationService } from './organization.service.js';
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
   ],
-  exports: [AUTH],
+  exports: [AUTH, PublicTenant],
 })
 export class IdentityModule {}

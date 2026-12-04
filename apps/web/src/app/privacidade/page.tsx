@@ -53,6 +53,12 @@ export default function Page() {
           pedidos). A Vercel, o Google e o Sentry podem tratar dados fora do Brasil, com as garantias
           das cláusulas contratuais padrão que oferecem aos clientes.
         </p>
+        <p>
+          Quando a loja usa o link de pagamento, a Ordely envia ao Mercado Pago ou à InfinitePay,
+          conforme a conta que a loja conectou, só o número do pedido, o nome da loja e o valor. O
+          cliente informa os dados de pagamento direto na página do provedor, que os trata pela
+          própria política; a Ordely não recebe dados de cartão.
+        </p>
       </LegalSection>
 
       <LegalSection title="Por quanto tempo">

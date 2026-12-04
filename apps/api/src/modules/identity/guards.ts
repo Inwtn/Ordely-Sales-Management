@@ -22,6 +22,7 @@ import {
   IS_PUBLIC,
   NO_TENANT,
   PERMISSIONS,
+  WEBHOOK,
 } from './access.js';
 import { AUTH, type Auth } from './auth.js';
 import { loadAccess } from './subscription-access.js';
@@ -48,6 +49,7 @@ export class OriginGuard implements CanActivate {
     if (SAFE_METHODS.has(request.method)) return true;
     // Um servidor com chave de API não tem origem de navegador; sem sessão, não há o que forjar.
     if (metadata<boolean>(this.reflector, API_KEY_AUTH, context)) return true;
+    if (metadata<boolean>(this.reflector, WEBHOOK, context)) return true;
     if (request.headers.origin === this.allowedOrigin) return true;
     throw new ForbiddenException({ code: 'INVALID_ORIGIN', message: 'Origem não permitida.' });
   }

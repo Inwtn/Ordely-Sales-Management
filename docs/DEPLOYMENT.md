@@ -86,6 +86,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ver "Login com Google" |
 | `APP_URL` | só com domínio próprio; sem ele, usa o endereço de produção da Vercel |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | opcionais: erros da API e da página no Sentry (ver OPERATIONS) |
+| `MERCADOPAGO_CLIENT_ID`, `MERCADOPAGO_CLIENT_SECRET` | opcionais, as duas juntas: link de pagamento pelo Mercado Pago (ver "Link de pagamento") |
 
 5. Fazer o deploy.
 
@@ -109,6 +110,12 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 - O Google limita o envio de uma conta Gmail comum a algumas centenas de mensagens por dia. Suficiente para os primeiros clientes; um provedor com domínio passa a valer a pena depois.
 - Sem nenhum provedor, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 - Cada loja pode ainda conectar o **próprio Gmail** (Configurações → Loja), usado nos convites dela.
+
+## Link de pagamento
+
+- **InfinitePay** não precisa de nada no servidor: cada loja informa a InfiniteTag e ativa o checkout integrado no app da InfinitePay.
+- **Mercado Pago:** em https://www.mercadopago.com.br/developers/panel/app, criar uma aplicação (Checkout Pro, pagamentos on-line) com a conta da empresa. Em "Redirect URLs", pôr `<APP_URL>/api/v1/payment-providers/mercadopago/callback` (hoje, `https://ordely-app.vercel.app/api/v1/payment-providers/mercadopago/callback`). Copiar o Client ID e o Client Secret das credenciais de produção para `MERCADOPAGO_CLIENT_ID` e `MERCADOPAGO_CLIENT_SECRET` na Vercel, sensíveis, e fazer um Redeploy. Sem elas, a tela mostra o Mercado Pago como "em breve".
+- Os avisos dos dois provedores chegam em `/api/v1/webhooks/...`, informados em cada cobrança: não há URL a cadastrar no painel deles.
 
 ## Antes dos primeiros clientes (E7)
 
