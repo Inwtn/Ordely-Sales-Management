@@ -40,18 +40,15 @@ const terms: [string, string][] = [
     'Responsabilidade',
     'A Ordely não responde por lucros cessantes nem por decisões tomadas com base no sistema. A responsabilidade fica limitada ao valor pago pelo serviço nos 12 meses anteriores.',
   ],
-  [
-    'Foro',
-    `Fica eleito o foro da comarca de ${responsible.city}, ressalvado o direito do consumidor de usar o do próprio domicílio.`,
-  ],
+  ['Foro', 'Fica eleito o foro do domicílio do consumidor.'],
 ];
 
 export default function Page() {
   return (
     <LegalPage title="Termos de uso">
       <p>
-        Estes termos valem entre você e {responsible.name}, {responsible.document}, responsável
-        pela Ordely. Dúvidas: <ContactEmail />. Como tratamos os dados está na{' '}
+        Estes termos valem entre você e a {responsible.name}. Dúvidas: <ContactEmail />. Como
+        tratamos os dados está na{' '}
         <Link href="/privacidade" className="font-medium text-accent-text underline">
           política de privacidade
         </Link>

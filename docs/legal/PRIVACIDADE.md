@@ -2,7 +2,7 @@
 
 > Publicada em <https://ordely-app.vercel.app/privacidade> (`apps/web/src/app/privacidade/page.tsx`). Mudar os dois juntos. Texto sem revisão jurídica, para o piloto: revisar antes de cobrar de clientes.
 
-**Responsável:** Thiago Filipe de Souza Moraes Antunes, CPF 020.530.146-01, Rua Fênix, 277, apto 302, Arvoredo, Contagem, MG. **Contato para privacidade:** ordelysales@gmail.com.
+**Responsável:** Ordely. **Contato para privacidade:** ordelysales@gmail.com.
 
 ## Dois papéis
 - Para os **dados da sua conta** (nome, e-mail, senha, acessos), a Ordely é a controladora.

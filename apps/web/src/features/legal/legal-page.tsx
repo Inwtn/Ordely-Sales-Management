@@ -4,11 +4,8 @@ import { Brand } from '@/components/brand';
 
 /** Quem responde pela Ordely: aparece na política e nos termos. */
 export const responsible = {
-  name: 'Thiago Filipe de Souza Moraes Antunes',
-  document: 'CPF 020.530.146-01',
-  address: 'Rua Fênix, 277, apto 302, Arvoredo, Contagem, MG',
+  name: 'Ordely',
   email: 'ordelysales@gmail.com',
-  city: 'Contagem, MG',
 };
 
 export const LEGAL_UPDATED_AT = '03/12/2026';
