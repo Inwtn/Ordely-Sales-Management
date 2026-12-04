@@ -6,16 +6,6 @@ export function WorkshopBackdrop() {
     <div className={styles.backdrop} aria-hidden="true">
       <div className={styles.wall} />
       <div className={styles.wallGlow} />
-      <div className={styles.rail}>
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className={styles.rail}>
-        <i />
-        <i />
-        <i />
-      </div>
     </div>
   );
 }
