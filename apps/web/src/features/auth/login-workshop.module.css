@@ -1,0 +1,193 @@
+.shell.shell {
+  background: #100e18;
+  --accent: #762bea;
+  --accent-hover: #6a25d4;
+  --text-muted: #c5bdce;
+}
+
+.workshop {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .workshop {
+    position: sticky;
+    top: 0;
+    display: grid;
+    flex: 1.06 1 0%;
+    height: 100dvh;
+    min-width: 0;
+    place-items: center;
+  }
+}
+
+.wisp {
+  position: absolute;
+  inset: 8% 2%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 35% 42%, #951eab5c, transparent 46%),
+    radial-gradient(ellipse at 56% 59%, #4b22bc60, transparent 63%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.scene {
+  position: relative;
+  width: min(95%, 92dvh);
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tray,
+.indicator {
+  filter: blur(1.5px);
+  opacity: 0;
+  animation: pulse 5.4s ease-in-out infinite;
+}
+
+.indicator {
+  animation-delay: 620ms;
+}
+
+.order {
+  opacity: 0;
+  animation: feed 5.4s ease-in-out infinite;
+}
+
+.printerPaper {
+  opacity: 0;
+  animation: print 5.4s ease-in-out infinite;
+}
+
+.receipt {
+  opacity: 0;
+  animation: release 5.4s ease-in-out infinite;
+}
+
+.beltLights {
+  opacity: 0;
+  animation: advance 5.4s ease-out infinite;
+}
+
+.loading {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 43% 44%, #311341, transparent 39%),
+    #100e18;
+  color: #fff8ff;
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.delivery {
+  width: min(100%, 460px);
+  margin-bottom: 20px;
+  overflow: visible;
+}
+
+.parcel {
+  transform: translate(58px, 98px);
+  animation: travel 740ms cubic-bezier(.35,.65,.45,1) both;
+}
+
+.trail,
+.counter {
+  opacity: 0;
+  animation: reveal 320ms ease 180ms both;
+}
+
+.handoff {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.loading[data-delivered='true'] .parcel {
+  animation: land 180ms ease-out both;
+}
+
+.loading[data-delivered='true'] .handoff {
+  opacity: 1;
+}
+
+@keyframes drift {
+  from { opacity: .4; transform: translate(-6%, 18%) rotate(-24deg) scaleY(.48); }
+  to { opacity: .8; transform: translate(8%, -12%) rotate(-14deg) scaleY(.62); }
+}
+
+@keyframes pulse {
+  0%, 19%, 69%, 100% { opacity: 0; }
+  45%, 51% { opacity: .55; }
+}
+
+@keyframes feed {
+  0%, 8% { opacity: 0; transform: translate(35px, 17px) rotate(-25deg); }
+  20% { opacity: 1; transform: translate(42px, 21px) rotate(8deg); }
+  39% { opacity: .75; transform: translate(49px, 34px) rotate(-9deg); }
+  47%, 100% { opacity: 0; transform: translate(51px, 40px) rotate(-9deg); }
+}
+
+@keyframes print {
+  0%, 53% { opacity: 0; transform: translate(45px, 87px) rotate(-9deg) scale(.18); }
+  66% { opacity: 1; }
+  83% { opacity: 1; transform: translate(45px, 87px) rotate(-9deg) scale(1); }
+  98%, 100% { opacity: 0; transform: translate(47px, 90px) rotate(-12deg) scale(1); }
+}
+
+@keyframes release {
+  0%, 60% { opacity: 0; transform: translate(60px, 88px) rotate(-22deg); }
+  72% { opacity: .95; }
+  92%, 100% { opacity: 0; transform: translate(96px, 78px) rotate(32deg); }
+}
+
+@keyframes advance {
+  0%, 48% { opacity: 0; transform: translateX(-2px); }
+  54% { opacity: 1; }
+  74%, 100% { opacity: 0; transform: translateX(13px); }
+}
+
+@keyframes travel {
+  0% { transform: translate(58px, 98px); }
+  24% { transform: translate(107px, 98px); }
+  57% { transform: translate(200px, 55px) rotate(8deg); }
+  100% { transform: translate(291px, 100px); }
+}
+
+@keyframes land {
+  from { transform: translate(291px, 100px); }
+  to { transform: translate(303px, 107px); }
+}
+
+@keyframes reveal {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wisp, .tray, .indicator, .order, .printerPaper, .receipt, .beltLights, .parcel, .counter, .trail,
+  .loading[data-delivered='true'] .parcel {
+    animation: none;
+  }
+
+  .counter { opacity: 1; }
+  .handoff { transition: none; }
+  .loading[data-delivered='true'] .parcel { transform: translate(303px, 107px); }
+}
