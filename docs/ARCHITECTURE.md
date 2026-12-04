@@ -155,7 +155,7 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 
 **Sessão:** cookie `httpOnly`, `SameSite=Lax` e `Secure` em HTTPS, com a sessão no banco (revogável), válida por 30 dias e renovada com o uso. Sem JWT no navegador.
 
-**Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`).
+**Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`), abaixo do formulário de e-mail e senha.
 
 **Autorização**, em guards globais nesta ordem:
 - `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF), salvo as rotas com chave de API, que vêm de um servidor;

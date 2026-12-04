@@ -51,7 +51,6 @@ export function SignUpForm() {
 
   return (
     <AuthShell title="Criar conta" description="Leva menos de um minuto.">
-      <GoogleButton callbackURL={destination} />
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -90,6 +89,7 @@ export function SignUpForm() {
           {signUp.isPending ? 'Criando…' : 'Criar conta'}
         </Button>
       </form>
+      <GoogleButton callbackURL={destination} />
       <p className="text-[13px] text-text-muted">
         Já tem conta?{' '}
         <Link

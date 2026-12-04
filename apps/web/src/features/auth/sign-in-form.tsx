@@ -47,7 +47,6 @@ export function SignInForm() {
             : null
         }
       />
-      <GoogleButton callbackURL={destination} />
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -75,6 +74,7 @@ export function SignInForm() {
           {signIn.isPending ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
+      <GoogleButton callbackURL={destination} />
       <p className="flex flex-wrap justify-between gap-2 text-[13px]">
         <Link href="/esqueci-senha" className="py-2 font-semibold text-accent-text">
           Esqueci a senha

@@ -88,12 +88,13 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 **Dependências:** E1 · T1 · T5.
 
-**Estado (28/11/2026): publicada e em uso pelo dono do projeto; e-mail restrito à conta do Resend e sem Google**
+**Estado (03/12/2026): publicada e em uso pelo dono do projeto; e-mail restrito à conta do Resend; login com Google publicado**
 - Feito: todo o escopo abaixo, com telas de entrada, cadastro, recuperação de senha, convite, criação e troca de organização e configurações. Os critérios de aceite têm testes de integração, e os fluxos foram percorridos no navegador em ambiente local.
 - Publicada em <https://ordely-app.vercel.app> com Neon em São Paulo; o limite de tentativas ignora IP informado pelo cliente.
 - Testes de navegador (`e2e/`, antecipados da E7) cobrem cadastro, confirmação, organização, sessão, convite, papel de membro e recuperação de senha, em desktop e celular, nos dois temas, sem violações WCAG 2.1 AA apontadas pelo axe.
 - Percorrido no endereço publicado: cadastro, confirmação por e-mail, criação da organização e acesso ao painel. Convite e recuperação de senha ainda não foram concluídos ali.
-- Pendente: credenciais do Google (o fluxo real não foi testado); domínio remetente para o e-mail (T5); teste do limite de tentativas a partir de uma segunda rede; conferir no site publicado o convite e a troca de senha.
+- Login com Google publicado e conferido em 03/12/2026.
+- Pendente: domínio remetente para o e-mail (T5); teste do limite de tentativas a partir de uma segunda rede; conferir no site publicado o convite e a troca de senha.
 
 **Critérios de aceite**
 - Um usuário da organização A recebe `404` em qualquer recurso da organização B, verificado automaticamente para toda rota existente.

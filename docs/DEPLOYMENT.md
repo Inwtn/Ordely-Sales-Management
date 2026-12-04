@@ -45,22 +45,17 @@ Opcional em desenvolvimento: sem as credenciais, o botão não aparece.
 
 Enquanto a tela de consentimento estiver em modo de teste, só os e-mails cadastrados como testadores conseguem entrar.
 
-### Estado em produção (03/12/2026): o que falta
+### Estado em produção (03/12/2026): publicado
 
-**[DECIDIDO]** Publicar o app no Google, sem usuários de teste. Feito até aqui:
+**[DECIDIDO]** App publicado no Google, sem usuários de teste. Login com Google funcionando em `https://ordely-app.vercel.app` desde 03/12/2026.
 
 - Conta Google do Ordely (`ordelysales@gmail.com`) com verificação em duas etapas; projeto `Ordely` (id `lithe-joy-516620-n5`) no Google Cloud.
-- Google Auth Platform iniciado: público **Externo**, status **Testando**. O botão **Publicar app** fica bloqueado até a página **Branding** estar completa, e ela pede os links públicos de privacidade e termos.
+- Google Auth Platform: público **Externo**, status **Em produção**. Escopos só de e-mail, perfil e openid, por isso sem verificação do Google.
+- **Branding:** nome `Ordely`; e-mail de suporte `ordelysales@gmail.com`; página inicial, política (`/privacidade`) e termos (`/termos`) em `https://ordely-app.vercel.app`; domínio autorizado `ordely-app.vercel.app`. Sem logo: enviar um exigiria a verificação do Google.
 - Páginas públicas `/privacidade` e `/termos` (`apps/web/src/app/`), abertas sem login, com link no rodapé das telas de entrada. O texto é o de [legal/](legal/).
-
-Falta, nesta ordem:
-
-1. Publicar as páginas (push na `main`) e conferir que `https://ordely-app.vercel.app/privacidade` e `/termos` abrem sem login.
-2. **Branding:** nome `Ordely`; e-mail de suporte `ordelysales@gmail.com`; página inicial `https://ordely-app.vercel.app`; política `https://ordely-app.vercel.app/privacidade`; termos `https://ordely-app.vercel.app/termos`; domínio autorizado `ordely-app.vercel.app`; contato do desenvolvedor `ordelysales@gmail.com`. Sem logo, que exigiria a verificação do Google.
-3. **Clientes → Criar cliente:** Aplicativo da Web, nome `Ordely produção`, URI de redirecionamento `https://ordely-app.vercel.app/api/v1/auth/callback/google`. Guardar o ID e a chave secreta fora do repositório e do chat.
-4. **Público-alvo → Publicar app.** Com só e-mail, perfil e openid, não há verificação.
-5. **Vercel**, projeto `ordely-app`, ambiente Production: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (sensível); depois **Redeploy**, porque as variáveis só valem num deploy novo.
-6. Conferir: `/api/v1/auth-options` responde `{"google":true}`, o botão "Continuar com o Google" aparece em `/entrar` e uma conta Google nova consegue entrar. Marcar o Google nas conferências abaixo.
+- **Cliente OAuth** `Ordely produção` (Aplicativo da Web, ID `993925610694-h1rh…`), com a URI de redirecionamento `https://ordely-app.vercel.app/api/v1/auth/callback/google`. A chave secreta fica fora do repositório.
+- **Vercel**, projeto `ordely-app`, ambiente Production: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, ambos sensíveis. Mudar uma variável só vale depois de um **Redeploy**, e a Vercel pede um código por e-mail para confirmar essas ações.
+- Conferido em 03/12/2026: `/api/v1/auth-options` responde `{"google":true}`, o botão "Continuar com o Google" aparece em `/entrar` e a entrada pelo Google chega ao painel.
 
 ## E-mails em desenvolvimento
 
@@ -70,7 +65,7 @@ Não há provedor: a API escreve no log cada mensagem, com o link de confirmaç�
 
 **Estado: publicado em 28/11/2026** em <https://ordely-app.vercel.app>, projeto `ordely-app`, com a configuração de [`vercel.json`](../vercel.json) e o banco Neon `ordely-db` em São Paulo. Cada push na `main` publica uma nova versão. O projeto antigo, só com o protótipo, continua no ar e nele as telas de conta apresentam erro.
 
-E-mail pelo Resend, sem domínio verificado (entrega confirmada em 28/11/2026): **só quem tem o e-mail da conta do Resend consegue se cadastrar**. O login com Google ainda não tem credenciais: ver "Estado em produção" em "Login com Google".
+E-mail pelo Resend, sem domínio verificado (entrega confirmada em 28/11/2026): **só quem tem o e-mail da conta do Resend consegue se cadastrar**. O login com Google está publicado: ver "Estado em produção" em "Login com Google".
 
 Web e API vão no **mesmo projeto**, com o recurso [Services](https://vercel.com/docs/services) da Vercel (em **beta**). Motivo: a API recebe o pedido direto da borda, com o IP real do visitante, de que depende o limite de tentativas. Em dois projetos, a Vercel sobrescreveria `x-forwarded-for` com o IP do intermediário. Há um domínio só, sem `API_URL` nem CORS.
 
@@ -98,7 +93,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 - `/api/v1/health` responde `{"status":"ok","database":"up"}`. ✔ 28/11/2026
 - **Limite de tentativas:** seis entradas seguidas, cada uma com um `X-Forwarded-For` inventado diferente, devem ser barradas na sexta (prova que o valor do cliente é ignorado), e outro aparelho, em outra rede, continua conseguindo entrar (prova que o contador não é um só). Primeira parte ✔ 28/11/2026; falta testar de outra rede.
 - O log da API não mostra o aviso "could not determine a client IP". ✔ 28/11/2026
-- Cadastro, convite e Google funcionando; cookie com `Secure`. Cadastro ✔ 28/11/2026; faltam convite, Google e a inspeção do cookie.
+- Cadastro, convite e Google funcionando; cookie com `Secure`. Cadastro ✔ 28/11/2026; Google ✔ 03/12/2026; faltam convite e a inspeção do cookie.
 
 ### E-mails em produção
 

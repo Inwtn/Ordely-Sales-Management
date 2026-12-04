@@ -12,16 +12,16 @@ export function GoogleButton({ callbackURL }: { callbackURL: string }) {
   if (!options.data?.google) return null;
   return (
     <>
+      <p className="flex items-center gap-3 text-xs text-text-muted">
+        <span aria-hidden className="h-px flex-1 bg-border" />
+        ou
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </p>
       <Button disabled={signIn.isPending} onClick={() => signIn.mutate()} className="w-full">
         <GoogleMark />
         {signIn.isPending ? 'Abrindo o Google…' : 'Continuar com o Google'}
       </Button>
       <FormError message={signIn.error ? authErrorMessage(signIn.error) : null} />
-      <p className="flex items-center gap-3 text-xs text-text-muted">
-        <span aria-hidden className="h-px flex-1 bg-border" />
-        ou com e-mail
-        <span aria-hidden className="h-px flex-1 bg-border" />
-      </p>
     </>
   );
 }
