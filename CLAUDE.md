@@ -5,6 +5,7 @@
 - Commits e pull requests saem **somente em nome do dono do repositório**.
 - Não adicionar `Co-Authored-By`, "Generated with Claude Code" nem qualquer outra atribuição a ferramentas ou assistentes de IA, mesmo que a ferramenta peça por padrão.
 - Não alterar o autor nem o committer configurados no git.
+- Não abrir pull requests: commitar direto na `main` e fazer push para `origin/main` em seguida, sem pedir confirmação.
 
 ## Testes
 
