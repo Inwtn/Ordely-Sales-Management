@@ -436,6 +436,138 @@ a {
   animation: skeleton-in 0s linear 300ms both;
 }
 
+/*
+ * Carregamento (DESIGN §8): um brilho que atravessa as barras do esqueleto, o símbolo que se
+ * monta na abertura e a trilha que corre embaixo dele.
+ */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--text) 10%, var(--surface));
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--surface) 65%, transparent),
+    transparent
+  );
+  animation: shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.loader-in {
+  animation: fade-in 240ms ease-out 150ms both;
+}
+
+.brand-mark-building path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-build 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.brand-mark-building path:nth-of-type(2) {
+  animation-delay: 0.14s;
+}
+
+.brand-mark-building path:nth-of-type(3) {
+  animation-delay: 0.28s;
+}
+
+@keyframes mark-build {
+  0% {
+    opacity: 0.12;
+    transform: translateY(10%) scale(0.9);
+  }
+  32%,
+  68% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.12;
+    transform: translateY(-6%) scale(0.96);
+  }
+}
+
+.loader-track {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+.loader-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: loader-run 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes loader-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* O sinal de pago, na página do link: cresce um pouco além e assenta. */
+.paid-check {
+  animation: pop-in 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes fade-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Movimento reduzido: sem deslocamento, só a opacidade pulsando. */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after {
+    display: none;
+  }
+
+  .shimmer,
+  .brand-mark-building path,
+  .loader-track > span {
+    animation: fade-pulse 1.6s ease-in-out infinite;
+    transform: none;
+  }
+
+  .loader-track > span {
+    width: 100%;
+  }
+
+  .paid-check {
+    animation-name: fade-in;
+  }
+}
+
 @keyframes skeleton-in {
   from {
     opacity: 0;

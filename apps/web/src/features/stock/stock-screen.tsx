@@ -13,7 +13,7 @@ import { Field, Input, SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pagination, useClientPages } from '@/components/ui/pagination';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
@@ -43,7 +43,7 @@ export function StockScreen() {
   return stock.error ? (
     <QueryState error={stock.error} onRetry={() => stock.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }
 

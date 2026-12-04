@@ -6,8 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ui/button';
+import { ChoiceGroup } from '@/components/ui/choice';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field } from '@/components/ui/field';
+import { SectionSkeleton } from '@/components/ui/loading';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
@@ -16,10 +18,16 @@ import { paymentsApi, providerNames } from '@/features/settings/payments-api';
 import { useSession } from '@/features/session/session-gate';
 import { ApiError } from '@/lib/api';
 import { amountIn, asCurrency, balanceOf } from './labels';
-import { paymentLinkText } from './payment-link';
+import { depositOptions, linkDisplay, paymentLinkText } from './payment-link';
 import { whatsappUrl } from './share';
 
 const linkKey = (orderId: string) => ['payment-link', orderId];
+
+type Charge = 'balance' | 'deposit';
+const CHARGES = [
+  { value: 'balance', label: 'Saldo inteiro' },
+  { value: 'deposit', label: 'Um sinal' },
+] as const;
 
 /**
  * Cria, copia e envia o link de pagamento do pedido (PRODUCT §6.15). O cliente paga na página do
@@ -31,7 +39,12 @@ export function PaymentLinkSheet({ order, onClose }: { order: OrderDto; onClose:
     queryFn: () => paymentsApi.link(order.id),
   });
   return (
-    <Sheet open title="Link de pagamento" onClose={onClose}>
+    <Sheet
+      open
+      title="Link de pagamento"
+      description={`Pedido #${order.number} · ${order.customer.name}`}
+      onClose={onClose}
+    >
       {current.data ? (
         current.data.link ? (
           <Existing order={order} link={current.data.link} />
@@ -41,30 +54,51 @@ export function PaymentLinkSheet({ order, onClose }: { order: OrderDto; onClose:
       ) : current.error ? (
         <FormError message={current.error.message} />
       ) : (
-        <p className="text-text-muted">Carregando…</p>
+        <SectionSkeleton />
       )}
     </Sheet>
   );
 }
 
+/** O valor em destaque, no alto da folha. */
+function Amount({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-lg border border-accent/25 bg-accent-subtle px-4 py-4">
+      <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-accent-text">
+        {label}
+      </p>
+      <p className="mt-1 text-[30px] font-semibold leading-tight tracking-tight tabular-nums">
+        {value}
+      </p>
+      <p className="mt-1 text-[13px] text-text-muted">{note}</p>
+    </div>
+  );
+}
+
 function Create({ order }: { order: OrderDto }) {
   const balance = balanceOf(order);
-  const [value, setValue] = useState(balance);
+  const [charge, setCharge] = useState<Charge>('balance');
+  const [deposit, setDeposit] = useState(() => depositOptions(balance)[1]?.amount ?? balance);
   const queryClient = useQueryClient();
   const { can } = useSession();
   const amount = amountIn(order.currency);
+  const value = charge === 'balance' ? balance : deposit;
   const create = useMutation({
     mutationFn: () =>
       paymentsApi.createLink(order.id, { amountMinor: value === balance ? null : String(value) }),
     onSuccess: (saved) => queryClient.setQueryData(linkKey(order.id), saved),
   });
   const invalid = value < MIN_LINK_AMOUNT_MINOR || value > balance;
-  const missing = create.error instanceof ApiError && create.error.code === 'PAYMENT_PROVIDER_MISSING';
+  const missing =
+    create.error instanceof ApiError && create.error.code === 'PAYMENT_PROVIDER_MISSING';
 
   if (missing) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p>Para receber por link, a loja precisa conectar o Mercado Pago ou a InfinitePay.</p>
+      <div className="flex flex-col items-start gap-3 rounded-lg border border-border p-4">
+        <p className="font-semibold">Falta conectar onde a loja recebe</p>
+        <p className="text-text-muted">
+          O dinheiro do link cai direto na conta do Mercado Pago ou da InfinitePay da loja.
+        </p>
         {can('organization.own') ? (
           <Link href="/configuracoes" className={buttonClass('primary')}>
             Conectar nas configurações
@@ -79,24 +113,51 @@ function Create({ order }: { order: OrderDto }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!invalid) create.mutate();
       }}
     >
-      <p className="text-text-muted">
-        O cliente paga com Pix ou cartão e o pagamento entra no pedido sozinho. Para cobrar só um
-        sinal, diminua o valor.
-      </p>
-      <Field label="Valor do link" hint={`Saldo do pedido: ${amount(balance)}`}>
-        <MoneyInput
-          label="Valor do link"
-          currency={asCurrency(order.currency)}
-          value={value}
-          onChange={setValue}
-        />
-      </Field>
+      <Amount
+        label="O cliente vai pagar"
+        value={amount(value)}
+        note={
+          charge === 'balance'
+            ? 'Todo o saldo do pedido, com Pix ou cartão.'
+            : `Sinal de ${amount(value)}; o resto fica no saldo de ${amount(balance)}.`
+        }
+      />
+      <ChoiceGroup label="Cobrar" value={charge} options={CHARGES} onChange={setCharge} />
+      {charge === 'deposit' ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sugestões de sinal">
+            {depositOptions(balance).map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={deposit === option.amount}
+                onClick={() => setDeposit(option.amount)}
+                className={`h-9 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
+                  deposit === option.amount
+                    ? 'border-accent bg-accent text-on-accent'
+                    : 'border-border-strong text-text hover:bg-surface-subtle'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <Field label="Valor do sinal" hint={`De ${amount(MIN_LINK_AMOUNT_MINOR)} até ${amount(balance)}.`}>
+            <MoneyInput
+              label="Valor do sinal"
+              currency={asCurrency(order.currency)}
+              value={deposit}
+              onChange={setDeposit}
+            />
+          </Field>
+        </div>
+      ) : null}
       <FormError
         message={
           invalid
@@ -104,9 +165,12 @@ function Create({ order }: { order: OrderDto }) {
             : (create.error?.message ?? undefined)
         }
       />
-      <Button type="submit" variant="primary" disabled={create.isPending}>
-        {create.isPending ? 'Gerando…' : 'Gerar link'}
+      <Button type="submit" variant="primary" className="w-full" disabled={create.isPending}>
+        {create.isPending ? 'Gerando o link…' : 'Gerar link'}
       </Button>
+      <p className="text-center text-[12px] text-text-muted">
+        O pagamento entra no pedido sozinho, assim que o provedor confirmar.
+      </p>
     </form>
   );
 }
@@ -119,6 +183,7 @@ function Existing({ order, link }: { order: OrderDto; link: PaymentLinkDto }) {
   const amount = amountIn(order.currency);
   const phone = order.customer.whatsapp ?? order.customer.phone;
   const text = paymentLinkText(order, organization, link);
+  const charged = link.amountMinor ?? String(balanceOf(order));
   const revoke = useMutation({
     mutationFn: () => paymentsApi.revokeLink(order.id),
     onSuccess: () => {
@@ -127,68 +192,113 @@ function Existing({ order, link }: { order: OrderDto; link: PaymentLinkDto }) {
     },
     onError: (error) => notify(error.message, 'error'),
   });
-  const copy = async (value: string, message: string) => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(value);
-      notify(message);
+      await navigator.clipboard.writeText(link.url);
+      notify('Link copiado.');
     } catch {
       notify('Não foi possível copiar. Selecione o endereço e copie.', 'error');
     }
   };
+  const created = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date(link.createdAt));
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="select-all break-all rounded-sm border border-border bg-surface-subtle px-3 py-2 font-mono text-[13px]">
-          {link.url}
-        </p>
-        <p className="text-[13px] text-text-muted">
-          {link.amountMinor ? `Cobra ${amount(link.amountMinor)}` : 'Cobra o saldo do pedido'} pela{' '}
-          {providerNames[link.provider]}
-          {link.createdByName ? ` · criado por ${link.createdByName}` : ''}.
-        </p>
+      <Amount
+        label={link.amountMinor ? 'Sinal pelo link' : 'Saldo pelo link'}
+        value={amount(charged)}
+        note={`Pix ou cartão, pela ${providerNames[link.provider]}.`}
+      />
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 text-[13px]">
+          <span className="relative flex size-2" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+            <span className="relative inline-flex size-2 rounded-full bg-success" />
+          </span>
+          <span className="font-medium">Ativo</span>
+          <span className="text-text-muted">
+            · {created}
+            {link.createdByName ? ` · ${link.createdByName}` : ''}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 rounded-md border border-border-strong bg-surface p-1 pl-3">
+          <span className="min-w-0 flex-1 select-all truncate font-mono text-[14px]">
+            {linkDisplay(link.url)}
+          </span>
+          <Button size="sm" onClick={copy}>
+            Copiar
+          </Button>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+
+      <a
+        href={whatsappUrl(phone, text)}
+        target="_blank"
+        rel="noreferrer"
+        className={`${buttonClass('primary')} w-full`}
+      >
+        Enviar no WhatsApp
+      </a>
+
+      <details className="group rounded-md border border-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-[13px] font-medium">
+          Ver a mensagem
+          <span className="text-text-muted transition-transform group-open:rotate-180" aria-hidden>
+            ▾
+          </span>
+        </summary>
+        <p className="whitespace-pre-wrap border-t border-border px-3 py-3 text-[13px] text-text-muted">
+          {text}
+        </p>
+      </details>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <a
-          href={whatsappUrl(phone, text)}
+          href={link.url}
           target="_blank"
           rel="noreferrer"
-          className={buttonClass('primary')}
+          className="text-[13px] font-medium text-accent-text hover:underline"
         >
-          Enviar no WhatsApp
+          Ver como o cliente vê
         </a>
-        <Button onClick={() => copy(link.url, 'Link copiado.')}>Copiar link</Button>
-      </div>
-      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            const sure = await ask({
-              title: 'Gerar outro link?',
-              text: 'Você escolhe o valor do novo. Quando ele for gerado, o atual para de funcionar.',
-              confirm: 'Gerar outro',
-            });
-            if (sure) queryClient.setQueryData(linkKey(order.id), { link: null });
-          }}
-        >
-          Mudar o valor
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={revoke.isPending}
-          onClick={async () => {
-            const sure = await ask({
-              title: 'Desativar o link?',
-              text: 'Quem abrir o endereço verá que o link não vale mais.',
-              confirm: 'Desativar',
-            });
-            if (sure) revoke.mutate();
-          }}
-        >
-          Desativar
-        </Button>
+        <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              const sure = await ask({
+                title: 'Gerar outro link?',
+                text: 'Você escolhe o valor do novo. Quando ele for gerado, o atual para de funcionar.',
+                confirm: 'Gerar outro',
+              });
+              if (sure) queryClient.setQueryData(linkKey(order.id), { link: null });
+            }}
+          >
+            Mudar o valor
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={revoke.isPending}
+            onClick={async () => {
+              const sure = await ask({
+                title: 'Desativar o link?',
+                text: 'Quem abrir o endereço verá que o link não vale mais.',
+                confirm: 'Desativar',
+              });
+              if (sure) revoke.mutate();
+            }}
+          >
+            Desativar
+          </Button>
+        </div>
       </div>
     </div>
   );

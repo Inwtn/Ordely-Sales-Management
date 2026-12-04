@@ -129,7 +129,7 @@ export class PublicPaymentsService {
 
     const checkoutId = randomUUID();
     const title = `Pedido #${order.number} · ${organization.name}`.slice(0, 120);
-    const backUrl = `${this.env.APP_URL}/pagar/${token}?retorno=1`;
+    const backUrl = `${this.env.APP_URL}/p/${token}?retorno=1`;
     const webhookUrl = `${this.env.APP_URL}/api/v1/webhooks/${provider}/${checkoutId}`;
     const { url } =
       provider === 'mercadopago'

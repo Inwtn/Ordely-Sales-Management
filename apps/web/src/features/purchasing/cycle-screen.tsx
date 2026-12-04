@@ -10,7 +10,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { SearchField } from '@/components/ui/field';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { ProductPhoto } from '@/components/ui/product-photo';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { Sheet } from '@/components/ui/sheet';
 import { StageTabs, TabTotal } from '@/components/ui/stage-tabs';
 import { Tile } from '@/components/ui/tile';
@@ -72,7 +72,7 @@ export function CycleScreen({ id }: { id: string }) {
   return cycle.error ? (
     <QueryState error={cycle.error} onRetry={() => cycle.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }
 

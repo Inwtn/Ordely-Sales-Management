@@ -108,7 +108,7 @@ export class OrderPaymentLinkController {
 }
 
 const token = (value: string) => {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(value)) return 'invalido';
+  if (!/^[A-Za-z0-9_-]{12,64}$/.test(value)) return 'invalido';
   return value;
 };
 

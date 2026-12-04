@@ -9,7 +9,7 @@ import { Actions } from '@/components/ui/actions';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { KeyFigures } from '@/components/ui/key-figures';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { FinancialIndicator, FulfillmentIndicator } from '@/components/ui/status-indicator';
 import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/session/session-gate';
@@ -38,7 +38,7 @@ export function OrderScreen({ id }: { id: string }) {
   return order.error ? (
     <QueryState error={order.error} onRetry={() => order.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }
 

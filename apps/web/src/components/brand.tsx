@@ -2,11 +2,17 @@ import { useId } from 'react';
 import { messages } from '@/messages/pt-BR';
 
 /** Símbolo da marca, o mesmo desenho de docs/brand/ordely-symbol.svg. */
-export function BrandMark({ size = 22 }: { size?: number }) {
+export function BrandMark({ size = 22, animated = false }: { size?: number; animated?: boolean }) {
   // Vários símbolos na mesma página: cada um precisa dos próprios degradês.
   const id = useId();
   return (
-    <svg width={size} height={size} viewBox="60 28 965 965" aria-hidden className="shrink-0">
+    <svg
+      width={size}
+      height={size}
+      viewBox="60 28 965 965"
+      aria-hidden
+      className={animated ? 'brand-mark-building shrink-0' : 'shrink-0'}
+    >
       <defs>
         <linearGradient
           id={`${id}-top`}

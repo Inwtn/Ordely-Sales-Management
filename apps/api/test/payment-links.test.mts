@@ -59,7 +59,7 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     ((await client.post(`/api/v1/orders/${of.id}/payment-link`).send(body).expect(201)).body as {
       link: PaymentLinkDto;
     }).link;
-  const tokenOf = (link: PaymentLinkDto) => link.url.split('/pagar/')[1]!;
+  const tokenOf = (link: PaymentLinkDto) => link.url.split('/p/')[1]!;
   /** O cliente da loja: sem sessão, na página do web. */
   const visitor = () => request(context.app.getHttpServer());
   const page = async (token: string) =>
@@ -96,7 +96,105 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
       .expect(400);
     const link = await createLink();
     expect(link).toMatchObject({ provider: 'infinitepay', amountMinor: null, createdByName: 'ana' });
-    expect(link.url).toMatch(new RegExp(`^${APP_URL}/pagar/[A-Za-z0-9_-]{32}$`));
+    expect(link.url).toMatch(new RegExp(`^${APP_URL}/p/[a-km-zA-HJ-NP-Z2-9]{12}import { randomUUID } from 'node:crypto';
+import type {
+  OrderDto,
+  PaymentLinkDto,
+  PaymentProvidersDto,
+  PublicPaymentPageDto,
+} from '@ordely/contracts';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  APP_URL,
+  type Client,
+  type TestApp,
+  addMember,
+  createOrganization,
+  createResource,
+  createTestApp,
+  databaseUrl,
+  resetDatabase,
+  signUp,
+} from './support/app.js';
+
+describe.skipIf(!databaseUrl)('payment links (E11)', () => {
+  let context: TestApp;
+  let ana: Client;
+  let order: OrderDto;
+
+  beforeAll(async () => {
+    context = await createTestApp({
+      MERCADOPAGO_CLIENT_ID: 'app-ordely',
+      MERCADOPAGO_CLIENT_SECRET: 'segredo-do-app',
+    });
+  });
+  beforeEach(async () => {
+    await resetDatabase(context.prisma);
+    context.mercadoPago.preferences.length = 0;
+    context.mercadoPago.payments.clear();
+    context.infinitePay.links.length = 0;
+    context.infinitePay.paid.clear();
+    ana = await signUp(context, 'ana@teste.dev');
+    await createOrganization(ana, 'Loja da Ana');
+    order = await newOrder(ana, '5000');
+  });
+  afterAll(() => context.app.close());
+
+  async function newOrder(client: Client, unitPriceMinor: string) {
+    const customerId = await createResource(client, 'customers', { name: 'João Silva' });
+    const productId = await createResource(client, 'products', { name: 'Fone' });
+    const response = await client
+      .post('/api/v1/orders')
+      .set('Idempotency-Key', randomUUID())
+      .send({ customerId, items: [{ productId, quantity: 2, unitPriceMinor }] })
+      .expect(201);
+    return response.body as OrderDto;
+  }
+  const connectInfinitePay = (client: Client = ana) =>
+    client.put('/api/v1/payment-providers/infinitepay').send({ handle: '$lojadaana' });
+  const createLink = async (client: Client = ana, of: OrderDto = order, body: object = {}) =>
+    ((await client.post(`/api/v1/orders/${of.id}/payment-link`).send(body).expect(201)).body as {
+      link: PaymentLinkDto;
+    }).link;
+  const tokenOf = (link: PaymentLinkDto) => link.url.split('/p/')[1]!;
+  /** O cliente da loja: sem sessão, na página do web. */
+  const visitor = () => request(context.app.getHttpServer());
+  const page = async (token: string) =>
+    (await visitor().get(`/api/v1/public/payment-links/${token}`).expect(200))
+      .body as PublicPaymentPageDto;
+  const checkout = (token: string) =>
+    visitor().post(`/api/v1/public/payment-links/${token}/checkout`).set('Origin', APP_URL);
+  const read = async (of: OrderDto = order) =>
+    (await ana.get(`/api/v1/orders/${of.id}`).expect(200)).body as OrderDto;
+  /** O servidor do provedor: sem cookie e sem origem de navegador. */
+  const notice = (path: string, body: object) =>
+    visitor().post(`/api/v1/webhooks/${path}`).send(body).expect(200);
+
+  it('only the owner connects where the money goes', async () => {
+    const seller = await addMember(context, ana, 'beto@teste.dev', 'seller');
+    const manager = await addMember(context, ana, 'caio@teste.dev', 'manager');
+    await connectInfinitePay(seller).expect(403);
+    await connectInfinitePay(manager).expect(403);
+    await ana.put('/api/v1/payment-providers/infinitepay').send({ handle: 'com espaço' }).expect(400);
+    const view = (await connectInfinitePay().expect(200)).body as PaymentProvidersDto;
+    expect(view).toEqual({
+      active: 'infinitepay',
+      mercadopago: { available: true, connected: false, account: null },
+      infinitepay: { connected: true, handle: 'lojadaana' },
+    });
+  });
+
+  it('needs a connected account and a confirmed order with a balance', async () => {
+    await ana.post(`/api/v1/orders/${order.id}/payment-link`).send({}).expect(409);
+    await connectInfinitePay().expect(200);
+    await ana
+      .post(`/api/v1/orders/${order.id}/payment-link`)
+      .send({ amountMinor: '10001' })
+      .expect(400);
+    const link = await createLink();
+    expect(link).toMatchObject({ provider: 'infinitepay', amountMinor: null, createdByName: 'ana' });
+    ));
     // O mesmo endereço volta na consulta; um link novo troca o anterior.
     const again = (await ana.get(`/api/v1/orders/${order.id}/payment-link`).expect(200)).body;
     expect(again.link.url).toBe(link.url);

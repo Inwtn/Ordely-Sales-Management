@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Shimmer } from './loading';
 
 export interface Column<Row> {
   header: string;
@@ -101,9 +102,12 @@ export function ListSkeleton() {
       className="skeleton divide-y divide-border border-y border-border"
     >
       {[60, 45, 70, 50, 65].map((width) => (
-        <div key={width} className="flex h-16 flex-col justify-center gap-2 md:h-12">
-          <span className="h-3 rounded-sm bg-surface-subtle" style={{ width: `${width}%` }} />
-          <span className="h-2 w-1/4 rounded-sm bg-surface-subtle md:hidden" />
+        <div key={width} className="flex h-16 items-center gap-4 md:h-12">
+          <div className="flex flex-1 flex-col justify-center gap-2">
+            <Shimmer className="h-3" width={`${width}%`} />
+            <Shimmer className="h-2 md:hidden" width="25%" />
+          </div>
+          <Shimmer className="hidden h-3 md:block" width="4.5rem" />
         </div>
       ))}
     </div>

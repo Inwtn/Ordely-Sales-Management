@@ -2,7 +2,7 @@
 
 import type { OrderDto } from '@ordely/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { catalogApi } from '@/features/catalog/api';
 import { customersApi } from '@/features/customers/api';
 import { QueryState } from '@/features/settings/section';
@@ -76,6 +76,6 @@ export function NewOrderScreen(params: NewOrderParams) {
   return start.error ? (
     <QueryState error={start.error} onRetry={() => start.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }

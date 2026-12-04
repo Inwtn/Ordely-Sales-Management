@@ -9,7 +9,7 @@ import { PageHeader, Panel } from '@/components/page-header';
 import { Actions } from '@/components/ui/actions';
 import { Facts, type KeyFigure, KeyFigures } from '@/components/ui/key-figures';
 import { Pagination, useClientPages } from '@/components/ui/pagination';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { FulfillmentIndicator } from '@/components/ui/status-indicator';
 import { useToast } from '@/components/ui/toast';
 import { amountIn, asCurrency } from '@/features/orders/labels';
@@ -38,7 +38,7 @@ export function ProductScreen({ id }: { id: string }) {
   return product.error ? (
     <QueryState error={product.error} onRetry={() => product.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }
 

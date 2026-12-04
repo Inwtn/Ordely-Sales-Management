@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { SectionSkeleton } from '@/components/ui/loading';
 
 export function Section({
   title,
@@ -28,8 +29,6 @@ export function QueryState({ error, onRetry }: { error: Error | null; onRetry: (
       <Button onClick={onRetry}>Tentar novamente</Button>
     </div>
   ) : (
-    <p role="status" className="py-3 text-text-muted">
-      Carregando…
-    </p>
+    <SectionSkeleton />
   );
 }

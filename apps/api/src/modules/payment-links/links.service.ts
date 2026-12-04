@@ -19,6 +19,24 @@ import { providerMissing } from './connections.js';
 
 const PURPOSE = 'payment-link';
 
+/** Letras e números, sem os que se confundem (0/O, 1/l/I): o link é lido e às vezes ditado. */
+const TOKEN_ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const TOKEN_LENGTH = 12;
+
+/** 12 sinais de 57: cerca de 70 bits, impossível de adivinhar, e curto para mandar no WhatsApp. */
+export function newLinkToken(): string {
+  let token = '';
+  while (token.length < TOKEN_LENGTH) {
+    for (const byte of randomBytes(TOKEN_LENGTH * 2)) {
+      // Descarta o que passaria do último múltiplo do alfabeto, para não favorecer nenhum sinal.
+      if (byte < 256 - (256 % TOKEN_ALPHABET.length) && token.length < TOKEN_LENGTH) {
+        token += TOKEN_ALPHABET[byte % TOKEN_ALPHABET.length];
+      }
+    }
+  }
+  return token;
+}
+
 /** Só o hash acha o link: quem lê o banco não abre a página de ninguém. */
 export const hashLinkToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -52,7 +70,7 @@ export class PaymentLinksService {
       );
     }
     const amountMinor = input.amountMinor ? BigInt(input.amountMinor) : null;
-    const token = randomBytes(24).toString('base64url');
+    const token = newLinkToken();
 
     const link = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({ where: { id: orderId } });
@@ -145,7 +163,7 @@ export class PaymentLinksService {
     });
     const token = open(link.token, this.env.AUTH_SECRET, PURPOSE, link.organizationId);
     return {
-      url: `${this.env.APP_URL}/pagar/${token}`,
+      url: `${this.env.APP_URL}/p/${token}`,
       provider: link.provider as PaymentProvider,
       amountMinor: link.amountMinor?.toString() ?? null,
       createdAt: link.createdAt.toISOString(),

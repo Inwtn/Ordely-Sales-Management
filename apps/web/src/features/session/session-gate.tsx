@@ -5,6 +5,7 @@ import { type Feature, type Permission, can, hasFeature, planAllows } from '@ord
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { AppLoader } from '@/components/ui/loading';
 import { ApiError } from '@/lib/api';
 import { withReturn } from '@/lib/safe-path';
 import { useMe } from './use-me';
@@ -73,8 +74,6 @@ export function SessionGate({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <p role="status" className="flex min-h-dvh items-center justify-center text-text-muted">
-      Carregando…
-    </p>
+    <AppLoader />
   );
 }

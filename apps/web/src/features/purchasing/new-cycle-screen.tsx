@@ -10,7 +10,7 @@ import { CheckRow } from '@/components/ui/checkbox';
 import { DateField } from '@/components/ui/date-field';
 import { Disclosure } from '@/components/ui/disclosure';
 import { Field, Input } from '@/components/ui/field';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { useToast } from '@/components/ui/toast';
 import { FormError } from '@/features/auth/auth-shell';
 import { QueryState } from '@/features/settings/section';
@@ -32,7 +32,7 @@ export function NewCycleScreen() {
   return proposal.error ? (
     <QueryState error={proposal.error} onRetry={() => proposal.refetch()} />
   ) : (
-    <ListSkeleton />
+    <PageSkeleton />
   );
 }
 

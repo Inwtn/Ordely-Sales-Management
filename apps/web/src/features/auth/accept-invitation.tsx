@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { SectionSkeleton } from '@/components/ui/loading';
 import { useMe } from '@/features/session/use-me';
 import { ApiError, api } from '@/lib/api';
 import { auth } from './api';
@@ -85,9 +86,7 @@ export function AcceptInvitation() {
   if (!preview.data || me.isLoading) {
     return (
       <AuthShell title="Convite">
-        <p role="status" className="text-text-muted">
-          Carregando…
-        </p>
+        <SectionSkeleton />
       </AuthShell>
     );
   }

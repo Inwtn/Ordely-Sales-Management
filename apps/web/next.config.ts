@@ -48,6 +48,10 @@ const config: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // Os primeiros links de pagamento usavam /pagar/<código>.
+  async redirects() {
+    return [{ source: '/pagar/:token', destination: '/p/:token', permanent: true }];
+  },
   async rewrites() {
     return apiUrl ? [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }] : [];
   },

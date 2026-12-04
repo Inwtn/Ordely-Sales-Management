@@ -1,6 +1,6 @@
 import type { OrderDto, PaymentLinkDto } from '@ordely/contracts';
 import { describe, expect, it } from 'vitest';
-import { linkAvailable, paymentLinkText } from './payment-link';
+import { depositOptions, linkAvailable, linkDisplay, paymentLinkText } from './payment-link';
 
 const order = {
   number: 12,
@@ -12,7 +12,7 @@ const order = {
 } as unknown as OrderDto;
 
 const link: PaymentLinkDto = {
-  url: 'https://ordely.app/pagar/abc',
+  url: 'https://ordely.app/p/abc',
   provider: 'infinitepay',
   amountMinor: null,
   createdAt: '2026-12-04T12:00:00.000Z',
@@ -37,5 +37,18 @@ describe('payment link (PRODUCT §6.15)', () => {
     expect(paymentLinkText(order, { name: 'X' }, { ...link, amountMinor: '2000' })).toMatch(
       /R\$\s20,00/,
     );
+  });
+
+  it('suggests deposits in whole reais that fit the link', () => {
+    expect(depositOptions(30_000n)).toEqual([
+      { label: '30%', amount: 9_000n },
+      { label: '50%', amount: 15_000n },
+    ]);
+    expect(depositOptions(1_050n).map((option) => option.amount)).toEqual([300n, 500n]);
+    expect(depositOptions(150n)).toEqual([]);
+  });
+
+  it('shows the address without the protocol', () => {
+    expect(linkDisplay('https://ordely.app/p/Ab3k')).toBe('ordely.app/p/Ab3k');
   });
 });

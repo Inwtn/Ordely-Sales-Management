@@ -9,7 +9,7 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { KeyFigures } from '@/components/ui/key-figures';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pagination, useClientPages } from '@/components/ui/pagination';
-import { ListSkeleton } from '@/components/ui/record-list';
+import { PageSkeleton } from '@/components/ui/loading';
 import { Select } from '@/components/ui/select';
 import { currentMonth, monthName, recentMonths } from '@/features/dashboard/months';
 import { amountIn } from '@/features/orders/labels';
@@ -60,7 +60,7 @@ export function FinanceScreen() {
         finance.error ? (
           <QueryState error={finance.error} onRetry={() => finance.refetch()} />
         ) : (
-          <ListSkeleton />
+          <PageSkeleton />
         )
       ) : (
         // A chave recomeça a paginação e o filtro quando o mês muda.

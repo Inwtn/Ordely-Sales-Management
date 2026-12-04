@@ -26,3 +26,16 @@ export function paymentLinkText(
     link.url,
   ].join('\n');
 }
+
+/** Sinais sugeridos: 30% e 50% do saldo, em reais redondos, quando cabem no link. */
+export function depositOptions(balanceMinor: bigint): { label: string; amount: bigint }[] {
+  return [30n, 50n]
+    .map((percent) => ({
+      label: `${percent}%`,
+      amount: ((balanceMinor * percent) / 100n / 100n) * 100n,
+    }))
+    .filter(({ amount }) => amount >= MIN_LINK_AMOUNT_MINOR && amount < balanceMinor);
+}
+
+/** O endereço como a pessoa lê: sem o https://. */
+export const linkDisplay = (url: string) => url.replace(/^https?:\/\//, '');
