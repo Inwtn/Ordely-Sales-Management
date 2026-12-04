@@ -78,6 +78,7 @@ export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
   const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState('');
+  const [transactionId, setTransactionId] = useState('');
   // Vale para esta folha: repetir o envio não registra o pagamento duas vezes.
   const [key] = useState(() => crypto.randomUUID());
   const pay = useMutation({
@@ -92,6 +93,7 @@ export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
             ? { paidAt: new Date(`${date}T12:00:00-03:00`).toISOString() }
             : {}),
           notes,
+          transactionId: transactionId.trim(),
         },
         key,
       ),
@@ -121,6 +123,19 @@ export function PaymentSheet({ order, onClose, onSaved }: SheetProps) {
       </Field>
       <ChoiceGroup label="Forma" value={method} options={methods} onChange={setMethod} />
       <DateField label="Data" max={today()} value={date} onChange={setDate} />
+      <Field
+        label="Código da transação"
+        hint="Opcional. O ID do Pix (começa com E) ou o NSU do comprovante, para achar o pagamento depois."
+      >
+        <Input
+          maxLength={100}
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+          value={transactionId}
+          onChange={(event) => setTransactionId(event.target.value)}
+        />
+      </Field>
       <Field label="Observação">
         <Input maxLength={300} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>

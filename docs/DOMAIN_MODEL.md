@@ -199,6 +199,7 @@ Uma única coluna `purchase_cycle_id` garante que a demanda pendente está em no
 | method | enum `pix` \| `cash` \| `card` \| `transfer` \| `other` | |
 | paid_at | timestamptz | data informada pelo usuário |
 | refund_of_payment_id | uuid null | obrigatório quando `amount_minor < 0` |
+| transaction_id | text null | código da transação para rastrear: o ID do pagamento no provedor (Mercado Pago) ou o NSU (InfinitePay) nos pagamentos e devoluções pelo link; nos demais, o que a loja informou (ID do Pix, NSU do comprovante), até 100 caracteres |
 | idempotency_key | text | `UNIQUE (organization_id, idempotency_key)` |
 | notes | text null | |
 | recorded_by_id | uuid | |

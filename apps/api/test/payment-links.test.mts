@@ -185,6 +185,8 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
         amountMinor: '10000',
         method: 'pix',
         notes: 'Pago pelo link (InfinitePay)',
+        // O NSU da InfinitePay acha o pagamento no painel dela.
+        transactionId: 'nsu-1',
       }),
     ]);
     // Quitado, o link não leva mais ao provedor.

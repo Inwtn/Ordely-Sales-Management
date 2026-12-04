@@ -192,6 +192,20 @@ describe.skipIf(!databaseUrl)('finance and stock', () => {
     ]);
   });
 
+  it('shows the transaction code of each payment', async () => {
+    const order = await sell('Maria', fone, 1);
+    await post(`orders/${order.id}/payments`, {
+      amountMinor: '1000',
+      method: 'pix',
+      transactionId: 'E00000000202612041200abc',
+    }).expect(201);
+    const { entries } = await finance(businessMonth(new Date()));
+    expect(entries.find((e) => e.orderId === order.id)).toMatchObject({
+      kind: 'payment',
+      transactionId: 'E00000000202612041200abc',
+    });
+  });
+
   it('starts empty and defaults to the current month', async () => {
     const response = await ana.get('/api/v1/finance').expect(200);
     expect(response.body).toMatchObject({

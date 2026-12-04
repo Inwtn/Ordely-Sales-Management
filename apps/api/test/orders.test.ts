@@ -156,6 +156,28 @@ describe.skipIf(!databaseUrl)('orders', () => {
       .expect(400);
   });
 
+  it('keeps the transaction code the store typed, to trace the payment', async () => {
+    const order = await create();
+    const code = 'E18236120202612041500s0123456789';
+    const paid = (
+      await post(`/${order.id}/payments`, {
+        amountMinor: '3000',
+        method: 'pix',
+        transactionId: ` ${code} `,
+      }).expect(201)
+    ).body as OrderDto;
+    expect(paid.payments[0]!.transactionId).toBe(code);
+    const plain = (await pay(order, '1000').expect(201)).body as OrderDto;
+    expect(plain.payments.map((payment) => payment.transactionId).sort()).toEqual(
+      [code, null].sort(),
+    );
+    await post(`/${order.id}/payments`, {
+      amountMinor: '1000',
+      method: 'pix',
+      transactionId: 'x'.repeat(101),
+    }).expect(400);
+  });
+
   it('never receives more than the balance, even from two requests at once', async () => {
     const order = await create();
     expect((await pay(order, '10001').expect(409)).body.code).toBe('PAYMENT_ABOVE_BALANCE');

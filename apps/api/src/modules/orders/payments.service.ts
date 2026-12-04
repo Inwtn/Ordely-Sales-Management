@@ -52,6 +52,7 @@ export async function insertPayment(
       method: input.method,
       paidAt: input.paidAt ? new Date(input.paidAt) : new Date(),
       notes: input.notes ?? null,
+      transactionId: input.transactionId ?? null,
       idempotencyKey,
       recordedById: userId,
     },

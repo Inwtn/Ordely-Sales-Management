@@ -167,6 +167,11 @@ function Movements({ data, base }: { data: FinanceDto; base: string }) {
                       {formatShortDate(new Date(`${entry.date}T12:00:00Z`))} ·{' '}
                       {ENTRY_LABELS[entry.kind]} · {entryDetail(entry)}
                     </span>
+                    {entry.transactionId ? (
+                      <span className="block truncate font-mono text-xs text-text-muted">
+                        Transação {entry.transactionId}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="shrink-0 text-right font-mono text-[13px]">
                     <span className={entry.amountMinor.startsWith('-') ? '' : 'text-success'}>

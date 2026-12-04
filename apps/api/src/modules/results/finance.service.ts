@@ -21,6 +21,7 @@ const blank = {
   orderNumber: null,
   cancelledOrder: false,
   method: null,
+  transactionId: null,
   cycleId: null,
   cycleName: null,
   quantity: null,
@@ -31,6 +32,7 @@ interface PaymentRow {
   id: string;
   amountMinor: bigint;
   method: NonNullable<FinanceEntryDto['method']>;
+  transactionId: string | null;
   paidAt: Date;
   orderId: string;
   orderNumber: number;
@@ -95,7 +97,7 @@ export class FinanceService {
     const { gte, lt } = monthInstants(month);
     const rows = await this.prisma.$queryRaw<PaymentRow[]>`
       SELECT p.id, p.amount_minor AS "amountMinor", p.method::text AS method,
-        p.paid_at AS "paidAt", o.id AS "orderId", o.number AS "orderNumber",
+        p.transaction_id AS "transactionId", p.paid_at AS "paidAt", o.id AS "orderId", o.number AS "orderNumber",
         o.lifecycle = 'cancelled' AS "cancelledOrder", c.name AS "customerName"
       FROM payments p
       JOIN orders o ON o.id = p.order_id AND o.organization_id = p.organization_id

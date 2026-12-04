@@ -342,6 +342,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 ### 6.8 Pagamentos
 
 - **[DECIDIDO]** Um pagamento tem valor, data, forma (Pix, dinheiro, cartão, transferência, outro) e observação.
+- **[DECIDIDO]** (04/12/2026) Para rastrear, um pagamento pode ter o **código da transação**: opcional ao registrar à mão (o ID do Pix, que começa com E, ou o NSU do comprovante) e automático no link de pagamento (o ID do pagamento no Mercado Pago ou o NSU da InfinitePay, que acham a transação no painel do provedor). O código aparece na ficha do pedido, no financeiro e no CSV dele, e na página do link para o cliente. O ID do Pix (E2E) não vem pelo link: a InfinitePay não o devolve, e o retorno do Mercado Pago ainda não foi confirmado.
 - **[DECIDIDO]** Um adiantamento não é uma entidade separada. É um pagamento registrado antes da entrega, e a interface o identifica assim.
 - **[DECIDIDO]** `saldo = total − Σ pagamentos` (estornos entram com sinal negativo).
 - **[DECIDIDO]** Status financeiro derivado:

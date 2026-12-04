@@ -44,6 +44,7 @@ interface PaymentRow {
   method: PaymentDto['method'];
   paidAt: Date;
   notes: string | null;
+  transactionId: string | null;
   refundOfPaymentId: string | null;
   createdAt: Date;
 }
@@ -189,6 +190,7 @@ export function toDetail(row: OrderDetailRow, context: OrderContext, now = new D
       method: payment.method,
       paidAt: payment.paidAt.toISOString(),
       notes: payment.notes,
+      transactionId: payment.transactionId,
       refundOfPaymentId: payment.refundOfPaymentId,
       refundableMinor: String(refundableOf(payment, row.payments)),
       deletableUntil:

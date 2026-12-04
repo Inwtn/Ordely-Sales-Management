@@ -13,6 +13,7 @@ const entry = (changes: Partial<FinanceEntryDto>): FinanceEntryDto => ({
   orderNumber: 3,
   cancelledOrder: false,
   method: 'pix',
+  transactionId: null,
   cycleId: null,
   cycleName: null,
   quantity: null,
@@ -48,8 +49,15 @@ describe('finance', () => {
   it('exports negative values as numbers and typed names never as formulas', () => {
     const csv = movementsCsv({ entries: [purchase] } as FinanceDto, 'BRL');
     expect(csv.split('\r\n')[1]).toBe(
-      `10/11/2026;Compra;'=Fone;5 un. · compra avulsa;-275,00;50,00;USD`,
+      `10/11/2026;Compra;'=Fone;5 un. · compra avulsa;-275,00;50,00;USD;`,
     );
+  });
+
+  it('exports the transaction code to trace each payment', () => {
+    const paid = entry({ transactionId: 'E18236120202612041500s0123456789' });
+    const csv = movementsCsv({ entries: [paid] } as FinanceDto, 'BRL');
+    const row = csv.split('\r\n')[1]!;
+    expect(row.endsWith(';E18236120202612041500s0123456789')).toBe(true);
   });
 
   it('exports who owes', () => {

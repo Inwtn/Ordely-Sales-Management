@@ -59,6 +59,8 @@ export const paymentInputSchema = z.object({
   /** Sem data, vale o momento do registro. */
   paidAt: z.iso.datetime().optional(),
   notes: optionalText(300),
+  /** Código da transação (Pix, cartão ou banco), para rastrear o pagamento. */
+  transactionId: optionalText(100),
 });
 export type PaymentInput = z.infer<typeof paymentInputSchema>;
 
@@ -176,6 +178,7 @@ export const paymentSchema = z.object({
   method: paymentMethodSchema,
   paidAt: z.iso.datetime(),
   notes: z.string().nullable(),
+  transactionId: z.string().nullable(),
   refundOfPaymentId: z.uuid().nullable(),
   /** Quanto ainda pode ser estornado deste pagamento. */
   refundableMinor: z.string(),

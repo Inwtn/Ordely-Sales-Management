@@ -33,6 +33,8 @@ export const financeEntrySchema = z.object({
   /** Pagamento ou estorno de um pedido cancelado. */
   cancelledOrder: z.boolean(),
   method: paymentMethodSchema.nullable(),
+  /** Código da transação do pagamento ou estorno, quando houver. */
+  transactionId: z.string().nullable(),
   /** Lista da compra ou da despesa; nulo na avulsa e na geral. */
   cycleId: z.uuid().nullable(),
   cycleName: z.string().nullable(),

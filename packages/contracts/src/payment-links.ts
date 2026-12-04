@@ -82,7 +82,12 @@ export const publicPaymentPageSchema = z.object({
     ),
     /** O que já entrou no pedido; estorno vem negativo. Sem observações nem quem registrou. */
     payments: z.array(
-      z.object({ paidAt: z.iso.datetime(), method: paymentMethodSchema, amountMinor: z.string() }),
+      z.object({
+        paidAt: z.iso.datetime(),
+        method: paymentMethodSchema,
+        amountMinor: z.string(),
+        transactionId: z.string().nullable(),
+      }),
     ),
     subtotalMinor: z.string(),
     discountMinor: z.string(),

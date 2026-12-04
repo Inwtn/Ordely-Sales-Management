@@ -280,6 +280,14 @@ function PaymentRow({
             {formatDate(new Date(payment.paidAt), new Date())}
             {payment.notes ? ` · ${payment.notes}` : ''}
           </span>
+          {payment.transactionId ? (
+            <span className="block text-xs text-text-muted">
+              Transação{' '}
+              <span className="select-all break-all font-mono text-text">
+                {payment.transactionId}
+              </span>
+            </span>
+          ) : null}
         </span>
         <span className={`font-mono text-xs ${refund ? 'text-danger' : ''}`}>
           {amount(payment.amountMinor)}

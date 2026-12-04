@@ -320,6 +320,11 @@ function Order({ token, view, returned }: { token: string; view: View; returned:
                         <span className="min-w-0 text-text-muted">
                           {shortDate.format(new Date(payment.paidAt))} ·{' '}
                           {refund ? 'Devolução' : paymentMethodLabels[payment.method]}
+                          {payment.transactionId ? (
+                            <span className="block select-all break-all font-mono text-[12px]">
+                              {payment.transactionId}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="tabular-nums">
                           {refund

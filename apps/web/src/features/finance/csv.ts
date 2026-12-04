@@ -14,6 +14,7 @@ export function movementsCsv(finance: FinanceDto, baseCurrency: string): string 
       `Valor (${baseCurrency})`,
       'Valor na moeda da compra',
       'Moeda',
+      'Código da transação',
     ],
     ...finance.entries.map((entry) => [
       brazilian(entry.date),
@@ -23,6 +24,7 @@ export function movementsCsv(finance: FinanceDto, baseCurrency: string): string 
       csvAmount(entry.amountMinor, baseCurrency),
       entry.foreign ? csvAmount(entry.foreign.amountMinor, entry.foreign.currency) : '',
       entry.foreign?.currency ?? '',
+      entry.transactionId ?? '',
     ]),
   ]);
 }

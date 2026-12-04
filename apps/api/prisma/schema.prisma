@@ -483,6 +483,8 @@ model Payment {
   method            PaymentMethod
   paidAt            DateTime      @map("paid_at") @db.Timestamptz
   refundOfPaymentId String?       @map("refund_of_payment_id") @db.Uuid
+  /// Código da transação para rastrear o pagamento: o do provedor (link) ou o que a loja informou.
+  transactionId     String?       @map("transaction_id")
   idempotencyKey    String        @map("idempotency_key")
   notes             String?
   recordedById      String        @map("recorded_by_id") @db.Uuid
