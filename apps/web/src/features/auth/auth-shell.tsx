@@ -1,13 +1,13 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { type Back, BackButton } from '@/components/ui/back-button';
 import { messages } from '@/messages/pt-BR';
+import { AuthIllustration } from './auth-illustration';
 
 /**
- * Telas fora da área autenticada. No desktop largo, a arte da marca ocupa o painel lateral;
- * em telas menores, onde ela ficaria ilegível, resta o cabeçalho com a marca.
+ * Telas fora da área autenticada, sempre no tema escuro. No desktop largo, a ilustração ocupa
+ * metade da tela de ponta a ponta; em telas menores resta o formulário com a marca no topo.
  */
 export function AuthShell({
   title,
@@ -21,33 +21,26 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
-      <div className="ink-surface shrink-0 px-4 py-4 lg:hidden">
-        <Brand />
-      </div>
-      {/* A cor de fundo é a das bordas da arte, que se dissolvem nela. */}
-      <div className="sticky top-0 hidden h-dvh flex-[3] items-center bg-[#171a21] lg:flex">
-        <Image
-          src="/login.webp"
-          width={1536}
-          height={1024}
-          alt={`Ordely. ${messages.tagline} Pedidos viram uma lista de compras e depois pedidos atendidos.`}
-          className="max-h-full w-full object-contain [mask-image:linear-gradient(to_bottom,transparent,black_9%,black_91%,transparent)]"
+    <div className="ink-surface flex min-h-dvh flex-col lg:flex-row">
+      <div className="sticky top-0 hidden h-dvh flex-1 overflow-hidden bg-[#160b3a] lg:block">
+        <AuthIllustration
+          label={`Ordely. ${messages.tagline} Pedidos saem do armazém, passam pela esteira e viram caixas atendidas.`}
         />
       </div>
       <main
         id="conteudo"
-        className="flex flex-1 justify-center px-4 py-8 lg:min-w-[440px] lg:flex-[2] lg:items-center"
+        className="flex flex-1 flex-col px-6 py-6 lg:min-w-[440px] lg:px-10 lg:py-8"
       >
-        <div className="w-full max-w-[400px]">
+        <Brand />
+        <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-10">
           {back ? (
             <div className="mb-4">
               <BackButton {...back} />
             </div>
           ) : null}
-          <h1 className="text-[24px] font-bold leading-8 tracking-tight">{title}</h1>
-          {description ? <p className="mt-1 text-text-muted">{description}</p> : null}
-          <div className="mt-6 flex flex-col gap-4">{children}</div>
+          <h1 className="text-center text-[32px] font-bold leading-10 tracking-tight">{title}</h1>
+          {description ? <p className="mt-2 text-center text-text-muted">{description}</p> : null}
+          <div className="mt-8 flex flex-col gap-4">{children}</div>
           {/* Links públicos exigidos pelo Google para liberar a entrada com ele. */}
           <p className="mt-8 flex flex-wrap justify-center gap-x-4 text-[12px] text-text-muted">
             <Link href="/conheca" className="py-2 hover:text-text">
