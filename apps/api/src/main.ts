@@ -5,9 +5,11 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { configureApp } from './configure-app.js';
 import { loadEnv } from './infrastructure/env.js';
+import { initErrorReporting } from './infrastructure/error-reporting.js';
 
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
+  initErrorReporting(env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     bodyParser: false,

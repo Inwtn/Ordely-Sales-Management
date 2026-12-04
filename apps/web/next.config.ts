@@ -5,6 +5,17 @@ import type { NextConfig } from 'next';
 const apiUrl = process.env['API_URL'] ?? (process.env['VERCEL'] ? null : 'http://localhost:3001');
 const development = process.env['NODE_ENV'] === 'development';
 
+// Os erros da página vão ao Sentry só com o DSN, e só então a origem dele entra no connect-src
+// (mesma regra de src/lib/error-reporting.ts, que a página usa).
+const sentryOrigin = (() => {
+  const dsn = process.env['NEXT_PUBLIC_SENTRY_DSN'];
+  try {
+    return dsn ? new URL(dsn).origin : null;
+  } catch {
+    return null;
+  }
+})();
+
 // Tudo vem do próprio endereço. Os scripts embutidos do Next exigem 'unsafe-inline'
 // (um nonce obrigaria a gerar cada página no servidor); o modo de desenvolvimento também
 // precisa de 'unsafe-eval' e do canal de recarga.
@@ -14,7 +25,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${development ? ' ws:' : ''}`,
+  `connect-src 'self'${sentryOrigin ? ` ${sentryOrigin}` : ''}${development ? ' ws:' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

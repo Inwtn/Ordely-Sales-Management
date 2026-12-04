@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { ProblemDetails } from '@ordely/contracts';
 import type { Request, Response } from 'express';
+import { reportError } from './error-reporting.js';
 import { ValidationFailed } from './zod.pipe.js';
 
 const STATUS_CODES: Record<number, string> = {
@@ -29,7 +30,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
     const problem = this.toProblem(exception, String(request.id ?? ''));
 
-    if (problem.status >= 500) this.logger.error(exception);
+    if (problem.status >= 500) {
+      this.logger.error(exception);
+      // O padrão da rota, não o endereço: sem ids nem tokens no evento.
+      const route = (request.route as { path?: string } | undefined)?.path ?? 'unmatched';
+      reportError(exception, {
+        requestId: problem.requestId ?? '',
+        route: `${request.method} ${route}`,
+      });
+    }
     response.status(problem.status).type('application/problem+json').json(problem);
   }
 

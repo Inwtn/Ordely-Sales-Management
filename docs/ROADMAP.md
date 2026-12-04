@@ -239,7 +239,7 @@ SEM PILOTO (04/12/2026): quem entra já é cliente real, desde a E10.
 **Estado (28/11/2026): parte técnica publicada**
 - Conferido no ar: rotas novas exigem sessão, cabeçalhos de segurança presentes e telas públicas sem bloqueio da política de conteúdo. As telas com login foram testadas na CI, não no endereço publicado.
 - Feito: painel com lista de atenção e os seis indicadores do PRODUCT §8, cada um conferido contra uma consulta de referência; manifest e ícones (instalação); cabeçalhos de segurança no web e na API; `pnpm audit` na CI e Dependabot; script de exportação e exclusão (LGPD); jornada de navegador cobrindo UC1 a UC10 em desktop e celular, com acessibilidade; medição de desempenho com 10 mil pedidos; [OPERATIONS.md](OPERATIONS.md) com o checklist; [privacidade](legal/PRIVACIDADE.md) e [termos](legal/TERMOS.md) publicados em `/privacidade` e `/termos` (03/12/2026), ainda sem revisão jurídica.
-- **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); Sentry e alertas; ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
+- **Pendente, depende de contas, dinheiro ou revisão:** backup e restauração testada (**severidade alta**); Sentry (código pronto em 04/12/2026, falta a conta e o DSN) e alertas; ambiente de staging (os E2E rodam contra um ambiente criado na CI); revisão jurídica e publicação das políticas; domínio e nome (D1, T6); plano pago; conferir a instalação num celular.
 
 **Critérios de aceite**
 - Cada indicador bate com uma consulta de referência escrita no teste.
@@ -371,7 +371,7 @@ O que o piloto ia responder sai do uso real, sem uma etapa própria:
 - **Decidido** o que estava aberto: o pedido que já chega pago **não vira pagamento sozinho**; o rascunho mostra o que o site informou, e o vendedor registra o pagamento depois de confirmar.
 - **ADR 005 revisada**: mantida, porque a única rota de terceiros resolve a loja pela chave e passa pelas mesmas camadas de isolamento (ARCHITECTURE §5).
 - Coberto por testes de integração (reenvio, isolamento entre lojas com o mesmo SKU e o mesmo pedido, chave revogada, de quem saiu da loja, limite de uso) e de navegador, em desktop e celular.
-- Pendente: nenhum conector por plataforma, de propósito: entram um de cada vez, na ordem em que os clientes pedirem. Ainda falta o limite por plano, da E12, e a aprovação visual da seção e da faixa do rascunho.
+- Pendente: nenhum conector por plataforma, de propósito: entram um de cada vez, na ordem em que os clientes pedirem. O limite por plano já vale (só o plano Equipe cria chaves e recebe pedidos do site; nos outros, a API responde 402, coberto pelo teste de assinatura). Falta a aprovação visual da seção e da faixa do rascunho.
 
 **Escopo**
 - Uma entrada de pedidos única na API, com chave por organização, revogável, documentada em OpenAPI.

@@ -85,6 +85,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | ver "E-mails em produção" |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ver "Login com Google" |
 | `APP_URL` | só com domínio próprio; sem ele, usa o endereço de produção da Vercel |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | opcionais: erros da API e da página no Sentry (ver OPERATIONS) |
 
 5. Fazer o deploy.
 

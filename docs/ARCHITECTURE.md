@@ -267,7 +267,7 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 
 **Migrations:** `prisma migrate deploy` em etapa de release, antes de a nova versão receber tráfego. Migrations só aditivas entre versões consecutivas (expand/contract) para evitar downtime.
 
-**Observabilidade:** Sentry (erros e performance), logs JSON com contexto (de cada requisição, só método, endereço sem tokens, status, agente e identificador da hospedagem: nunca cabeçalhos, corpo ou IP), health check `/api/v1/health` (responde 503 sem banco) e alertas de taxa de erro e latência.
+**Observabilidade:** Sentry (erros da API e da página, ligado pelo DSN; desempenho fica de fora porque a API vai num arquivo único), logs JSON com contexto (de cada requisição, só método, endereço sem tokens, status, agente e identificador da hospedagem: nunca cabeçalhos, corpo ou IP), health check `/api/v1/health` (responde 503 sem banco) e alertas de taxa de erro e latência.
 
 **Segurança (checklist do MVP):**
 - Validação Zod em toda entrada; tamanhos máximos em strings e arrays.

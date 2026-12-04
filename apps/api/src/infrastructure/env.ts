@@ -26,6 +26,8 @@ const envSchema = z
     // Alternativa pelo Resend, que exige domínio. Sem nenhum provedor, produção não envia.
     RESEND_API_KEY: optionalSecret,
     EMAIL_FROM: optionalSecret,
+    // Erros 500 vão para o Sentry. Sem o DSN, nada sai daqui (OPERATIONS, "Acompanhar o serviço").
+    SENTRY_DSN: optionalSecret,
     // Quem cuida da plataforma e vê a administração das assinaturas: e-mails separados por vírgula.
     PLATFORM_ADMIN_EMAILS: optionalSecret.transform((value) =>
       (value ?? '')

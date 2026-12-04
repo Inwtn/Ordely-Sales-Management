@@ -6,7 +6,11 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
 
 - **Está no ar?** `GET /api/v1/health` responde `200` com `"database":"up"`; sem banco, `503`.
 - **Erros:** Vercel → projeto `ordely-app` → **Logs**, filtrando por nível. O `requestId` mostrado numa resposta de erro identifica a requisição.
-- **Pendente:** Sentry (erros e desempenho) e alertas de taxa de erro e latência dependem de criar a conta. No plano gratuito, os logs da Vercel ficam por pouco tempo.
+- **Erros no Sentry** (04/12/2026): o código está pronto e fica desligado até haver DSN. Só erros, sem desempenho: a API vai num arquivo único, e a medição automática do Sentry não funciona assim.
+  - API: `SENTRY_DSN`. Cada erro 500 vai com o padrão da rota (`POST /orders/:orderId/payments`) e o `requestId`, sem cabeçalhos, corpo nem IP.
+  - Página: `NEXT_PUBLIC_SENTRY_DSN`. Erros não tratados no navegador, com o caminho sem ids nem query e sem dados de quem usa. O SDK só é baixado com o DSN, e só então a origem do Sentry entra no `connect-src`.
+  - **Para ligar (a cargo do dono):** criar a conta gratuita em [sentry.io](https://sentry.io), um projeto "Node" e um "Browser JavaScript"; pôr os dois DSN nas variáveis da Vercel (Production) e refazer o deploy. Pode ser o mesmo DSN nos dois.
+- **Pendente:** alertas de taxa de erro e latência. No Sentry, um alerta de "novo problema" por e-mail já cobre o essencial. No plano gratuito, os logs da Vercel ficam por pouco tempo.
 
 ## Administração da plataforma
 
