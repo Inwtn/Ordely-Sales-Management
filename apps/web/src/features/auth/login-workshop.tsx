@@ -1,10 +1,28 @@
 import Image from 'next/image';
 import styles from './login-workshop.module.css';
 
+export function WorkshopBackdrop() {
+  return (
+    <div className={styles.backdrop} aria-hidden="true">
+      <div className={styles.wall} />
+      <div className={styles.wallGlow} />
+      <div className={styles.rail}>
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className={styles.rail}>
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
+  );
+}
+
 export function LoginWorkshop() {
   return (
     <div className={styles.workshop} aria-hidden="true">
-      <div className={styles.wisp} />
       <div className={styles.scene}>
         <Image
           src="/auth-workshop.webp"
@@ -14,15 +32,10 @@ export function LoginWorkshop() {
           sizes="(min-width: 1024px) 52vw, 1px"
         />
         <svg viewBox="0 0 100 100" className={styles.effects}>
-          <circle className={styles.tray} cx="50" cy="43" r="8" fill="#e9ff68" />
-          <circle className={styles.indicator} cx="46" cy="82" r="1.8" fill="#deff47" />
+          <circle className={styles.tray} cx="51" cy="39" r="9" fill="#e9ff68" />
           <g className={styles.order}>
             <rect width="4.5" height="6" rx=".4" fill="#ff69aa" />
             <path d="M.8 1.4h2.9m-2.9 1h2.9m-2.9 1h2m-2 1h2.9" stroke="#4b1743" strokeWidth=".28" />
-          </g>
-          <g className={styles.printerPaper}>
-            <path d="M0 0h13c2.6 1.7 3.6 4.7 7.2 6.8l-13 2.7C3.8 7 3.4 2.9 0 0Z" fill="#ffe4cb" stroke="#301449" strokeWidth=".35" />
-            <path d="m3.7 1.7 7.5-.9m-6 2.5 6-1m-4.9 2.6 7.5-1.2m-6 3.4 8.5-1.8" fill="none" stroke="#301449" strokeWidth=".38" />
           </g>
           <g className={styles.receipt}>
             <path d="M0 0q2 1 5 0l-1 7q-3 1-5 0Z" fill="#fa62aa" />
@@ -40,6 +53,7 @@ export function LoginWorkshop() {
 export function LoginDelivery({ delivered }: { delivered: boolean }) {
   return (
     <div className={styles.loading} data-delivered={delivered}>
+      <WorkshopBackdrop />
       <svg viewBox="0 0 460 200" className={styles.delivery} aria-hidden="true">
         <defs>
           <linearGradient id="delivery-violet" x2="0" y2="1">
@@ -95,7 +109,7 @@ export function LoginDelivery({ delivered }: { delivered: boolean }) {
           <path d="m307 65 6 6 10-11" fill="none" stroke="#deff47" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       </svg>
-      <p role="status">{delivered ? 'Tudo pronto' : 'Entrando…'}</p>
+      <p role="status">{delivered ? 'Tudo pronto' : 'Entrando.'}</p>
     </div>
   );
 }

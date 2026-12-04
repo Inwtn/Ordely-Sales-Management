@@ -5,6 +5,67 @@
   --text-muted: #c5bdce;
 }
 
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 20% 54%, #220e42, transparent 72%), #100e18;
+}
+
+.wall {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='180' viewBox='0 0 300 180'%3E%3Cg fill='none' stroke='%237d49b5' stroke-width='1.5'%3E%3Cpath d='M0 35h52l20 20h63l24-24h65l20 20h56M0 117h82l25 25h45l20-20h128M26 0v35m0 107v38M263 0v51m0 71v58M108 55v36m91-60v52'/%3E%3Crect x='104' y='80' width='24' height='22' rx='4'/%3E%3Cpath d='m104 88 12-5 12 5m-12-5v15M184 85h31m-31 5h22m-22 5h27'/%3E%3Ccircle cx='52' cy='35' r='3'/%3E%3Ccircle cx='159' cy='31' r='3'/%3E%3Ccircle cx='82' cy='117' r='3'/%3E%3Ccircle cx='172' cy='122' r='3'/%3E%3C/g%3E%3Cpath d='M16 82h19m-13 5h19m207-14h19m-13 5h19' stroke='%23e354a6' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: 300px 180px;
+  animation: wallTravel 18s linear infinite;
+  opacity: .29;
+  mask-image: linear-gradient(110deg, #000 6%, #000c 50%, #0006 100%);
+}
+
+.wallGlow {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse at 28% 40%, #a137b963, transparent 32%),
+    radial-gradient(ellipse at 66% 57%, #551ebb79, transparent 34%),
+    radial-gradient(ellipse at 21% 74%, #bf22665b, transparent 26%);
+  animation: wallGlow 7s ease-in-out infinite alternate;
+}
+
+.rail {
+  position: absolute;
+  inset: 12% 0 auto;
+  height: 25px;
+  border-block: 1px solid #a364f844;
+  background: repeating-linear-gradient(105deg, #6e40bd25 0 1px, #712fbb0b 1px 20px);
+  box-shadow: 0 0 25px #a53cf337;
+  transform: skewY(-8deg);
+  opacity: .64;
+}
+
+.rail:last-child {
+  top: 83%;
+  opacity: .54;
+}
+
+.rail i {
+  position: absolute;
+  top: -11px;
+  left: -28px;
+  width: 26px;
+  height: 17px;
+  border: 1px solid #f483d6;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #8f32bc 37%, #eeb94b 37% 54%, #8f32bc 54%);
+  box-shadow: 0 0 12px #f46ac077;
+  animation: railTravel 10s linear infinite;
+}
+
+.rail i:nth-child(2) { animation-delay: -3.33s; }
+.rail i:nth-child(3) { animation-delay: -6.66s; }
+.rail:last-child i { animation-direction: reverse; animation-duration: 13s; }
+
 .workshop {
   display: none;
 }
@@ -18,22 +79,14 @@
     height: 100dvh;
     min-width: 0;
     place-items: center;
+    overflow: clip;
   }
-}
-
-.wisp {
-  position: absolute;
-  inset: 8% 2%;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 35% 42%, #951eab5c, transparent 46%),
-    radial-gradient(ellipse at 56% 59%, #4b22bc60, transparent 63%);
-  animation: drift 14s ease-in-out infinite alternate;
 }
 
 .scene {
   position: relative;
-  width: min(95%, 92dvh);
+  width: min(100%, 97dvh);
+  animation: machineIdle 3.8s ease-in-out infinite;
 }
 
 .scene img {
@@ -50,35 +103,25 @@
   overflow: visible;
 }
 
-.tray,
-.indicator {
-  filter: blur(1.5px);
+.tray {
+  filter: blur(3px);
   opacity: 0;
-  animation: pulse 5.4s ease-in-out infinite;
-}
-
-.indicator {
-  animation-delay: 620ms;
+  animation: pulse 3.6s ease-in-out infinite;
 }
 
 .order {
   opacity: 0;
-  animation: feed 5.4s ease-in-out infinite;
-}
-
-.printerPaper {
-  opacity: 0;
-  animation: print 5.4s ease-in-out infinite;
+  animation: feed 3.6s ease-in-out infinite;
 }
 
 .receipt {
   opacity: 0;
-  animation: release 5.4s ease-in-out infinite;
+  animation: release 3.6s ease-in-out infinite;
 }
 
 .beltLights {
   opacity: 0;
-  animation: advance 5.4s ease-out infinite;
+  animation: advance 3.6s ease-out infinite;
 }
 
 .loading {
@@ -100,10 +143,13 @@
 }
 
 .delivery {
+  position: relative;
   width: min(100%, 460px);
   margin-bottom: 20px;
   overflow: visible;
 }
+
+.loading > p { position: relative; }
 
 .parcel {
   transform: translate(58px, 98px);
@@ -129,9 +175,21 @@
   opacity: 1;
 }
 
-@keyframes drift {
-  from { opacity: .4; transform: translate(-6%, 18%) rotate(-24deg) scaleY(.48); }
-  to { opacity: .8; transform: translate(8%, -12%) rotate(-14deg) scaleY(.62); }
+@keyframes wallTravel {
+  to { background-position: 300px 180px; }
+}
+
+@keyframes wallGlow {
+  from { transform: translate(-9%, 7%) scale(1.03); }
+  to { transform: translate(10%, -7%) scale(1.12); }
+}
+
+@keyframes railTravel {
+  to { transform: translateX(calc(100vw + 36px)); }
+}
+
+@keyframes machineIdle {
+  50% { transform: translateY(-7px); }
 }
 
 @keyframes pulse {
@@ -146,17 +204,10 @@
   47%, 100% { opacity: 0; transform: translate(51px, 40px) rotate(-9deg); }
 }
 
-@keyframes print {
-  0%, 53% { opacity: 0; transform: translate(45px, 87px) rotate(-9deg) scale(.18); }
-  66% { opacity: 1; }
-  83% { opacity: 1; transform: translate(45px, 87px) rotate(-9deg) scale(1); }
-  98%, 100% { opacity: 0; transform: translate(47px, 90px) rotate(-12deg) scale(1); }
-}
-
 @keyframes release {
-  0%, 60% { opacity: 0; transform: translate(60px, 88px) rotate(-22deg); }
-  72% { opacity: .95; }
-  92%, 100% { opacity: 0; transform: translate(96px, 78px) rotate(32deg); }
+  0%, 47% { opacity: 0; transform: translate(70px, 76px) rotate(-22deg) scale(.85); }
+  56%, 82% { opacity: 1; }
+  91%, 100% { opacity: 0; transform: translate(100px, 65px) rotate(32deg) scale(1.25); }
 }
 
 @keyframes advance {
@@ -182,7 +233,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wisp, .tray, .indicator, .order, .printerPaper, .receipt, .beltLights, .parcel, .counter, .trail,
+  .wall, .wallGlow, .rail i, .scene, .tray, .order, .receipt, .beltLights, .parcel, .counter, .trail,
   .loading[data-delivered='true'] .parcel {
     animation: none;
   }
