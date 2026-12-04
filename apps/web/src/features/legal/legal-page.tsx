@@ -3,7 +3,7 @@ import { PublicShell } from '@/features/public/public-shell';
 
 export { ContactEmail, responsible } from '@/features/public/public-shell';
 
-export const LEGAL_UPDATED_AT = '03/12/2026';
+export const LEGAL_UPDATED_AT = '04/12/2026';
 
 /**
  * Página pública de texto legal (política de privacidade e termos de uso), aberta sem conta,

@@ -16,4 +16,4 @@ Estes termos valem entre você e a Ordely. Dúvidas: ordelysales@gmail.com.
 10. **Responsabilidade.** A Ordely não responde por lucros cessantes nem por decisões tomadas com base no sistema. A responsabilidade fica limitada ao valor pago pelo serviço nos 12 meses anteriores.
 11. **Foro.** Fica eleito o foro do domicílio do consumidor.
 
-**Atualizado em:** 03/12/2026.
+**Atualizado em:** 04/12/2026.

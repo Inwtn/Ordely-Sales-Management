@@ -21,7 +21,7 @@
 Não vendemos dados nem usamos os dados dos seus clientes para publicidade.
 
 ## Com quem compartilhamos
-Só com os fornecedores que operam o serviço: Vercel (hospedagem), Neon (banco de dados, na região de São Paulo) e Google (envio de e-mails pelo Gmail e, para quem escolher, entrada com o Google). A Vercel e o Google podem tratar dados fora do Brasil, com as garantias das cláusulas contratuais padrão que oferecem aos clientes.
+Só com os fornecedores que operam o serviço: Vercel (hospedagem), Neon (banco de dados, na região de São Paulo) Google (envio de e-mails pelo Gmail e, para quem escolher, entrada com o Google) e Sentry (registro de erros técnicos, sem nome, e-mail nem dados dos pedidos). A Vercel, o Google e o Sentry podem tratar dados fora do Brasil, com as garantias das cláusulas contratuais padrão que oferecem aos clientes.
 
 ## Por quanto tempo
 Enquanto a conta existir. Depois de um pedido de exclusão, os dados são apagados em até 30 dias, e as cópias de segurança expiram em até mais 30 dias.
@@ -32,4 +32,4 @@ Acesso, correção, exportação, exclusão e informação sobre o tratamento, p
 ## Cookies
 Apenas o necessário para manter o acesso. Sem rastreadores de publicidade.
 
-**Atualizado em:** 03/12/2026.
+**Atualizado em:** 04/12/2026.

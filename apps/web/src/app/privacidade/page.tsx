@@ -48,9 +48,10 @@ export default function Page() {
       <LegalSection title="Com quem compartilhamos">
         <p>
           Só com os fornecedores que operam o serviço: Vercel (hospedagem), Neon (banco de dados, na
-          região de São Paulo) e Google (envio de e-mails pelo Gmail e, para quem escolher, entrada
-          com o Google). A Vercel e o Google podem tratar dados fora do Brasil, com as garantias das
-          cláusulas contratuais padrão que oferecem aos clientes.
+          região de São Paulo), Google (envio de e-mails pelo Gmail e, para quem escolher, entrada
+          com o Google) e Sentry (registro de erros técnicos, sem nome, e-mail nem dados dos
+          pedidos). A Vercel, o Google e o Sentry podem tratar dados fora do Brasil, com as garantias
+          das cláusulas contratuais padrão que oferecem aos clientes.
         </p>
       </LegalSection>
 
