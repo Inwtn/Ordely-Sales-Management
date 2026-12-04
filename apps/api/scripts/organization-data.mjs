@@ -27,6 +27,9 @@ export const ORGANIZATION_TABLES = [
   'orders',
   'organization_email_senders',
   'organization_logos',
+  'payment_checkouts',
+  'payment_connections',
+  'payment_links',
   'payments',
   'product_categories',
   'product_photos',
@@ -56,8 +59,8 @@ export async function exportOrganization(client, id) {
   ).rows;
   for (const table of ORGANIZATION_TABLES) {
     const { rows } = await client.query(`SELECT * FROM ${table} WHERE organization_id = $1`, [id]);
-    // O hash do token de convite e a senha de app cifrada são segredos, não dados do titular.
-    data[table] = rows.map(({ token_hash: _token, key_hash: _key, secret: _secret, ...row }) =>
+    // Hashes de convite, chave e link, segredos cifrados e o código do link não são dados do titular.
+    data[table] = rows.map(({ token_hash: _hash, key_hash: _key, secret: _secret, token: _token, ...row }) =>
       // A imagem sai em base64, que cabe no arquivo de texto.
       row.data instanceof Buffer ? { ...row, data: row.data.toString('base64') } : row,
     );

@@ -23,6 +23,9 @@ export const EXPORT_TABLES = [
   'orders',
   'organization_email_senders',
   'organization_logos',
+  'payment_checkouts',
+  'payment_connections',
+  'payment_links',
   'payments',
   'product_categories',
   'product_photos',
@@ -39,8 +42,11 @@ const WITHOUT_IMAGE: Partial<Record<(typeof EXPORT_TABLES)[number], string>> = {
   product_photos: 'product_id, organization_id, content_type, updated_at',
 };
 
-/** O que é segredo, e não dado da loja, não sai: hash de convite e de chave, senha de app cifrada. */
-const SECRET_COLUMNS = new Set(['token_hash', 'key_hash', 'secret']);
+/**
+ * O que é segredo, e não dado da loja, não sai: hash de convite, de chave e de link, senha de app
+ * e tokens do provedor cifrados, e o código do link de pagamento.
+ */
+const SECRET_COLUMNS = new Set(['token_hash', 'key_hash', 'secret', 'token']);
 
 /**
  * "Exportar meus dados": tudo o que a loja registrou, num arquivo. Fica disponível mesmo com a
