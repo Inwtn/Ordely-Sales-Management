@@ -1,5 +1,6 @@
 import { PAYMENT_PROVIDERS } from '@ordely/domain';
 import { z } from 'zod';
+import { fulfillmentStatusSchema, paymentMethodSchema } from './orders.js';
 
 export const paymentProviderSchema = z.enum(PAYMENT_PROVIDERS);
 
@@ -56,13 +57,34 @@ export const publicPaymentPageSchema = z.object({
   store: z.object({
     name: z.string(),
     phone: z.string().nullable(),
+    email: z.string().nullable(),
+    address: z.string().nullable(),
     logoUrl: z.string().nullable(),
   }),
   order: z.object({
     number: z.number().int(),
     customerFirstName: z.string(),
     currency: z.string(),
-    items: z.array(z.object({ name: z.string(), quantity: z.number().int(), totalMinor: z.string() })),
+    /** Quando a loja confirmou o pedido. */
+    confirmedAt: z.iso.datetime().nullable(),
+    /** Previsão de entrega (AAAA-MM-DD). */
+    expectedDate: z.iso.date().nullable(),
+    fulfillmentStatus: fulfillmentStatusSchema,
+    items: z.array(
+      z.object({
+        name: z.string(),
+        quantity: z.number().int(),
+        unitPriceMinor: z.string(),
+        totalMinor: z.string(),
+        /** A foto do produto, pelo próprio link. */
+        photoUrl: z.string().nullable(),
+      }),
+    ),
+    /** O que já entrou no pedido; estorno vem negativo. Sem observações nem quem registrou. */
+    payments: z.array(
+      z.object({ paidAt: z.iso.datetime(), method: paymentMethodSchema, amountMinor: z.string() }),
+    ),
+    subtotalMinor: z.string(),
     discountMinor: z.string(),
     totalMinor: z.string(),
     paidMinor: z.string(),

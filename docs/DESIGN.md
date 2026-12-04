@@ -261,7 +261,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 
 ### Carregamento
 - (04/12/2026) Nada de "Carregando…" solto. Cada espera tem a forma do que vem, e só aparece depois de 300 ms, para uma resposta rápida não piscar (`components/ui/loading.tsx`).
-- **Abertura do aplicativo:** o símbolo da marca se monta peça por peça (base, lado, topo, 1,8 s em ciclo), com uma trilha fina na cor de destaque correndo embaixo.
+- **Abertura do aplicativo:** o símbolo da marca se monta peça por peça (base, lado, topo, 1,8 s em ciclo), com uma trilha fina na cor de destaque correndo embaixo. Aparece na hora e fica ao menos 1,4 s ao abrir o app (um ciclo quase inteiro), mesmo com a sessão já pronta; navegar dentro do app não a repete.
 - **Fichas** (pedido, cliente, produto, lista, estoque, financeiro, novo pedido): esqueleto da página, com título, quatro blocos e linhas.
 - **Listas:** linhas do esqueleto. **Seções:** três linhas.
 - As barras do esqueleto têm um brilho que passa da esquerda para a direita em 1,5 s.
@@ -358,7 +358,7 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - As telas de entrada levam a Conheça, Ajuda, Privacidade e Termos.
 
 ### Página de pagamento
-- (04/12/2026, E11) `/p/<código>`, com 12 letras e números, é da loja, não da Ordely. Coluna de 440 px pensada para o celular, com uma faixa suave da cor de destaque no alto. Logo da loja (ou a inicial num quadrado da cor de destaque), nome e pedido. Um cartão com o valor grande ("Valor a pagar" ou "Sinal do pedido"), as formas Pix e Cartão e o botão "Pagar R$ X". O resumo do pedido fica recolhido embaixo. Quando o link não vale, o motivo ocupa o cartão; pago, um sinal de confirmação cresce e assenta. A Ordely aparece só numa linha no rodapé, com o símbolo.
+- (04/12/2026, E11) `/p/<código>`, com 12 letras e números, é da loja, não da Ordely. Uma faixa suave da cor de destaque no alto; no topo, logo da loja (ou a inicial num quadrado da cor de destaque), nome, número do pedido, primeiro nome do cliente e data. No celular é uma coluna de 440 px com o pagamento primeiro; no computador são duas colunas, com o pagamento fixo à direita. Cartão de pagamento: o valor grande ("Valor a pagar" ou "Sinal do pedido"), uma frase sobre o que ele cobre, "Pix ou cartão de crédito" em texto e o botão "Pagar R$ X"; abaixo, "Como funciona" em três passos. Ao lado: os itens com foto do produto (ou a inicial), quantidade × preço e total, seguidos de subtotal, desconto, total, já pago e "Falta pagar"; "Entrega" com a situação em palavras do cliente e a previsão; "Pagamentos" já feitos (data, forma, valor; devolução à parte); e "Fale com a loja" com telefone (WhatsApp), e-mail e endereço cadastrados. Sem ícones nem barras de progresso: tudo em texto. Quando o link não vale, o motivo ocupa o cartão; pago, um sinal de confirmação cresce e assenta. A Ordely aparece só numa linha no rodapé, com o símbolo.
 - Na volta do provedor, a página avisa que a confirmação chega em instantes e confere sozinha por um minuto.
 - Na ficha do pedido, "Link de pagamento" abre uma folha. Ao criar: o valor em destaque, "Saldo inteiro" ou "Um sinal" (sugestões de 30% e 50%, em reais redondos) e "Gerar link". Com o link ativo: o valor, "Ativo" com data e autor, o endereço sem `https://` com "Copiar", "Enviar no WhatsApp", a mensagem recolhida, "Ver como o cliente vê", "Mudar o valor" e "Desativar". Nas configurações, "Recebimento por link" fica só para o Proprietário.
 

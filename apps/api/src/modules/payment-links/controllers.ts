@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -126,6 +127,16 @@ export class PublicPaymentLinkController {
   @Get('logo')
   async logo(@Param('token') value: string): Promise<StreamableFile> {
     const { contentType, data } = await this.payments.logo(token(value));
+    return new StreamableFile(data, { type: contentType });
+  }
+
+  @Get('items/:index/photo')
+  async itemPhoto(
+    @Param('token') value: string,
+    @Param('index') index: string,
+  ): Promise<StreamableFile> {
+    if (!/^d{1,3}$/.test(index)) throw new NotFoundException();
+    const { contentType, data } = await this.payments.itemPhoto(token(value), Number(index));
     return new StreamableFile(data, { type: contentType });
   }
 

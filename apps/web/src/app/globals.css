@@ -467,7 +467,7 @@ a {
 }
 
 .loader-in {
-  animation: fade-in 240ms ease-out 150ms both;
+  animation: fade-in 240ms ease-out both;
 }
 
 .brand-mark-building path {

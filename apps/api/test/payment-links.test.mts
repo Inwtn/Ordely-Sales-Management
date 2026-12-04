@@ -56,9 +56,11 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
   const connectInfinitePay = (client: Client = ana) =>
     client.put('/api/v1/payment-providers/infinitepay').send({ handle: '$lojadaana' });
   const createLink = async (client: Client = ana, of: OrderDto = order, body: object = {}) =>
-    ((await client.post(`/api/v1/orders/${of.id}/payment-link`).send(body).expect(201)).body as {
-      link: PaymentLinkDto;
-    }).link;
+    (
+      (await client.post(`/api/v1/orders/${of.id}/payment-link`).send(body).expect(201)).body as {
+        link: PaymentLinkDto;
+      }
+    ).link;
   const tokenOf = (link: PaymentLinkDto) => link.url.split('/p/')[1]!;
   /** O cliente da loja: sem sessão, na página do web. */
   const visitor = () => request(context.app.getHttpServer());
@@ -78,7 +80,10 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     const manager = await addMember(context, ana, 'caio@teste.dev', 'manager');
     await connectInfinitePay(seller).expect(403);
     await connectInfinitePay(manager).expect(403);
-    await ana.put('/api/v1/payment-providers/infinitepay').send({ handle: 'com espaço' }).expect(400);
+    await ana
+      .put('/api/v1/payment-providers/infinitepay')
+      .send({ handle: 'com espaço' })
+      .expect(400);
     const view = (await connectInfinitePay().expect(200)).body as PaymentProvidersDto;
     expect(view).toEqual({
       active: 'infinitepay',
@@ -95,7 +100,11 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
       .send({ amountMinor: '10001' })
       .expect(400);
     const link = await createLink();
-    expect(link).toMatchObject({ provider: 'infinitepay', amountMinor: null, createdByName: 'ana' });
+    expect(link).toMatchObject({
+      provider: 'infinitepay',
+      amountMinor: null,
+      createdByName: 'ana',
+    });
     expect(link.url).toMatch(new RegExp(`^${APP_URL}/p/[a-km-zA-HJ-NP-Z2-9]{12}$`));
     // O mesmo endereço volta na consulta; um link novo troca o anterior.
     const again = (await ana.get(`/api/v1/orders/${order.id}/payment-link`).expect(200)).body;
@@ -109,12 +118,25 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     await connectInfinitePay().expect(200);
     const view = await page(tokenOf(await createLink()));
     expect(view).toEqual({
-      store: { name: 'Loja da Ana', phone: null, logoUrl: null },
+      store: { name: 'Loja da Ana', phone: null, email: null, address: null, logoUrl: null },
       order: {
         number: order.number,
         customerFirstName: 'João',
         currency: 'BRL',
-        items: [{ name: 'Fone', quantity: 2, totalMinor: '10000' }],
+        confirmedAt: expect.any(String),
+        expectedDate: order.expectedDate,
+        fulfillmentStatus: order.fulfillmentStatus,
+        items: [
+          {
+            name: 'Fone',
+            quantity: 2,
+            unitPriceMinor: '5000',
+            totalMinor: '10000',
+            photoUrl: null,
+          },
+        ],
+        payments: [],
+        subtotalMinor: '10000',
         discountMinor: '0',
         totalMinor: '10000',
         paidMinor: '0',
@@ -125,6 +147,10 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
       refusal: null,
     });
     await visitor().get('/api/v1/public/payment-links/nao-existe-este-token-aqui').expect(404);
+    // Sem foto cadastrada, a rota da foto do item não acha nada.
+    await visitor()
+      .get(`/api/v1/public/payment-links/${tokenOf(await createLink())}/items/0/photo`)
+      .expect(404);
   });
 
   it('settles an InfinitePay payment once, only after payment_check confirms it', async () => {
@@ -155,7 +181,11 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     const paid = await read();
     expect(paid).toMatchObject({ paidMinor: '10000', financialStatus: 'paid' });
     expect(paid.payments).toEqual([
-      expect.objectContaining({ amountMinor: '10000', method: 'pix', notes: 'Pago pelo link (InfinitePay)' }),
+      expect.objectContaining({
+        amountMinor: '10000',
+        method: 'pix',
+        notes: 'Pago pelo link (InfinitePay)',
+      }),
     ]);
     // Quitado, o link não leva mais ao provedor.
     expect((await page(token)).refusal).toBe('paid');
@@ -182,7 +212,10 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
       `${APP_URL}/configuracoes?mercadopago=conectado`,
     );
     const view = (await ana.get('/api/v1/payment-providers').expect(200)).body;
-    expect(view).toMatchObject({ active: 'mercadopago', mercadopago: { connected: true, account: '123456' } });
+    expect(view).toMatchObject({
+      active: 'mercadopago',
+      mercadopago: { connected: true, account: '123456' },
+    });
 
     const token = tokenOf(await createLink(ana, order, { amountMinor: '4000' }));
     await checkout(token).expect(201);

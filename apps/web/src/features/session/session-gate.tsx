@@ -3,7 +3,7 @@
 import type { MeDto } from '@ordely/contracts';
 import { type Feature, type Permission, can, hasFeature, planAllows } from '@ordely/domain';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, createContext, useContext, useEffect } from 'react';
+import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AppLoader } from '@/components/ui/loading';
 import { ApiError } from '@/lib/api';
@@ -24,6 +24,12 @@ interface Session {
 
 const SessionContext = createContext<Session | null>(null);
 
+/**
+ * Tempo mínimo da abertura, ao carregar o app: sem ele, uma sessão rápida mostra o símbolo só por
+ * um piscar. Navegar dentro do app não remonta o portão, então isso só acontece uma vez.
+ */
+const OPENING_MS = 1_400;
+
 export function useSession(): Session {
   const session = useContext(SessionContext);
   if (!session) throw new Error('useSession must be used inside SessionGate');
@@ -41,13 +47,19 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const organization = me?.organizations.find((o) => o.id === me.activeOrganizationId);
   const signedOut = error instanceof ApiError && error.status === 401;
   const needsOrganization = Boolean(me) && !organization;
+  const [opened, setOpened] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpened(true), OPENING_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (signedOut) router.replace(withReturn('/entrar', pathname));
     else if (needsOrganization) router.replace('/criar-organizacao');
   }, [signedOut, needsOrganization, pathname, router]);
 
-  if (me && organization) {
+  if (me && organization && opened) {
     return (
       <SessionContext.Provider
         value={{
@@ -73,7 +85,5 @@ export function SessionGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return (
-    <AppLoader />
-  );
+  return <AppLoader />;
 }

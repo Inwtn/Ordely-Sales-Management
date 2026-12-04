@@ -71,17 +71,32 @@ export class PublicPaymentsService {
       store: {
         name: organization.name,
         phone: organization.contactPhone,
+        email: organization.contactEmail,
+        address: organization.address,
         logoUrl: organization.logo ? `/api/v1/public/payment-links/${token}/logo` : null,
       },
       order: {
         number: order.number,
         customerFirstName: order.customer.name.trim().split(/\s+/)[0] ?? '',
         currency: order.currency,
-        items: order.items.map((item) => ({
+        confirmedAt: order.confirmedAt?.toISOString() ?? null,
+        expectedDate: order.expectedFulfillmentDate?.toISOString().slice(0, 10) ?? null,
+        fulfillmentStatus: order.fulfillmentStatus,
+        items: order.items.map((item, index) => ({
           name: item.productName,
           quantity: item.quantity,
+          unitPriceMinor: String(item.unitPriceMinor),
           totalMinor: String(item.unitPriceMinor * BigInt(item.quantity)),
+          photoUrl: item.product.photo
+            ? `/api/v1/public/payment-links/${token}/items/${index}/photo`
+            : null,
         })),
+        payments: order.payments.map((payment) => ({
+          paidAt: payment.paidAt.toISOString(),
+          method: payment.method,
+          amountMinor: String(payment.amountMinor),
+        })),
+        subtotalMinor: String(order.subtotalMinor),
         discountMinor: String(order.discountMinor),
         totalMinor: String(order.totalMinor),
         paidMinor: String(order.paidMinor),
@@ -97,6 +112,20 @@ export class PublicPaymentsService {
     const link = await this.find(token);
     if (!link.organization.logo) throw new NotFoundException();
     return link.organization.logo;
+  }
+
+  /** A foto do produto de um item do pedido, pela posição dele na página. */
+  async itemPhoto(
+    token: string,
+    index: number,
+  ): Promise<{ contentType: string; data: Uint8Array }> {
+    const link = await this.find(token);
+    const item = link.order.items[index];
+    const photo = item?.product.photo
+      ? await this.prisma.productPhoto.findFirst({ where: { productId: item.product.id } })
+      : null;
+    if (!photo) throw new NotFoundException();
+    return photo;
   }
 
   /**
@@ -218,7 +247,8 @@ export class PublicPaymentsService {
       paymentId: notice.transactionNsu,
       approved: true,
       // O valor cobrado, sem os juros que o cliente pagou à parte no parcelamento.
-      amountMinor: check.amountMinor < checkout.amountMinor ? check.amountMinor : checkout.amountMinor,
+      amountMinor:
+        check.amountMinor < checkout.amountMinor ? check.amountMinor : checkout.amountMinor,
       refundedMinor: 0n,
       method: providerPaymentMethod('infinitepay', { type: check.captureMethod }),
       paidAt: new Date(),
@@ -351,7 +381,17 @@ export class PublicPaymentsService {
       where: { id: found.linkId },
       include: {
         order: {
-          include: { items: { orderBy: { position: 'asc' } }, customer: true },
+          include: {
+            items: {
+              orderBy: { position: 'asc' },
+              // Só se há foto: os bytes vêm na rota da foto.
+              include: {
+                product: { select: { id: true, photo: { select: { updatedAt: true } } } },
+              },
+            },
+            payments: { orderBy: { paidAt: 'asc' } },
+            customer: true,
+          },
         },
         organization: { include: { logo: true } },
       },
