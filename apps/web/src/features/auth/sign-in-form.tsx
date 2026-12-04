@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { safePath } from '@/lib/safe-path';
+import { safePath, withReturn } from '@/lib/safe-path';
 import { auth, authErrorMessage } from './api';
 import { AuthShell, FormError } from './auth-shell';
 import { GoogleButton } from './google-button';
@@ -80,7 +80,7 @@ export function SignInForm() {
           Esqueci a senha
         </Link>
         <Link
-          href={`/criar-conta?voltar=${encodeURIComponent(destination)}`}
+          href={withReturn('/criar-conta', destination)}
           className="py-2 font-semibold text-accent-text"
         >
           Criar conta

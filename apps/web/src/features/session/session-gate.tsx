@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
+import { withReturn } from '@/lib/safe-path';
 import { useMe } from './use-me';
 
 type Organization = MeDto['organizations'][number];
@@ -41,7 +42,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const needsOrganization = Boolean(me) && !organization;
 
   useEffect(() => {
-    if (signedOut) router.replace(`/entrar?voltar=${encodeURIComponent(pathname)}`);
+    if (signedOut) router.replace(withReturn('/entrar', pathname));
     else if (needsOrganization) router.replace('/criar-organizacao');
   }, [signedOut, needsOrganization, pathname, router]);
 

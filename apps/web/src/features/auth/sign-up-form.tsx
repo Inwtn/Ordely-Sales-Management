@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { safePath } from '@/lib/safe-path';
+import { safePath, withReturn } from '@/lib/safe-path';
 import { auth, authErrorMessage } from './api';
 import { AuthShell, FormError } from './auth-shell';
 import { GoogleButton } from './google-button';
@@ -93,7 +93,7 @@ export function SignUpForm() {
       <p className="text-[13px] text-text-muted">
         Já tem conta?{' '}
         <Link
-          href={`/entrar?voltar=${encodeURIComponent(destination)}`}
+          href={withReturn('/entrar', destination)}
           className="inline-block py-2 font-semibold text-accent-text"
         >
           Entrar
