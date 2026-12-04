@@ -37,7 +37,7 @@ O diferencial está na lista de compras, que consolida a demanda e a devolve aos
 - verificar registro (INPI e, se houver expansão, USPTO e DINAPI no Paraguai) e domínio;
 - considerar o risco de grafia: muita gente vai escrever "Orderly", nome já usado por outras empresas.
 
-**Recomendação:** fazer a verificação antes do piloto (fim da E5). O nome aparece só em textos e na configuração da marca.
+**Recomendação:** fazer a verificação antes de chamar os primeiros clientes. O nome aparece só em textos e na configuração da marca.
 
 ---
 
@@ -190,7 +190,7 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
   - O SKU não carrega significado (categoria, marca), para não ficar errado quando o produto mudar.
 - **[DECIDIDO]** O item do pedido guarda um **snapshot** do nome e do preço no momento da venda. Mudar o catálogo não altera pedidos existentes.
 - **[DECIDIDO]** Produtos com pedidos são inativados, nunca excluídos. Produtos inativos não aparecem na busca de novos pedidos.
-- **[DECIDIDO]** (28/11/2026) Variações (tamanho, cor): no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade depois do piloto, porque elas mexem em catálogo, consolidação e busca.
+- **[DECIDIDO]** (28/11/2026) Variações (tamanho, cor): no MVP, cada variação é um produto ("Camiseta Básica P preta"), com criação rápida por duplicação. Avaliar variações de verdade quando o uso pedir, porque elas mexem em catálogo, consolidação e busca.
 - **[DECIDIDO]** (28/11/2026) Produtos duplicados ("iPhone 15" e "iphone15"): sugerir os parecidos ao digitar o nome, sem bloquear a criação. Mesclar duplicados fica para depois.
 
 - **[DECIDIDO]** (30/11/2026) Cada produto pode ter **uma foto** (PNG, JPEG ou WebP até 256 KB, reduzida no navegador antes do envio). Quem edita produtos troca e remove; quem vende vê. A foto de um produto novo é enviada junto do cadastro. Ela não faz parte do snapshot do pedido: trocar a foto muda o que os pedidos antigos mostram.
@@ -245,7 +245,7 @@ O status operacional é **derivado** das quantidades. Só `Rascunho` e `Cancelad
 - **[DECIDIDO]** Só é possível cancelar um pedido sem unidades entregues.
 - **[DECIDIDO]** Ao cancelar, as alocações são desfeitas e as unidades viram sobras.
 - **[DECIDIDO]** Se o pedido cancelado tem saldo pago, o sistema exige uma decisão: estornar (registrar estorno) ou manter o valor como pago e anotar o motivo. Não existe crédito de cliente no MVP.
-- **[ABERTO · recomendação]** Devolução depois da entrega. **Recomendação:** fora do MVP. Se o piloto mostrar que é comum, criar "devolução" como operação do pedido que desfaz a entrega e a alocação.
+- **[ABERTO · recomendação]** Devolução depois da entrega. **Recomendação:** fora do MVP. Se o uso mostrar que é comum, criar "devolução" como operação do pedido que desfaz a entrega e a alocação.
 
 ### 6.5 Lista de compras (ciclos)
 
@@ -406,7 +406,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 
 **[DECIDIDO]** Há assinatura, com recursos e limites por plano (E12). Vencer a assinatura **nunca apaga dados**.
 
-**[DECIDIDO]** (28/11/2026) Planos abaixo. Os preços são uma hipótese a validar no piloto.
+**[DECIDIDO]** (28/11/2026) Planos abaixo. Os preços são uma hipótese a validar com os primeiros clientes.
 
 | | Essencial | Profissional | Equipe |
 |---|---|---|---|
@@ -428,8 +428,8 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - Troca para um plano menor com pessoas demais: o proprietário escolhe quem continua.
 - A Ordely não cobra percentual sobre as vendas do vendedor; as tarifas do provedor de pagamento são dele.
 
-**Como está implementado (E12, 01/12/2026).** A situação da assinatura é `piloto`, `em teste`, `ativa`, `atrasada` ou `cancelada`. Loja sem assinatura registrada é piloto: tudo liberado, sem cobrança. Atrasada há mais de 7 dias, teste ou período pago vencidos viram **somente leitura**: consultas e a exportação dos dados continuam; criar e alterar respondem `402`. Recurso fora do plano também responde `402`, e a interface esconde ou explica o que falta. O limite de pessoas vale ao convidar e ao reativar; o de pedidos, ao confirmar (rascunho não conta): aviso a partir de 80%, `402` depois de 7 dias acima do limite. Só o Proprietário exporta os dados, e a exportação não leva senhas, chaves nem as imagens. Até haver provedor, quem cuida da plataforma muda plano e situação em `/admin`, e a mudança fica no histórico da loja.
-- Participantes do piloto não pagam durante o piloto.
+**Como está implementado (E12, 01/12/2026).** A situação da assinatura é `gratuita` (no código, `pilot`), `em teste`, `ativa`, `atrasada` ou `cancelada`. Loja sem assinatura registrada é gratuita: tudo liberado, sem cobrança. Atrasada há mais de 7 dias, teste ou período pago vencidos viram **somente leitura**: consultas e a exportação dos dados continuam; criar e alterar respondem `402`. Recurso fora do plano também responde `402`, e a interface esconde ou explica o que falta. O limite de pessoas vale ao convidar e ao reativar; o de pedidos, ao confirmar (rascunho não conta): aviso a partir de 80%, `402` depois de 7 dias acima do limite. Só o Proprietário exporta os dados, e a exportação não leva senhas, chaves nem as imagens. Até haver provedor, quem cuida da plataforma muda plano e situação em `/admin`, e a mudança fica no histórico da loja.
+- Enquanto a cobrança não existe, nenhuma loja paga.
 
 ### 6.13 Financeiro
 
@@ -448,7 +448,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 
 - **Movimentos do mês:** cada pagamento, estorno, compra e despesa que compõe os totais, do mais recente ao mais antigo. A soma dos movimentos é igual a Entradas menos saídas.
 - **Exportação:** CSV dos movimentos do mês e CSV do que há a receber por cliente.
-- **[ABERTO · recomendação]** A compra avulsa registra unidades que a pessoa já tinha, mas hoje entra nas saídas pela data informada. **Recomendação:** observar no piloto; se distorcer o primeiro mês, perguntar no registro se o dinheiro sai agora.
+- **[ABERTO · recomendação]** A compra avulsa registra unidades que a pessoa já tinha, mas hoje entra nas saídas pela data informada. **Recomendação:** observar no uso real; se distorcer o primeiro mês, perguntar no registro se o dinheiro sai agora.
 
 ### 6.14 Pedidos do site
 
@@ -464,7 +464,7 @@ A alocação é o ponto em que inconsistências quantitativas surgiriam. Por iss
 - **Limite** de 60 requisições por minuto, por chave.
 - **Documentação** em OpenAPI, gerada dos mesmos esquemas que validam o pedido.
 - **Plano.** "Pedidos do site" é recurso do plano Equipe (seção 6.12). O limite por plano entra com a E12; até lá, vale para todas as lojas.
-- Os conectores prontos por plataforma (Shopify, WooCommerce, Nuvemshop) ficam para depois, na ordem em que o piloto pedir.
+- Os conectores prontos por plataforma (Shopify, WooCommerce, Nuvemshop) ficam para depois, na ordem em que os clientes pedirem.
 
 ---
 
@@ -551,7 +551,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|
-| D1 | Registro do nome e domínio | Verificar INPI e domínio antes do piloto | Lançamento |
+| D1 | Registro do nome e domínio | Verificar INPI e domínio antes do lançamento | Lançamento |
 | D2 | Mercado e idioma | **Decidido:** vendedores no Brasil; pt-BR com textos centralizados | — |
 | D3 | Rateio de despesas | **Decidido:** proporcional ao custo de aquisição, calculado na consulta | — |
 | D4 | Variações de produto | **Decidido:** cada variação é um produto no MVP | — |
@@ -560,8 +560,8 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | D7 | Quem estorna e cancela pedido com pagamento | **Decidido:** quem registra pagamentos, com auditoria (seção 6.1) | — |
 | D8 | Estoque inicial | **Decidido:** compra avulsa sem ciclo | — |
 | D9 | Detecção de produtos duplicados | **Decidido:** sugestão ao digitar | — |
-| D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do piloto | Roadmap |
-| D11 | Planos, preços e limites | **Decidido** (seção 6.12); preços a validar no piloto | — |
+| D10 | Composição do time e meta comercial | Informar; define ritmo e escopo do lançamento | Roadmap |
+| D11 | Planos, preços e limites | **Decidido** (seção 6.12); preços a validar com os primeiros clientes | — |
 | D12 | Perfis de acesso | **Decidido** (seção 6.1) | — |
 
 Decisões técnicas em aberto estão em [ARCHITECTURE.md §11](ARCHITECTURE.md#11-decisões-técnicas-em-aberto).

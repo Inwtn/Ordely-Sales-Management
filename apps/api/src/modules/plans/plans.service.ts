@@ -55,7 +55,7 @@ export class PlansService {
       status: state.status,
       mode: access.mode,
       features: [...access.features],
-      planName: pilot ? 'Piloto' : access.plan.name,
+      planName: pilot ? 'Gratuito' : access.plan.name,
       priceMonthlyMinor: pilot ? null : String(access.plan.priceMonthlyMinor),
       trialEndsAt: iso(state.trialEndsAt),
       periodEndsAt: iso(state.periodEndsAt),

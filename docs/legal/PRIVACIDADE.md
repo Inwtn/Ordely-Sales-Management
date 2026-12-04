@@ -1,6 +1,6 @@
 # Política de privacidade
 
-> Publicada em <https://ordely-app.vercel.app/privacidade> (`apps/web/src/app/privacidade/page.tsx`). Mudar os dois juntos. Texto sem revisão jurídica, para o piloto: revisar antes de cobrar de clientes.
+> Publicada em <https://ordely-app.vercel.app/privacidade> (`apps/web/src/app/privacidade/page.tsx`). Mudar os dois juntos. Texto sem revisão jurídica: revisar antes de cobrar de clientes.
 
 **Responsável:** Ordely. **Contato para privacidade:** ordelysales@gmail.com.
 

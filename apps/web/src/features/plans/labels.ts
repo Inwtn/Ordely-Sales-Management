@@ -1,7 +1,7 @@
 import type { Feature, SubscriptionStatus } from '@ordely/domain';
 
 export const statusLabels: Record<SubscriptionStatus, string> = {
-  pilot: 'Piloto',
+  pilot: 'Gratuito',
   trialing: 'Em teste',
   active: 'Em dia',
   past_due: 'Pagamento atrasado',

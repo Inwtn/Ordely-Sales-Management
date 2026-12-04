@@ -8,7 +8,7 @@ Arquitetura e operação em [ARCHITECTURE.md §10](ARCHITECTURE.md#10-infraestru
 |---|---|---|---|---|
 | Protótipo (publicado) | Vercel Hobby | não usa | não usa | zero |
 | **Agora: E2 (publicada)** | Vercel Hobby | Vercel Hobby | Neon (plano gratuito) | zero enquanto o uso não for comercial |
-| A partir do piloto | Vercel Pro | Vercel Pro | Neon | a partir de US$ 20 por membro ao mês, mais o banco se exceder o gratuito |
+| Com clientes reais | Vercel Pro | Vercel Pro | Neon | a partir de US$ 20 por membro ao mês, mais o banco se exceder o gratuito |
 
 **Atenção: o plano Hobby da Vercel é só para uso não comercial.** A Ordely é um produto comercial. Antes de qualquer cliente ou usuário real, passar para o Pro ou trocar de provedor. Não há confirmação oficial de que testar um protótipo próprio se enquadre como não comercial: conferir os [termos](https://vercel.com/legal/terms).
 
@@ -105,11 +105,11 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 4. Na Vercel, definir `GMAIL_USER` (o endereço) e `GMAIL_APP_PASSWORD` (as 16 letras), marcadas como sensíveis, e fazer um novo deploy.
 
 - Com as duas, o Gmail tem prioridade sobre o Resend (`RESEND_API_KEY` e `EMAIL_FROM`), que exige domínio e pode ser removido depois.
-- O Google limita o envio de uma conta Gmail comum a algumas centenas de mensagens por dia. Suficiente para o piloto; um provedor com domínio passa a valer a pena depois.
+- O Google limita o envio de uma conta Gmail comum a algumas centenas de mensagens por dia. Suficiente para os primeiros clientes; um provedor com domínio passa a valer a pena depois.
 - Sem nenhum provedor, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 - Cada loja pode ainda conectar o **próprio Gmail** (Configurações → Loja), usado nos convites dela.
 
-## Antes do piloto (E7)
+## Antes dos primeiros clientes (E7)
 
 Plano pago, backup com restauração testada e domínio próprio.
 

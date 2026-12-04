@@ -280,7 +280,7 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - **Agrupamento** por categoria, com título e contagem.
 - **Linha do produto:** quadro com a quantidade que falta · nome · quem espera e quantas unidades · barras de unidades · valor a gastar · valor gasto.
 - **Mobile:** tocar na linha abre a folha "Registrar compra" com a quantidade que falta já preenchida, custo (de cada unidade ou o total pago, e nesse caso a tela mostra o custo de cada unidade e a diferença de centavos, PRODUCT §6.5), moeda (com a taxa sugerida), a prévia de quem recebe e a confirmação. O aviso de sucesso oferece "Desfazer".
-- **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois do piloto, se o uso pedir.
+- **Desktop:** o mesmo painel, aberto à direita. A edição inline na tabela ficou para depois, se o uso pedir.
 - (01/12/2026) **Registrar várias compras**, no botão "Ações", abre um painel com a moeda no alto e, por produto, quantidade vazia e custo (o rótulo diz "(estimado)" enquanto ninguém o muda), quem recebe e o que vira sobra. O rodapé fixo traz unidades, total na moeda da loja e o botão com a contagem. Com erro, nada é gravado e o produto é marcado.
 - (02/12/2026) No desktop, "Falta gastar" e "Gasto" têm cabeçalho sobre as colunas, e o leitor de tela ouve o rótulo junto de cada valor.
 - As ações da lista (comprar outro produto, CSV, imprimir, compartilhar, despesa, fechar) ficam no botão "Ações" do cabeçalho, que não empurra o primeiro produto.

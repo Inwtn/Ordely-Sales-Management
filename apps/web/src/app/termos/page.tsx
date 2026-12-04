@@ -30,7 +30,7 @@ const terms: [string, string][] = [
   ],
   [
     'Preço',
-    'Gratuito durante o piloto. Qualquer cobrança será avisada com pelo menos 30 dias de antecedência, e você poderá encerrar a conta antes dela.',
+    'Gratuito enquanto a cobrança não começar. Qualquer cobrança será avisada com pelo menos 30 dias de antecedência, e você poderá encerrar a conta antes dela.',
   ],
   [
     'Encerramento',

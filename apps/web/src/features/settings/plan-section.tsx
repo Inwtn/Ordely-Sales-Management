@@ -96,7 +96,7 @@ export function PlanSection() {
           {data.billingActive ? null : (
             <p className="pb-2 text-[13px] text-text-muted">
               {data.status === 'pilot'
-                ? 'Durante o piloto, a loja não paga e tem tudo liberado, sem limites. '
+                ? 'Por enquanto, a loja não paga e tem tudo liberado, sem limites. '
                 : ''}
               A cobrança ainda não está ativa: não há como assinar nem trocar de plano por aqui.
             </p>

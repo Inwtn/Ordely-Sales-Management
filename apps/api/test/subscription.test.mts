@@ -94,7 +94,7 @@ describe.skipIf(!databaseUrl)('plans and subscription', () => {
       plan: 'team',
       status: 'pilot',
       mode: 'full',
-      planName: 'Piloto',
+      planName: 'Gratuito',
       priceMonthlyMinor: null,
       limits: { people: null, ordersPerMonth: null },
       ordersLimit: { level: 'ok', percent: null },

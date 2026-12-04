@@ -10,7 +10,7 @@ E1 Fundação ─▶ E2 Contas e organizações ─▶ E3 Clientes e produtos �
                                                                               │
           ┌───────────────────────────────────────────────────────────────────┘
           ▼
-E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7 Painel e preparo do piloto
+E5 Lista de compras, alocação e entrega ─▶ E6 Custos e resultado ─▶ E7 Painel e preparo do uso real
                                                                               │
           ┌───────────────────────────────────────────────────────────────────┘
           ▼
@@ -20,17 +20,17 @@ E8 Visual e navegação ─▶ E9 Equipe e configurações ─▶ E10 Financeiro
           ▼
 E11 Link de pagamento ─▶ E12 Planos e assinatura ─▶ E13 Pedidos do site ─▶ E14 Lançamento
 
-PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
+SEM PILOTO (04/12/2026): quem entra já é cliente real, desde a E10.
 ```
 
 **O que mudou em relação ao plano original:**
 - **Mobile não é mais uma etapa final.** Toda tela nasce mobile a partir da E3 e é aceita nos dois tamanhos.
 - **Pagamentos e adiantamentos vêm junto com os pedidos (E4)**, não no financeiro: fazem parte do registro do pedido.
 - **A entrega fica na E5**, porque depende de unidades alocadas.
-- **A monetização vem depois das permissões**, de que os planos dependem. Participantes do piloto não pagam.
-- **Há um piloto explícito**, com usuários reais, antes do lançamento.
+- **A monetização vem depois das permissões**, de que os planos dependem. Enquanto a cobrança não existe, as lojas usam de graça.
+- **Sem piloto à parte** (decidido em 04/12/2026): quem entra já é cliente real. O que o piloto ia medir sai do uso real (seção "Uso real").
 - **Link de pagamento e pedidos do site do vendedor** entraram em 28/11/2026.
-- **Revisão de 28/11/2026, depois da E7:** antes de vender, o produto ganha novo visual, equipe com permissões, configurações, financeiro, estoque leve, painel com gráficos, cobrança do cliente final e assinatura. O piloto deixa de ser uma parada única e passa a acompanhar essas etapas; os ajustes que ele pedir entram na etapa em curso.
+- **Revisão de 28/11/2026, depois da E7:** antes de vender, o produto ganha novo visual, equipe com permissões, configurações, financeiro, estoque leve, painel com gráficos, cobrança do cliente final e assinatura. Os ajustes que o uso real pedir entram na etapa em curso.
 
 ---
 
@@ -221,7 +221,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 ---
 
-## E7 — Painel e preparo do piloto
+## E7 — Painel e preparo do uso real
 
 **Objetivo:** o produto pronto para ser usado de verdade por poucas pessoas.
 
@@ -249,15 +249,15 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 
 ---
 
-## Piloto
+## Uso real
 
-**Objetivo:** validar com usuários reais que a Ordely substitui a planilha.
+**[DECIDIDO]** (04/12/2026) **Não há piloto.** Quem entra já é cliente real, e os dados dele precisam do mesmo cuidado de produção desde o primeiro dia: por isso o backup com restauração testada (E7) vem antes de chamar qualquer pessoa.
 
-- Um ou dois vendedores do público inicial a partir da E8; três a cinco depois da E10, durante 3 a 4 semanas, com pelo menos um ciclo de compra completo cada.
-- Confirmar quais provedores de pagamento e plataformas de site os vendedores usam (E11 e E13).
-- Medir: tempo para criar um pedido; pedidos registrados por semana; ciclos fechados; retorno na semana seguinte; pontos de abandono.
-- Coletar: o que ainda é feito fora da Ordely e por quê.
-- **Saída:** uma lista priorizada para a etapa em curso e as respostas às decisões abertas que o uso real responder (D4, D6, preços dos planos, multimoeda na venda).
+O que o piloto ia responder sai do uso real, sem uma etapa própria:
+- Quais provedores de pagamento e plataformas de site os vendedores usam (E11 e E13): perguntar a quem entrar.
+- Tempo para criar um pedido, pedidos por semana, ciclos fechados e retorno na semana seguinte: acompanhar pelos dados das lojas.
+- O que ainda é feito fora da Ordely e por quê: conversar com quem usa.
+- As decisões abertas que o uso responder (D4, D6, preços dos planos, multimoeda na venda) entram na etapa em curso.
 
 ---
 
@@ -350,7 +350,7 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - Situação da assinatura atualizada por aviso do provedor: em dia, atrasada, somente leitura, cancelada.
 - Painel de administração da plataforma: assinantes, situação e plano.
 
-**Estado (01/12/2026):** feita a parte que não depende do provedor de cobrança: tabela `subscriptions`, planos e limites verificados no servidor (pessoas, pedidos por mês, recursos), modo somente leitura, avisos na interface, seção Plano nas configurações, exportação dos dados da loja e a administração da plataforma (`/admin`, só para os e-mails de `PLATFORM_ADMIN_EMAILS`). Lojas existentes seguem como piloto (tudo liberado). Faltam, e entram com a E11 e com plano pago: teste com cartão, cobrança, troca e cancelamento no provedor e o aviso do provedor que atualiza a situação (hoje, a administração muda a situação à mão).
+**Estado (01/12/2026):** feita a parte que não depende do provedor de cobrança: tabela `subscriptions`, planos e limites verificados no servidor (pessoas, pedidos por mês, recursos), modo somente leitura, avisos na interface, seção Plano nas configurações, exportação dos dados da loja e a administração da plataforma (`/admin`, só para os e-mails de `PLATFORM_ADMIN_EMAILS`). Lojas existentes seguem gratuitas (tudo liberado). Faltam, e entram com a E11 e com plano pago: teste com cartão, cobrança, troca e cancelamento no provedor e o aviso do provedor que atualiza a situação (hoje, a administração muda a situação à mão).
 
 **Dependências:** E9 · T4 · plano pago de hospedagem · dados da empresa que vai faturar.
 
@@ -371,12 +371,12 @@ PILOTO: um ou dois vendedores a partir da E8; três a cinco depois da E10.
 - **Decidido** o que estava aberto: o pedido que já chega pago **não vira pagamento sozinho**; o rascunho mostra o que o site informou, e o vendedor registra o pagamento depois de confirmar.
 - **ADR 005 revisada**: mantida, porque a única rota de terceiros resolve a loja pela chave e passa pelas mesmas camadas de isolamento (ARCHITECTURE §5).
 - Coberto por testes de integração (reenvio, isolamento entre lojas com o mesmo SKU e o mesmo pedido, chave revogada, de quem saiu da loja, limite de uso) e de navegador, em desktop e celular.
-- Pendente: nenhum conector por plataforma, de propósito: entram um de cada vez, na ordem em que o piloto pedir. Ainda falta o limite por plano, da E12, e a aprovação visual da seção e da faixa do rascunho.
+- Pendente: nenhum conector por plataforma, de propósito: entram um de cada vez, na ordem em que os clientes pedirem. Ainda falta o limite por plano, da E12, e a aprovação visual da seção e da faixa do rascunho.
 
 **Escopo**
 - Uma entrada de pedidos única na API, com chave por organização, revogável, documentada em OpenAPI.
 - O pedido chega como **rascunho**, para o vendedor conferir. Produtos são casados pelo SKU; os não reconhecidos ficam sinalizados.
-- Conectores por plataforma (Shopify, WooCommerce, Nuvemshop, site próprio) sobre essa entrada, um de cada vez, na ordem em que o piloto pedir.
+- Conectores por plataforma (Shopify, WooCommerce, Nuvemshop, site próprio) sobre essa entrada, um de cada vez, na ordem em que os clientes pedirem.
 
 **Dependências:** E4 · revisão da ADR 005 (feita). A dependência da E11 caiu: o pedido que chega pago vira um aviso, e não um pagamento.
 

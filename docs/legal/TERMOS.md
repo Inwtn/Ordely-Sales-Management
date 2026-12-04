@@ -1,6 +1,6 @@
 # Termos de uso
 
-> Publicados em <https://ordely-app.vercel.app/termos> (`apps/web/src/app/termos/page.tsx`). Mudar os dois juntos. Texto sem revisão jurídica, para o piloto: revisar antes de cobrar de clientes.
+> Publicados em <https://ordely-app.vercel.app/termos> (`apps/web/src/app/termos/page.tsx`). Mudar os dois juntos. Texto sem revisão jurídica: revisar antes de cobrar de clientes.
 
 Estes termos valem entre você e a Ordely. Dúvidas: ordelysales@gmail.com.
 
@@ -11,7 +11,7 @@ Estes termos valem entre você e a Ordely. Dúvidas: ordelysales@gmail.com.
 5. **Uso aceitável.** É proibido usar o serviço para fins ilícitos, tentar acessar dados de outras organizações ou sobrecarregar o sistema.
 6. **Valores exibidos.** Custos, lucros e conversões dependem do que você registra, inclusive as taxas de câmbio. Confira antes de decidir com base neles.
 7. **Disponibilidade.** O serviço está em fase de testes, sem garantia de funcionamento contínuo. Manutenções planejadas são avisadas antes.
-8. **Preço.** Gratuito durante o piloto. Qualquer cobrança será avisada com pelo menos 30 dias de antecedência, e você poderá encerrar a conta antes dela.
+8. **Preço.** Gratuito enquanto a cobrança não começar. Qualquer cobrança será avisada com pelo menos 30 dias de antecedência, e você poderá encerrar a conta antes dela.
 9. **Encerramento.** Você pode encerrar quando quiser. Podemos suspender contas que violem estes termos, avisando o motivo.
 10. **Responsabilidade.** A Ordely não responde por lucros cessantes nem por decisões tomadas com base no sistema. A responsabilidade fica limitada ao valor pago pelo serviço nos 12 meses anteriores.
 11. **Foro.** Fica eleito o foro do domicílio do consumidor.

@@ -177,7 +177,7 @@ function Edit({ store, onClose }: { store: AdminSubscriptionDto; onClose: () => 
           </Field>
         ) : null}
         <p className="text-[13px] text-text-muted">
-          A mudança vale na hora e fica registrada no histórico da loja. Piloto é tudo liberado, sem
+          A mudança vale na hora e fica registrada no histórico da loja. Gratuito é tudo liberado, sem
           cobrança.
         </p>
         <FormError message={message} />

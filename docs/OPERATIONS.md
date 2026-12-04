@@ -50,7 +50,7 @@ Precisa de `age` e `pg_restore` (cliente do Postgres 17 ou mais novo) no computa
 
 ### Registro dos ensaios
 
-O ensaio automático da CI prova que a cópia e a restauração funcionam. O **ensaio real**, com a cópia de produção e a chave do dono, vale como o teste de restauração do requisito: o primeiro antes do piloto e depois a cada trimestre.
+O ensaio automático da CI prova que a cópia e a restauração funcionam. O **ensaio real**, com a cópia de produção e a chave do dono, vale como o teste de restauração do requisito: o primeiro antes dos primeiros clientes e depois a cada trimestre.
 
 | Data | Como | Duração | Resultado |
 | ---- | ---- | ------- | --------- |

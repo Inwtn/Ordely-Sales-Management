@@ -49,7 +49,7 @@
 | Cotações de câmbio | AwesomeAPI (`economia.awesomeapi.com.br`, gratuita, sem chave) | adicionado (03/12/2026) | Comercial e turismo contra o real. Sem agendador: `MarketQuotes.ensureFresh` busca na leitura quando a loja usa cotação automática e a guardada passou de 30 min (timeout de 4 s; depois de uma falha, espera 5 min e vale a última). Endereço fixo; nos testes, `QuoteFeed` é trocado por uma fonte em memória. |
 | Redis + BullMQ | — | **adiado** | Nenhum job no MVP justifica. Ver ADR-008. |
 | S3 / R2 | — | **adiado** | Sem upload de imagem no MVP. Entra junto com imagens de produto. |
-| PWA | Manifest + ícones | **reduzido** | Instalação na tela inicial, sim. Service worker com cache offline fica para depois do piloto (ADR-011). |
+| PWA | Manifest + ícones | **reduzido** | Instalação na tela inicial, sim. Service worker com cache offline fica para depois, se o uso pedir (ADR-011). |
 | Docker | Imagem da API, Postgres local via Compose | mantido | Docker não está instalado nesta máquina hoje. É pré-requisito da E1. |
 | CI | GitHub Actions | mantido | |
 
@@ -260,7 +260,7 @@ GET    /reports/purchase-cycles/{id}/summary
 
 **Ambientes:** local (Compose) → staging → produção. Previews por PR ficam para depois.
 
-**Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API (no mesmo projeto, com Services, em beta), Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes do piloto, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
+**Hospedagem — [DECIDIDO para o início] (T3).** Vercel para web e API (no mesmo projeto, com Services, em beta), Postgres no Neon. Critérios: sem a espera de inicialização do plano gratuito do Render, região em São Paulo e custo zero no começo. **O plano gratuito da Vercel não permite uso comercial**: antes dos primeiros clientes, plano pago (etapas e custos em [DEPLOYMENT.md](DEPLOYMENT.md)).
 Consequências para a API, que passa a rodar como função: sem estado em memória entre requisições, conexão com o banco por agrupador e nenhum processo de longa duração. Alternativa avaliada: Railway (US$ 5 ou mais, sempre ligado, sem adaptação).
 
 **CI (GitHub Actions):** a cada PR e na `main`, `lint → typecheck → test (unit + integração + tenancy) → build → API empacotada`. Os testes de navegador (E2E) e o ensaio do backup rodam uma vez por noite e pelo botão "Run workflow" (decidido pelo dono do projeto em 03/12/2026, para o push não esperar por eles). Mudança só em documentação não dispara a CI. A publicação é feita pela integração da Vercel com o GitHub, sem esperar a CI.
@@ -290,10 +290,10 @@ Consequências para a API, que passa a rodar como função: sem estado em memór
 |---|---|---|---|
 | T1 | Biblioteca de autenticação | **Decidido:** Better Auth, só para identidade | — |
 | T2 | Login com Google | **Decidido:** sim | — |
-| T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes do piloto | — |
+| T3 | Hospedagem | **Decidido para o início:** Vercel e Neon (§10). Revisar custo antes de chamar os primeiros clientes | — |
 | T4 | Provedor de cobrança da assinatura | Depende de onde a empresa vai faturar (Stripe não atende empresas sediadas no Paraguai; no Brasil, Pix e boleto pesam: Asaas, Mercado Pago, Pagar.me ou Stripe BR). Precisa de assinatura no cartão com período de teste e página de pagamento hospedada | E12 |
 | T5 | Provedor de e-mail | **Decidido** (29/11/2026): Gmail por SMTP com senha de app, sem domínio. Remetente padrão por variável de ambiente; cada loja pode conectar o próprio. Resend fica como alternativa para quando houver domínio | — |
-| T6 | Domínio de produção | Depende de D1 (nome) | Antes do piloto |
+| T6 | Domínio de produção | Depende de D1 (nome) | Antes do lançamento |
 | T7 | Provedor do link de pagamento dos vendedores | **Recomendação:** Mercado Pago primeiro (o vendedor autoriza a plataforma a cobrar na conta dele; vendedores no Brasil). Reavaliar a Stripe, cujo Pix no Brasil aparece como sujeito a convite. Confirmar no piloto | E11 |
 
 ---
@@ -314,5 +314,5 @@ Formato curto. Uma decisão nova ou uma revisão entra aqui. Quando a discussão
 | 008 | **Sem Redis nem fila no MVP** | Nenhum job justifica. Quando surgir o primeiro (e-mail em massa, exportação pesada), avaliar pg-boss (usa o Postgres existente) antes de BullMQ e Redis. |
 | 009 | **Sessão em cookie httpOnly via proxy de mesma origem** | Sem tokens no navegador e sem CORS. Exige que web e API fiquem atrás do mesmo domínio. |
 | 010 | **Vitest em todo o monorepo** | Um runner, mais rápido, ESM nativo. Nest exige SWC para decorators. |
-| 011 | **PWA sem offline no MVP** | Sincronização offline de dados financeiros é fonte de conflito. Manifest e instalação, sim. Cache offline só para leitura, depois do piloto. |
+| 011 | **PWA sem offline no MVP** | Sincronização offline de dados financeiros é fonte de conflito. Manifest e instalação, sim. Cache offline só para leitura, se o uso pedir. |
 | 012 | **Alocação por ordem de confirmação, com ajuste manual, sem motor de regras** | Previsível e explicável. Atende o caso real. A configurabilidade fica descartada até haver demanda observada. |
