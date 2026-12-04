@@ -106,6 +106,7 @@ describe.skipIf(!databaseUrl || embedded)('purchase list performance', () => {
         allocatedById: userId,
       })),
     });
+    await prisma.$executeRawUnsafe('ANALYZE');
 
     const times: number[] = [];
     for (let sample = 0; sample < SAMPLES; sample += 1) {
@@ -169,6 +170,9 @@ describe.skipIf(!databaseUrl || embedded)('purchase list performance', () => {
         recordedById: user.id,
       })),
     });
+    // Em produção, as tabelas têm estatísticas. Sem elas, o planejador pode escolher um plano
+    // ruim até o autoanalyze passar, e a medida oscila de uma tela para outra conforme o momento.
+    await prisma.$executeRawUnsafe('ANALYZE');
     const ana = createClient(context);
     await ana
       .post('/api/v1/auth/sign-in/email')
