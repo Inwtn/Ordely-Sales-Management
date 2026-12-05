@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CancelOrderInput,
@@ -183,10 +184,27 @@ export class OrdersService {
     origin?: { external: ExternalInfoDto; apiKeyId: string },
   ): Promise<OrderDto> {
     const { organizationId } = this.tenant.require();
-    const repeated = async () =>
-      idempotencyKey
-        ? this.prisma.order.findFirst({ where: { idempotencyKey }, select: { id: true } })
-        : null;
+    // O mesmo corpo com a mesma chave é repetição; outro corpo com a mesma chave é engano. O
+    // pedido do site tem a chave da origem e vale como repetido mesmo com outro corpo.
+    const fingerprint = origin
+      ? null
+      : createHash('sha256').update(JSON.stringify(input)).digest('base64url');
+    const repeated = async () => {
+      if (!idempotencyKey) return null;
+      const found = await this.prisma.order.findFirst({
+        where: { idempotencyKey },
+        select: { id: true, idempotencyFingerprint: true },
+      });
+      // Pedidos de antes da impressão não têm com o que comparar: valem como repetição.
+      if (
+        fingerprint &&
+        found?.idempotencyFingerprint &&
+        found.idempotencyFingerprint !== fingerprint
+      ) {
+        throw conflict('IDEMPOTENCY_CONFLICT');
+      }
+      return found;
+    };
     const existing = await repeated();
     if (existing) return this.get(existing.id);
     // Rascunho não conta no limite do plano: só o pedido confirmado.
@@ -223,6 +241,7 @@ export class OrdersService {
             notes: input.notes ?? null,
             confirmedAt: input.draft ? null : new Date(),
             idempotencyKey: idempotencyKey ?? null,
+            idempotencyFingerprint: idempotencyKey ? fingerprint : null,
             ...(origin ? { external: origin.external } : {}),
           },
         });

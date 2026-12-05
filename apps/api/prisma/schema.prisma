@@ -455,6 +455,8 @@ model Order {
   external                Json?
   /// Repetir a criação com a mesma chave devolve o mesmo pedido.
   idempotencyKey          String?           @map("idempotency_key")
+  /// Hash do corpo que criou o pedido com a chave: repetir a chave com outro corpo é conflito.
+  idempotencyFingerprint  String?           @map("idempotency_fingerprint")
   createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz
   /// Também é a versão usada na edição concorrente.
   updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)

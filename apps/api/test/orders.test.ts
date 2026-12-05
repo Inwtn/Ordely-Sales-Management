@@ -118,6 +118,10 @@ describe.skipIf(!databaseUrl)('orders', () => {
     ]);
     expect(a.body.id).toBe(b.body.id);
     expect(await context.prisma.order.count()).toBe(1);
+    // A mesma chave com outro pedido é engano, não repetição.
+    const other = await post('', draftBody({ notes: 'outro' }), key).expect(409);
+    expect(other.body.code).toBe('IDEMPOTENCY_CONFLICT');
+    expect(await context.prisma.order.count()).toBe(1);
   });
 
   it('records the advance together with the order', async () => {
