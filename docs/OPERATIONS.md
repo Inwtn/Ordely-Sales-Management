@@ -116,7 +116,7 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Exportação e exclusão (LGPD) | ✔ script acima, testado |
 | Backup diário e restauração testada | **✘ pendente, severidade alta**: scripts e CI prontos; falta o dono configurar os segredos e fazer o primeiro ensaio real |
 | Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |
-| Publicação só depois da CI verde | ✘ pendente: job `deploy` pronto na CI; falta o dono criar o Deploy Hook e desligar a publicação automática (DEPLOYMENT, "Publicar só com a CI verde") |
+| Publicação só depois da CI verde | ✔ job `deploy` da CI pelo Deploy Hook; publicação automática da `main` desligada (DEPLOYMENT, "Publicar só com a CI verde") |
 | Verificação em duas etapas para quem usa o Ordely | ✔ opcional, em Minha conta (aplicativo autenticador e códigos de reserva). Torná-la obrigatória para Proprietários é decisão do dono |
 | Autenticação em dois fatores nas contas de operação (Vercel, GitHub, Neon e a conta Gmail que envia os e-mails) | ✘ pendente, a cargo do dono |
 

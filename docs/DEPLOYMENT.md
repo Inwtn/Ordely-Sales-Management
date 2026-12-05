@@ -114,7 +114,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 
 ## Publicar só com a CI verde
 
-(05/12/2026) Hoje a Vercel publica cada push na `main` sozinha, em paralelo com a CI: um commit com teste vermelho chega à produção, e a migration dele roda (`release`, no build da API). A CI já tem o job `deploy`, que publica só depois do `verify` verde, por um Deploy Hook da Vercel. Ele fica desligado até o dono fazer, nesta ordem:
+(05/12/2026) Antes, a Vercel publicava cada push na `main` sozinha, em paralelo com a CI: um commit com teste vermelho chegava à produção, e a migration dele rodava (`release`, no build da API). (05/12/2026, ligado) A CI tem o job `deploy`, que publica só depois do `verify` verde, pelo Deploy Hook `ci-verde` da Vercel (projeto `ordely-app`), e a Vercel não publica mais a `main` sozinha. O que foi feito, nesta ordem (para refazer, se precisar):
 
 1. Na Vercel, projeto `ordely-app`, Settings → Git → Deploy Hooks: criar um gancho para a branch `main` e copiar o endereço.
 2. No GitHub, Settings → Secrets and variables → Actions: criar o segredo `VERCEL_DEPLOY_HOOK_URL` com o endereço, e a variável `DEPLOY_FROM_CI` com `true`.
