@@ -34,6 +34,8 @@ export const customerSchema = z.object({
   address: z.string().nullable(),
   notes: z.string().nullable(),
   archived: z.boolean(),
+  /** Dados pessoais apagados a pedido do titular (LGPD): fica só o número, sem contato. */
+  anonymized: z.boolean(),
 });
 export type CustomerDto = z.infer<typeof customerSchema>;
 

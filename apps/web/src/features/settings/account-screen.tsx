@@ -27,7 +27,10 @@ export function AccountScreen() {
           <Name />
           <Password />
         </div>
-        <Devices />
+        <div className="min-w-0">
+          <Devices />
+          <DeleteAccount />
+        </div>
       </div>
     </>
   );
@@ -217,6 +220,48 @@ function Devices() {
           }}
         />
       )}
+    </Section>
+  );
+}
+
+/** Exclusão da própria conta (LGPD): o pedido manda um link ao e-mail, e só o link apaga. */
+function DeleteAccount() {
+  const { me } = useSession();
+  const ask = useConfirm();
+  const request = useMutation({ mutationFn: auth.requestAccountDeletion });
+  return (
+    <Section title="Excluir conta">
+      <div className="flex flex-col gap-3 pt-1 pb-4">
+        <p className="text-[14px]">
+          Apaga seu nome, e-mail, senha e acessos, e você sai de todas as lojas. Os pedidos e
+          pagamentos que você registrou continuam com as lojas.
+        </p>
+        {request.isSuccess ? (
+          <p role="status" className="text-[14px] font-semibold">
+            Enviamos um link para {me.user.email}. A conta só é excluída quando você abrir o link
+            neste aparelho, em até 1 hora.
+          </p>
+        ) : (
+          <>
+            <FormError message={request.error ? authErrorMessage(request.error) : null} />
+            <Button
+              variant="danger"
+              className="self-start"
+              disabled={request.isPending}
+              onClick={async () => {
+                const sure = await ask({
+                  title: 'Excluir sua conta?',
+                  text: 'Vamos mandar um link ao seu e-mail. Depois de abrir o link, não há como desfazer.',
+                  confirm: 'Enviar o link',
+                });
+                if (sure) request.mutate();
+              }}
+            >
+              Excluir minha conta
+            </Button>
+          </>
+        )}
+      </div>
     </Section>
   );
 }

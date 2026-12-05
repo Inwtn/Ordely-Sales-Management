@@ -1,5 +1,6 @@
 import { PASSWORD_MIN_LENGTH } from '@ordely/contracts';
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { actionEmail } from '../../infrastructure/email-template.js';
 import type { Env } from '../../infrastructure/env.js';
@@ -7,6 +8,27 @@ import type { Mailer } from '../../infrastructure/mailer.js';
 import type { PrismaService } from '../../infrastructure/prisma.service.js';
 
 export const AUTH_BASE_PATH = '/api/v1/auth';
+
+export const LAST_OWNER_MESSAGE =
+  'Nenhuma outra pessoa é Proprietário de uma das suas lojas. Passe o perfil a alguém ou peça a exclusão da loja antes.';
+
+/** A pessoa é o único Proprietário ativo de alguma loja: sair deixaria a loja sem dono. */
+export async function isLastOwner(
+  prisma: Pick<PrismaService, 'membership'>,
+  userId: string,
+): Promise<boolean> {
+  const owned = await prisma.membership.findMany({
+    where: { userId, role: 'owner', deactivatedAt: null },
+    select: { organizationId: true },
+  });
+  for (const { organizationId } of owned) {
+    const others = await prisma.membership.count({
+      where: { organizationId, role: 'owner', deactivatedAt: null, userId: { not: userId } },
+    });
+    if (others === 0) return true;
+  }
+  return false;
+}
 export const AUTH = Symbol('AUTH');
 
 const DAY_IN_SECONDS = 60 * 60 * 24;
@@ -59,6 +81,48 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
             note: 'O link vale por 1 hora. Se você não criou uma conta na Ordely, ignore esta mensagem.',
           }),
         ),
+    },
+    // Excluir a própria conta (LGPD): o pedido manda um link ao e-mail, e só o link apaga. Quem é
+    // o único Proprietário de uma loja passa o perfil a outra pessoa ou pede a exclusão da loja.
+    user: {
+      deleteUser: {
+        enabled: true,
+        deleteTokenExpiresIn: 60 * 60,
+        sendDeleteAccountVerification: ({ user, url }) =>
+          mailer.send(
+            actionEmail(env.APP_URL, {
+              to: user.email,
+              subject: 'Confirme a exclusão da sua conta na Ordely',
+              title: 'Excluir sua conta',
+              message:
+                'Recebemos um pedido para excluir sua conta. Seu nome, e-mail, senha e acessos são apagados, e você sai de todas as lojas. Os registros das lojas continuam com elas.',
+              details: [{ label: 'Conta', value: user.email }],
+              action: { label: 'Excluir minha conta', url },
+              note: 'O link vale por 1 hora. Se você não pediu, ignore esta mensagem: nada muda.',
+            }),
+          ),
+        beforeDelete: async (user) => {
+          if (await isLastOwner(prisma, user.id)) {
+            throw new APIError('BAD_REQUEST', { code: 'LAST_OWNER', message: LAST_OWNER_MESSAGE });
+          }
+          const memberships = await prisma.membership.findMany({
+            where: { userId: user.id, deactivatedAt: null },
+            select: { organizationId: true },
+          });
+          // Fica na história de cada loja que a pessoa saiu; o nome e o e-mail, não.
+          for (const { organizationId } of memberships) {
+            await prisma.auditEvent.create({
+              data: {
+                organizationId,
+                actorUserId: user.id,
+                action: 'member.account_deleted',
+                entityType: 'user',
+                entityId: user.id,
+              },
+            });
+          }
+        },
+      },
     },
     // O vínculo automático com o Google exige que o e-mail local já esteja verificado (padrão
     // da biblioteca), o que impede alguém de "pré-registrar" o e-mail de outra pessoa.

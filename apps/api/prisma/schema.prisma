@@ -283,6 +283,8 @@ model Customer {
   address        String?
   notes          String?
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz
+  /// Dados pessoais apagados a pedido do titular (LGPD): o cadastro fica, sem nome nem contato.
+  anonymizedAt   DateTime? @map("anonymized_at") @db.Timestamptz
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 

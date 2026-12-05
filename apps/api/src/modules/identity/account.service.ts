@@ -1,10 +1,13 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { IncomingHttpHeaders } from 'node:http';
+import { fromNodeHeaders } from 'better-auth/node';
 import type { MeDto, OrganizationDto, OrganizationInput } from '@ordely/contracts';
 import { entitlements } from '@ordely/domain';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { PrismaService } from '../../infrastructure/prisma.service.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import type { AuthenticatedSession } from './access.js';
+import { AUTH, type Auth, LAST_OWNER_MESSAGE, isLastOwner } from './auth.js';
 import { organizationSelect, toOrganizationDto } from './organization-view.js';
 import { isPlatformAdmin } from './platform-admin.js';
 import { stateOf } from './subscription-access.js';
@@ -16,7 +19,22 @@ export class AccountService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditLog,
     @Inject(ENV) private readonly env: Env,
+    @Inject(AUTH) private readonly auth: Auth,
   ) {}
+
+  /**
+   * Pede a exclusão da própria conta: confere antes se alguma loja ficaria sem Proprietário e,
+   * se não, manda o link de confirmação ao e-mail. Só o link apaga.
+   */
+  async requestDeletion(session: AuthenticatedSession, headers: IncomingHttpHeaders) {
+    if (await isLastOwner(this.prisma, session.user.id)) {
+      throw new ConflictException({ code: 'LAST_OWNER', message: LAST_OWNER_MESSAGE });
+    }
+    await this.auth.api.deleteUser({
+      body: { callbackURL: '/entrar?conta=excluida' },
+      headers: fromNodeHeaders(headers),
+    });
+  }
 
   async me({ user, activeOrganizationId }: AuthenticatedSession): Promise<MeDto> {
     const memberships = await this.prisma.membership.findMany({

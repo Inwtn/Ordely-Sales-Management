@@ -68,7 +68,8 @@ export function CustomerForm({
   const others = sameNumber.data?.items.filter((item) => item.id !== customer?.id) ?? [];
 
   const ask = useConfirm();
-  const editable = useSession().can('sales.write');
+  // Cadastro com os dados apagados (LGPD) não volta a receber dados.
+  const editable = useSession().can('sales.write') && !customer?.anonymized;
   const phoneField = (name: 'phone' | 'whatsapp', label: string) => (
     <Field label={label} error={errors[name]?.message}>
       <Input

@@ -40,6 +40,11 @@ export function SignInForm() {
 
   return (
     <AuthShell title="Entrar" description="Acesse sua conta para continuar.">
+      {params.get('conta') === 'excluida' ? (
+        <p role="status" className="text-[14px] font-semibold">
+          Sua conta foi excluída.
+        </p>
+      ) : null}
       <FormError
         message={
           returnedError

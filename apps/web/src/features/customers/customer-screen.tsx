@@ -11,6 +11,7 @@ import { Facts, KeyFigures } from '@/components/ui/key-figures';
 import { Pagination, useClientPages } from '@/components/ui/pagination';
 import { PageSkeleton } from '@/components/ui/loading';
 import { FulfillmentIndicator } from '@/components/ui/status-indicator';
+import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
 import { ordersApi } from '@/features/orders/api';
 import { amountIn, balanceOf, paymentMethodLabels } from '@/features/orders/labels';
@@ -79,6 +80,17 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
     onError: (error) => notify(error.message, 'error'),
   });
 
+  const ask = useConfirm();
+  const anonymize = useMutation({
+    mutationFn: () => customersApi.anonymize(customer.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+      notify('Dados pessoais apagados.');
+    },
+    onError: (error) => notify(error.message, 'error'),
+  });
+
   const phone = customer.whatsapp ?? customer.phone;
   const balance = overview.data?.receivableMinor ?? null;
   const purchased = overview.data?.purchasedMinor ?? null;
@@ -94,7 +106,15 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
       <PageHeader
         title={customer.name}
         back={{ href: '/clientes', label: 'Clientes' }}
-        description={customer.archived ? 'Arquivado' : phone ? formatPhone(phone) : undefined}
+        description={
+          customer.anonymized
+            ? 'Dados pessoais apagados'
+            : customer.archived
+              ? 'Arquivado'
+              : phone
+                ? formatPhone(phone)
+                : undefined
+        }
         fullActions
         actions={
           <Actions
@@ -117,12 +137,31 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
                 onSelect: () => setSharing(true),
               },
               !!phone && { label: 'WhatsApp', href: whatsappUrl(phone, ''), external: true },
-              { label: selling ? 'Editar' : 'Ver cadastro', onSelect: () => setEditing(true) },
-              selling && {
-                label: customer.archived ? 'Restaurar' : 'Arquivar',
-                disabled: archive.isPending,
-                onSelect: () => archive.mutate(),
+              {
+                label: selling && !customer.anonymized ? 'Editar' : 'Ver cadastro',
+                onSelect: () => setEditing(true),
               },
+              selling &&
+                !customer.anonymized && {
+                  label: customer.archived ? 'Restaurar' : 'Arquivar',
+                  disabled: archive.isPending,
+                  onSelect: () => archive.mutate(),
+                },
+              // A pedido do cliente (LGPD): só quem gerencia a loja, e não tem volta.
+              can('store.manage') &&
+                !customer.anonymized && {
+                  label: 'Apagar dados pessoais',
+                  danger: true,
+                  disabled: anonymize.isPending,
+                  onSelect: async () => {
+                    const sure = await ask({
+                      title: `Apagar os dados de ${customer.name}?`,
+                      text: 'Use quando o cliente pedir a exclusão. Nome, telefones, e-mail, endereço e observações são apagados, e o cadastro fica arquivado como "Cliente removido". Os pedidos e pagamentos continuam. Não há como desfazer.',
+                      confirm: 'Apagar dados pessoais',
+                    });
+                    if (sure) anonymize.mutate();
+                  },
+                },
             ]}
           />
         }
@@ -243,7 +282,10 @@ function Orders({
                 return (
                   <tr key={order.id} className="h-12">
                     <th scope="row" className="w-full text-left font-normal">
-                      <Link href={`/pedidos/${order.number}`} className="font-mono text-accent-text">
+                      <Link
+                        href={`/pedidos/${order.number}`}
+                        className="font-mono text-accent-text"
+                      >
                         #{order.number} · {formatShortDate(new Date(order.createdAt))}
                       </Link>
                     </th>

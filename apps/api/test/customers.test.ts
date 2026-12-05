@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   type Client,
   type TestApp,
+  addMember,
   createOrganization,
   createResource,
   createTestApp,
@@ -43,6 +45,56 @@ describe.skipIf(!databaseUrl)('customers', () => {
     });
     await ana.post('/api/v1/customers').send({ name: '   ' }).expect(400);
     await ana.post('/api/v1/customers').send({ name: 'Ana', email: 'torto' }).expect(400);
+  });
+
+  it('erases a customer’s personal data on request and keeps the orders', async () => {
+    const id = await createResource(ana, 'customers', {
+      name: 'João Silva',
+      phone: '(45) 99988-7766',
+      whatsapp: '(45) 99988-7766',
+      email: 'joao@cliente.dev',
+      address: 'Rua das Flores, 10',
+      notes: 'Prefere Pix',
+    });
+    const productId = await createResource(ana, 'products', { name: 'Fone' });
+    const order = (
+      await ana
+        .post('/api/v1/orders')
+        .set('Idempotency-Key', randomUUID())
+        .send({ customerId: id, items: [{ productId, quantity: 1, unitPriceMinor: '5000' }] })
+        .expect(201)
+    ).body as { id: string; number: number };
+
+    // Sem volta: o Vendedor não pode, quem gerencia a loja pode.
+    const seller = await addMember(context, ana, 'beto@teste.dev', 'seller');
+    await seller.post(`/api/v1/customers/${id}/anonymize`).expect(403);
+    const erased = (await ana.post(`/api/v1/customers/${id}/anonymize`).expect(200)).body as {
+      number: number;
+    };
+    expect(erased).toMatchObject({
+      name: `Cliente removido nº ${erased.number}`,
+      phone: null,
+      whatsapp: null,
+      email: null,
+      address: null,
+      notes: null,
+      archived: true,
+      anonymized: true,
+    });
+    await ana.post(`/api/v1/customers/${id}/anonymize`).expect(409);
+    await ana.patch(`/api/v1/customers/${id}`).send({ phone: '45999887766' }).expect(409);
+    await ana.patch(`/api/v1/customers/${id}`).send({ archived: false }).expect(409);
+
+    // O pedido e o total continuam; nada do que foi apagado é achado pela busca nem guardado.
+    const kept = (await ana.get(`/api/v1/orders/${order.id}`).expect(200)).body;
+    expect(kept).toMatchObject({ totalMinor: '5000', customer: { id, phone: null } });
+    expect(await namesFor({ search: 'joao', status: 'archived' })).toEqual([]);
+    const row = await context.prisma.customer.findUniqueOrThrow({ where: { id } });
+    expect(JSON.stringify(row)).not.toMatch(/João|joao|99988|Flores|Pix/);
+    const events = await context.prisma.auditEvent.findMany({ where: { entityId: id } });
+    expect(events.map((event) => [event.action, event.data])).toEqual([
+      ['customer.anonymized', null],
+    ]);
   });
 
   it('finds names without accents and with one typing mistake', async () => {

@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CustomerDto,
   CustomerInput,
@@ -12,6 +12,7 @@ import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { businessDay } from '../../infrastructure/business-time.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { photoVersionOf } from '../catalog/photo.js';
+import { AuditLog } from '../platform/audit-log.service.js';
 
 /** Quantos produtos a lista mostra de cada cliente. */
 const TOP_PRODUCTS = 3;
@@ -35,6 +36,7 @@ interface CustomerRow {
   address: string | null;
   notes: string | null;
   archivedAt: Date | null;
+  anonymizedAt: Date | null;
 }
 
 const toDto = (row: CustomerRow): CustomerDto => ({
@@ -47,7 +49,17 @@ const toDto = (row: CustomerRow): CustomerDto => ({
   address: row.address,
   notes: row.notes,
   archived: row.archivedAt !== null,
+  anonymized: row.anonymizedAt !== null,
 });
+
+/** O nome que fica no lugar do apagado: os pedidos e o financeiro continuam somando. */
+export const anonymousName = (number: number) => `Cliente removido nº ${number}`;
+
+const anonymizedConflict = () =>
+  new ConflictException({
+    code: 'CUSTOMER_ANONYMIZED',
+    message: 'Os dados deste cliente foram apagados e não podem ser editados.',
+  });
 
 const phoneOf = (value: string | null | undefined) =>
   value === undefined ? undefined : value && normalizePhone(value);
@@ -69,6 +81,7 @@ export class CustomersService {
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrisma,
     private readonly tenant: TenantContext,
+    private readonly audit: AuditLog,
   ) {}
 
   async list(query: CustomerQuery): Promise<{ items: CustomerRowDto[]; total: number }> {
@@ -230,6 +243,7 @@ export class CustomersService {
   async update(id: string, { archived, ...input }: CustomerUpdate): Promise<CustomerDto> {
     const current = await this.prisma.customer.findUnique({ where: { id } });
     if (!current) throw new NotFoundException();
+    if (current.anonymizedAt) throw anonymizedConflict();
     const customer = await this.prisma.customer.update({
       where: { id },
       data: {
@@ -240,5 +254,45 @@ export class CustomersService {
       },
     });
     return toDto(customer);
+  }
+
+  /**
+   * Atende ao titular que pede a exclusão dos dados (LGPD): nome, contatos, endereço e
+   * observações saem, o cadastro fica arquivado com um nome genérico, e os pedidos e pagamentos
+   * continuam, porque a loja precisa deles para as contas. Não tem volta. As anotações livres dos
+   * pedidos não são lidas: se citarem o cliente, a loja apaga à mão (OPERATIONS, LGPD).
+   */
+  async anonymize(id: string): Promise<CustomerDto> {
+    const { organizationId, userId } = this.tenant.require();
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.customer.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException();
+      if (current.anonymizedAt) throw anonymizedConflict();
+      const name = anonymousName(current.number);
+      const now = new Date();
+      const customer = await tx.customer.update({
+        where: { id },
+        data: {
+          name,
+          searchName: searchKey(name),
+          phone: null,
+          whatsapp: null,
+          email: null,
+          address: null,
+          notes: null,
+          archivedAt: current.archivedAt ?? now,
+          anonymizedAt: now,
+        },
+      });
+      // Sem nada do que foi apagado: o histórico guarda só que aconteceu, quando e por quem.
+      await this.audit.record(tx, {
+        organizationId,
+        actorUserId: userId,
+        action: 'customer.anonymized',
+        entityType: 'customer',
+        entityId: id,
+      });
+      return toDto(customer);
+    });
   }
 }

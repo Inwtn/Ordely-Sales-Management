@@ -29,7 +29,7 @@ Quando a loja usa o link de pagamento, a Ordely envia ao Mercado Pago ou à Infi
 Enquanto a conta existir. Depois de um pedido de exclusão, os dados são apagados em até 30 dias, e as cópias de segurança expiram em até mais 30 dias.
 
 ## Seus direitos (LGPD)
-Acesso, correção, exportação, exclusão e informação sobre o tratamento, pelo contato acima. Clientes cadastrados por um vendedor devem procurar o vendedor; nós ajudamos o vendedor a atender.
+Acesso, correção, exportação, exclusão e informação sobre o tratamento, pelo contato acima. Você exclui a própria conta em Conta, "Excluir minha conta". Clientes cadastrados por um vendedor devem procurar o vendedor, que apaga os dados pessoais na ficha do cliente; nós ajudamos o vendedor a atender.
 
 ## Cookies
 Apenas o necessário para manter o acesso. Sem rastreadores de publicidade.

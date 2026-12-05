@@ -81,6 +81,13 @@ A primeira vez é igual: `DATA_ENCRYPTION_KEYS=k1:<nova>` e o passo 3 passa tudo
 
 ## Pedidos de titulares (LGPD)
 
+O que a própria tela já resolve, sem passar por aqui (05/12/2026):
+
+- **Cliente de uma loja** pede a exclusão: a loja usa "Apagar dados pessoais" na ficha do cliente (PRODUCT §6.2).
+- **Pessoa com conta** quer sair: Conta, "Excluir minha conta". Um link vai ao e-mail e só ele apaga, aberto com a pessoa logada, em até 1 hora. Nome, e-mail, senha, sessões e vínculos com as lojas saem; os registros das lojas ficam, e cada loja guarda no histórico que a pessoa saiu, sem nome nem e-mail. Quem é o único Proprietário de uma loja passa o perfil a outra pessoa ou pede a exclusão da loja antes.
+
+A exclusão de uma **organização inteira** segue manual, pelo script abaixo, dentro dos 30 dias prometidos na política de privacidade.
+
 Confirmar a identidade de quem pede (o Proprietário da organização) antes de qualquer passo. Rodar de `apps/api`, com `DATABASE_URL_UNPOOLED` de produção no ambiente, sem gravar a conexão em arquivo:
 
 ```bash

@@ -4,7 +4,9 @@ import {
   APP_URL,
   PASSWORD,
   type TestApp,
+  addMember,
   createClient,
+  createOrganization,
   createTestApp,
   databaseUrl,
   resetDatabase,
@@ -22,6 +24,38 @@ describe.skipIf(!databaseUrl)('authentication', () => {
   });
   beforeEach(() => resetDatabase(context.prisma));
   afterAll(() => context.app.close());
+
+  it('deletes the own account only through the e-mailed link, never leaving a store without owner', async () => {
+    const ana = await signUp(context, 'ana@teste.dev');
+    await createOrganization(ana, 'Loja da Ana');
+    const beto = await addMember(context, ana, 'beto@teste.dev', 'seller');
+    const follow = (client: ReturnType<typeof createClient>, link: URL) =>
+      client.get(`${link.pathname}${link.search}`);
+
+    // A única dona da loja não sai, nem pela rota da biblioteca.
+    expect((await ana.post('/api/v1/account/deletion').expect(409)).body.code).toBe('LAST_OWNER');
+    await ana.post('/api/v1/auth/delete-user').send({ callbackURL: '/' }).expect(200);
+    await follow(ana, context.mailer.linkFor('ana@teste.dev')).expect(400);
+    await ana.get('/api/v1/me').expect(200);
+
+    // Pedir não apaga: só o link, aberto por quem está na conta.
+    await beto.post('/api/v1/account/deletion').expect(202);
+    const link = context.mailer.linkFor('beto@teste.dev');
+    expect(context.mailer.sent.at(-1)!.subject).toBe('Confirme a exclusão da sua conta na Ordely');
+    await beto.get('/api/v1/me').expect(200);
+    await follow(createClient(context), link).expect(404);
+    const done = await follow(beto, link).expect(302);
+    expect(done.headers.location).toBe('/entrar?conta=excluida');
+    await beto.get('/api/v1/me').expect(401);
+    await signIn(createClient(context), 'beto@teste.dev').expect(401);
+    expect(await context.prisma.user.count({ where: { email: 'beto@teste.dev' } })).toBe(0);
+    // A loja guarda que a pessoa saiu, sem o nome nem o e-mail.
+    const left = await context.prisma.auditEvent.findMany({
+      where: { action: 'member.account_deleted' },
+    });
+    expect(left).toHaveLength(1);
+    expect(JSON.stringify(left[0])).not.toContain('beto');
+  });
 
   it('does not sign in before the e-mail is verified', async () => {
     const client = createClient(context);

@@ -10,8 +10,10 @@ import {
   Patch,
   Post,
   Put,
+  Req,
   StreamableFile,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   type AuthOptionsDto,
   type EmailSenderInput,
@@ -59,6 +61,14 @@ export class AccountController {
   @NoTenant()
   me(@CurrentSession() session: AuthenticatedSession) {
     return this.account.me(session);
+  }
+
+  /** Excluir a própria conta: manda o link de confirmação ao e-mail. */
+  @Post('account/deletion')
+  @NoTenant()
+  @HttpCode(HttpStatus.ACCEPTED)
+  requestDeletion(@CurrentSession() session: AuthenticatedSession, @Req() request: Request) {
+    return this.account.requestDeletion(session, request.headers);
   }
 
   @Post('organizations')

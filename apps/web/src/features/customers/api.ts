@@ -31,4 +31,7 @@ export const customersApi = {
   create: async (input: CustomerInput) => customerSchema.parse(await api.post('/customers', input)),
   update: async (id: string, input: CustomerUpdate) =>
     customerSchema.parse(await api.patch(`/customers/${id}`, input)),
+  /** Apaga os dados pessoais a pedido do cliente (LGPD). Não tem volta. */
+  anonymize: async (id: string) =>
+    customerSchema.parse(await api.post(`/customers/${id}/anonymize`)),
 };

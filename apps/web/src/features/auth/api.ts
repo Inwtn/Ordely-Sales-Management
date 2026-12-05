@@ -31,6 +31,8 @@ export const auth = {
     api.get('/auth/get-session', z.object({ session: z.object({ token: z.string() }) })),
   endDevice: (token: string) => api.post('/auth/revoke-session', { token }),
   endOtherDevices: () => api.post('/auth/revoke-other-sessions'),
+  /** Manda ao e-mail o link que apaga a conta; só o link apaga. */
+  requestAccountDeletion: () => api.post('/account/deletion'),
   requestPasswordReset: (email: string) =>
     api.post('/auth/request-password-reset', { email, redirectTo: '/redefinir-senha' }),
   resetPassword: (token: string, newPassword: string) =>
@@ -55,6 +57,8 @@ const MESSAGES: Record<string, string> = {
   CREDENTIAL_ACCOUNT_NOT_FOUND:
     'Sua conta entra com o Google e não tem senha. Para criar uma, use "Esqueci a senha".',
   SESSION_NOT_FRESH: 'Entre de novo para fazer isto.',
+  LAST_OWNER:
+    'Nenhuma outra pessoa é Proprietário de uma das suas lojas. Passe o perfil a alguém em Equipe ou peça a exclusão da loja antes.',
 };
 
 /** Mensagens em português para os erros de acesso. */

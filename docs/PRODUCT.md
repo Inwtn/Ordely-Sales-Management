@@ -175,6 +175,7 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 - **[DECIDIDO]** Pode-se criar um cliente durante a criação do pedido, só com o nome. (02/12/2026) O pedido novo oferece, logo abaixo, o WhatsApp do cliente criado ali, opcional, para o "Enviar proposta" já abrir a conversa.
 - **[DECIDIDO]** Telefone duplicado gera aviso, não bloqueio (familiares podem compartilhar número).
 - **[DECIDIDO]** Clientes com pedidos são arquivados, nunca excluídos.
+- **[DECIDIDO]** (05/12/2026) Quando o cliente pede a exclusão dos dados (LGPD), Proprietário ou Gerente usa "Apagar dados pessoais" na ficha. Nome, telefone, WhatsApp, e-mail, endereço e observações saem, o nome vira "Cliente removido nº N" e o cadastro fica arquivado; pedidos e pagamentos continuam, para as contas da loja. Não tem volta, o cadastro não pode mais ser editado, e o histórico registra só que aconteceu e quem fez. Anotações livres dos pedidos não são varridas: se citarem o cliente, a loja apaga à mão.
 - Valores consolidados (sempre calculados, nunca digitados):
   - **Total comprado**: soma dos totais dos pedidos não cancelados e fora de rascunho.
   - **Saldo devedor**: soma dos saldos desses pedidos.

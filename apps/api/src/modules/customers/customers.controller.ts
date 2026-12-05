@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   type CustomerInput,
   type CustomerQuery,
@@ -41,5 +51,13 @@ export class CustomersController {
     @Body(new ZodPipe(customerUpdateSchema)) input: CustomerUpdate,
   ) {
     return this.customers.update(id, input);
+  }
+
+  /** Exclusão dos dados pessoais a pedido do cliente (LGPD). Sem volta: só quem gerencia a loja. */
+  @Requires('store.manage')
+  @Post(':customerId/anonymize')
+  @HttpCode(HttpStatus.OK)
+  anonymize(@Param('customerId', resourceId) id: string) {
+    return this.customers.anonymize(id);
   }
 }
