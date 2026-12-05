@@ -2,6 +2,8 @@
 export function redactRequestUrl(url: string): string {
   return url
     .replace(/(\/reset-password\/)[^/?]+/, '$1[redacted]')
+    // O token do link de pagamento abre a página do pedido para quem o tiver.
+    .replace(/(\/payment-links\/)[^/?]+/, '$1[redacted]')
     .replace(/([?&](?:token|code|state)=)[^&]+/g, '$1[redacted]');
 }
 

@@ -112,7 +112,7 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Segredos fora do repositório | ✔ variáveis do provedor |
 | Auditoria das operações críticas | ✔ somente inserção |
 | Dependências | ✔ `pnpm audit` na CI e Dependabot |
-| Logs sem cabeçalhos, tokens ou IP | ✔ |
+| Logs sem cabeçalhos, tokens ou IP | ✔ inclusive o token do link de pagamento no caminho (`redact.ts`) |
 | Exportação e exclusão (LGPD) | ✔ script acima, testado |
 | Backup diário e restauração testada | **✘ pendente, severidade alta**: scripts e CI prontos; falta o dono configurar os segredos e fazer o primeiro ensaio real |
 | Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |

@@ -27,6 +27,17 @@ describe('log de requisições', () => {
     });
   });
 
+  it('esconde o token do link de pagamento, mantendo o resto do caminho', () => {
+    const url = (path: string) => serializeRequest({ method: 'GET', url: path, headers: {} }).url;
+    expect(url('/api/v1/public/payment-links/segredoDoLink123/items/2/photo')).toBe(
+      '/api/v1/public/payment-links/[redacted]/items/2/photo',
+    );
+    expect(url('/api/v1/public/payment-links/segredoDoLink123')).toBe(
+      '/api/v1/public/payment-links/[redacted]',
+    );
+    expect(url('/api/v1/orders/abc/payment-link')).toBe('/api/v1/orders/abc/payment-link');
+  });
+
   it('da resposta, grava só o status', () => {
     const response = { statusCode: 302, headers: { location: '/?token=segredo' } };
     expect(serializeResponse(response)).toEqual({ statusCode: 302 });
