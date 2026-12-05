@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { safePath, withReturn } from '@/lib/safe-path';
 import { auth, authErrorMessage, needsSecondFactor } from './api';
 import { AuthShell, FormError } from './auth-shell';
 import { GoogleButton } from './google-button';
+import { LoginDelivery } from './login-workshop';
 
 const schema = z.object({
   email: z.string().trim().pipe(z.email('Informe um e-mail válido.')),
@@ -33,14 +34,60 @@ export function SignInForm() {
     queryClient.clear();
     router.replace(destination);
   };
+  const startedAt = useRef(0);
   const signIn = useMutation({
     mutationFn: ({ email, password }: z.output<typeof schema>) =>
       auth.signIn(email, password, destination),
+    onMutate: () => {
+      setDelivered(false);
+      setNavigationStarted(false);
+    },
     onSuccess: (response) => {
+      // Com a verificação em duas etapas, a sessão só existe depois do código: sem a entrega.
       if (needsSecondFactor(response)) setSecondStep(true);
-      else enter();
+      else queryClient.clear();
     },
   });
+  const [delivered, setDelivered] = useState(false);
+  const [navigationStarted, setNavigationStarted] = useState(false);
+  const [navigating, startNavigation] = useTransition();
+  const { reset: resetSignIn } = signIn;
+  const [googlePending, setGooglePending] = useState(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const signedIn = signIn.isSuccess && !secondStep;
+  const busy = signIn.isPending || signedIn || googlePending;
+
+  // A caixa da entrega leva cerca de 740 ms até a porta; a navegação começa depois dela.
+  useEffect(() => {
+    if (!signedIn) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const travelRemaining = reduced
+      ? 0
+      : Math.max(0, 740 - (performance.now() - startedAt.current));
+    const delivery = window.setTimeout(() => setDelivered(true), travelRemaining);
+    const navigation = window.setTimeout(
+      () => {
+        setNavigationStarted(true);
+        startNavigation(() => router.replace(destination));
+      },
+      travelRemaining + (reduced ? 0 : 320),
+    );
+
+    return () => {
+      window.clearTimeout(delivery);
+      window.clearTimeout(navigation);
+    };
+  }, [destination, router, signedIn, startNavigation]);
+
+  useEffect(() => {
+    if (!navigationStarted || navigating) return;
+    resetSignIn();
+  }, [navigationStarted, navigating, resetSignIn]);
+
+  useEffect(() => {
+    if (signIn.isError) submitButton.current?.focus();
+  }, [signIn.isError]);
+
   const returnedError = params.get('error');
   const { errors } = form.formState;
 
@@ -58,59 +105,73 @@ export function SignInForm() {
   }
 
   return (
-    <AuthShell title="Entrar" description="Acesse sua conta para continuar.">
-      {params.get('conta') === 'excluida' ? (
-        <p role="status" className="text-[14px] font-semibold">
-          Sua conta foi excluída.
-        </p>
-      ) : null}
-      <FormError
-        message={
-          returnedError
-            ? 'Não foi possível entrar com o Google. Se você já tem conta com este e-mail, entre com a senha.'
-            : null
-        }
-      />
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={form.handleSubmit((values) => signIn.mutate(values))}
+    <>
+      <AuthShell
+        title="Entrar"
+        description="Acesse sua conta para continuar."
+        workshop
+        inert={busy}
       >
-        <Field label="E-mail" error={errors.email?.message}>
-          <Input
-            type="email"
-            autoComplete="email"
-            spellCheck={false}
-            aria-invalid={Boolean(errors.email)}
-            {...form.register('email')}
-          />
-        </Field>
-        <Field label="Senha" error={errors.password?.message}>
-          <Input
-            type="password"
-            autoComplete="current-password"
-            aria-invalid={Boolean(errors.password)}
-            {...form.register('password')}
-          />
-        </Field>
-        <FormError message={signIn.error ? authErrorMessage(signIn.error) : null} />
-        <Button type="submit" variant="primary" disabled={signIn.isPending}>
-          {signIn.isPending ? 'Entrando…' : 'Entrar'}
-        </Button>
-      </form>
-      <GoogleButton callbackURL={destination} />
-      <p className="flex flex-wrap justify-between gap-2 text-[13px]">
-        <Link href="/esqueci-senha" className="py-2 font-semibold text-accent-text">
-          Esqueci a senha
-        </Link>
-        <Link
-          href={withReturn('/criar-conta', destination)}
-          className="py-2 font-semibold text-accent-text"
+        {params.get('conta') === 'excluida' ? (
+          <p role="status" className="text-[14px] font-semibold">
+            Sua conta foi excluída.
+          </p>
+        ) : null}
+        <FormError
+          message={
+            returnedError
+              ? 'Não foi possível entrar com o Google. Se você já tem conta com este e-mail, entre com a senha.'
+              : null
+          }
+        />
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            // A entrega conta o tempo desde o envio, para a caixa nunca chegar antes da hora.
+            startedAt.current = performance.now();
+            return form.handleSubmit((values) => {
+              if (!busy) signIn.mutate(values);
+            })(event);
+          }}
         >
-          Criar conta
-        </Link>
-      </p>
-    </AuthShell>
+          <Field label="E-mail" error={errors.email?.message}>
+            <Input
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              aria-invalid={Boolean(errors.email)}
+              {...form.register('email')}
+            />
+          </Field>
+          <Field label="Senha" error={errors.password?.message}>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+              {...form.register('password')}
+            />
+          </Field>
+          <FormError message={signIn.error ? authErrorMessage(signIn.error) : null} />
+          <Button ref={submitButton} type="submit" variant="primary" disabled={busy}>
+            {signIn.isPending ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+        <GoogleButton callbackURL={destination} onPendingChange={setGooglePending} />
+        <p className="flex flex-wrap justify-between gap-2 text-[13px]">
+          <Link href="/esqueci-senha" className="py-2 font-semibold text-accent-text">
+            Esqueci a senha
+          </Link>
+          <Link
+            href={withReturn('/criar-conta', destination)}
+            className="py-2 font-semibold text-accent-text"
+          >
+            Criar conta
+          </Link>
+        </p>
+      </AuthShell>
+      {busy ? <LoginDelivery delivered={delivered} /> : null}
+    </>
   );
 }
 
@@ -131,6 +192,7 @@ function SecondFactor({ onDone, onRestart }: { onDone: () => void; onRestart: ()
   }
   return (
     <AuthShell
+      workshop
       title="Verificação em duas etapas"
       description={
         backup
