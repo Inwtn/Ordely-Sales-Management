@@ -119,11 +119,13 @@ function CustomerView({ customer }: { customer: CustomerDto }) {
         actions={
           <Actions
             actions={[
-              selling && {
-                label: 'Novo pedido',
-                primary: true,
-                href: `/pedidos/novo?cliente=${customer.id}`,
-              },
+              // Cliente arquivado não recebe pedido novo (a API recusa): restaurar vem antes.
+              selling &&
+                !customer.archived && {
+                  label: 'Novo pedido',
+                  primary: true,
+                  href: `/pedidos/novo?cliente=${customer.id}`,
+                },
               // Um valor só pode pagar vários pedidos: a folha reparte entre eles.
               selling &&
                 owes && {

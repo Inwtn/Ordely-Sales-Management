@@ -326,7 +326,7 @@ function SetupKey({ uri }: { uri: string }) {
       )}
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-[13px] text-text-muted">Chave</span>
-        <code className="font-mono text-[14px] break-all">{key.match(/.{1,4}/g)?.join(' ')}</code>
+        <code className="font-mono text-[14px] break-words">{key.match(/.{1,4}/g)?.join(' ')}</code>
         <a href={uri} className="py-2 text-[13px] font-semibold text-accent-text">
           Abrir no aplicativo deste aparelho
         </a>
