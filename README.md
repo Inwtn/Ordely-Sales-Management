@@ -140,3 +140,5 @@ Testes de navegador: depois de `pnpm build` e das migrations, rode `pnpm --filte
 | [docs/ROADMAP.md](docs/ROADMAP.md)           | Entregas e critérios de aceite                                  |
 
 Esses documentos são a fonte de verdade do projeto, para pessoas e agentes de IA.
+
+Para abrir um pull request a partir de um fork, siga o [CONTRIBUTING.md](CONTRIBUTING.md).
