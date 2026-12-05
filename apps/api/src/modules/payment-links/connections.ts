@@ -24,7 +24,10 @@ export const providerMissing = () =>
   });
 
 /** A conta da loja (a do contexto) no provedor. */
-export async function connectionOf(prisma: TenantPrisma, provider: PaymentProvider) {
+export async function connectionOf(
+  prisma: Pick<TenantPrisma, 'paymentConnection'>,
+  provider: PaymentProvider,
+) {
   const found = await prisma.paymentConnection.findFirst({ where: { provider } });
   if (!found) throw providerMissing();
   return found;
@@ -36,29 +39,56 @@ export async function mercadoPagoToken(
   api: MercadoPagoApi,
   env: Env,
 ): Promise<string> {
-  const connection = await connectionOf(prisma, 'mercadopago');
-  const { organizationId } = connection;
-  const secret = JSON.parse(
-    open(connection.secret ?? '', keyRingOf(env), PURPOSE, organizationId),
-  ) as MercadoPagoSecret;
-  const expiring =
-    connection.expiresAt && connection.expiresAt.getTime() - Date.now() < RENEW_BEFORE_MS;
-  if (!expiring || !secret.refreshToken) return secret.accessToken;
+  const read = (connection: Awaited<ReturnType<typeof connectionOf>>) => {
+    const secret = JSON.parse(
+      open(connection.secret ?? '', keyRingOf(env), PURPOSE, connection.organizationId),
+    ) as MercadoPagoSecret;
+    const expiring =
+      connection.expiresAt !== null &&
+      connection.expiresAt.getTime() - Date.now() < RENEW_BEFORE_MS;
+    return { secret, renew: expiring && secret.refreshToken !== null };
+  };
+  const first = read(await connectionOf(prisma, 'mercadopago'));
+  if (!first.renew) return first.secret.accessToken;
 
-  const tokens = await api.refresh(secret.refreshToken);
-  await prisma.paymentConnection.update({
-    where: { id: connection.id },
-    data: {
-      secret: sealTokens(
-        {
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken ?? secret.refreshToken,
+  // O token de renovação vale uma vez: duas renovações juntas, uma perderia a conexão. A trava
+  // na linha faz a segunda esperar e usar o token que a primeira gravou.
+  return prisma.$transaction(
+    async (tx) => {
+      const connection = await connectionOf(tx, 'mercadopago');
+      await tx.$queryRaw`
+        SELECT id FROM payment_connections
+        WHERE organization_id = ${connection.organizationId}::uuid AND id = ${connection.id}::uuid
+        FOR UPDATE`;
+      const locked = await tx.paymentConnection.findFirstOrThrow({ where: { id: connection.id } });
+      const { secret, renew } = read(locked);
+      if (!renew) return secret.accessToken;
+      let tokens: Awaited<ReturnType<MercadoPagoApi['refresh']>>;
+      try {
+        tokens = await api.refresh(secret.refreshToken!);
+      } catch (error) {
+        // Ainda faltam dias para vencer: usa o token atual e tenta renovar na próxima vez.
+        if (locked.expiresAt && locked.expiresAt.getTime() > Date.now()) {
+          return secret.accessToken;
+        }
+        throw error;
+      }
+      await tx.paymentConnection.update({
+        where: { id: locked.id },
+        data: {
+          secret: sealTokens(
+            {
+              accessToken: tokens.accessToken,
+              refreshToken: tokens.refreshToken ?? secret.refreshToken,
+            },
+            env,
+            locked.organizationId,
+          ),
+          expiresAt: new Date(Date.now() + tokens.expiresIn * 1000),
         },
-        env,
-        organizationId,
-      ),
-      expiresAt: new Date(Date.now() + tokens.expiresIn * 1000),
+      });
+      return tokens.accessToken;
     },
-  });
-  return tokens.accessToken;
+    { timeout: 20_000 },
+  );
 }

@@ -348,6 +348,37 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     expect(refunded.payments.map((item) => item.amountMinor).sort()).toEqual(['-4000', '4000']);
   });
 
+  it('renews the Mercado Pago token once, even with two payments at once', async () => {
+    const { url } = (
+      await ana.post('/api/v1/payment-providers/mercadopago/authorization').expect(201)
+    ).body as { url: string };
+    const state = new URL(url).searchParams.get('state')!;
+    await visitor()
+      .get(`/api/v1/payment-providers/mercadopago/callback?code=codigo-bom&state=${state}`)
+      .expect(302);
+    const expiring = () =>
+      context.prisma.paymentConnection.updateMany({
+        data: { expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+      });
+    await expiring();
+    const token = tokenOf(await createLink(ana, order, { amountMinor: '4000' }));
+    const [a, b] = await Promise.all([
+      checkout(token),
+      checkout(token).set('X-Forwarded-For', '203.0.113.60'),
+    ]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(context.mercadoPago.refreshes).toEqual(['TG-renova']);
+    expect(context.mercadoPago.preferences.at(-1)!.accessToken).toBe('APP_USR-renovado-1');
+
+    // Sem conseguir renovar, o token atual ainda vale até vencer.
+    await expiring();
+    context.mercadoPago.refreshFailing = true;
+    const later = tokenOf(await createLink(ana, order, { amountMinor: '3000' }));
+    await checkout(later).set('X-Forwarded-For', '203.0.113.61').expect(201);
+    expect(context.mercadoPago.preferences.at(-1)!.accessToken).toBe('APP_USR-renovado-1');
+    context.mercadoPago.refreshFailing = false;
+  });
+
   it('keeps one store’s link away from another store', async () => {
     await connectInfinitePay().expect(200);
     const beto = await signUp(context, 'beto@teste.dev');

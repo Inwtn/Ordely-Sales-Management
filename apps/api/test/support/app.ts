@@ -74,8 +74,20 @@ export class MemoryMercadoPago {
     if (code !== 'codigo-bom') return Promise.reject(new PaymentGatewayError('MP', 400));
     return Promise.resolve(this.tokens);
   }
-  refresh(): Promise<MercadoPagoTokens> {
-    return Promise.resolve(this.tokens);
+  /** Os tokens de renovação usados; cada um vale uma vez, como no Mercado Pago. */
+  readonly refreshes: string[] = [];
+  refreshFailing = false;
+  refresh(refreshToken: string): Promise<MercadoPagoTokens> {
+    if (this.refreshFailing || this.refreshes.includes(refreshToken)) {
+      return Promise.reject(new PaymentGatewayError('MP', 400));
+    }
+    this.refreshes.push(refreshToken);
+    const n = this.refreshes.length;
+    return Promise.resolve({
+      ...this.tokens,
+      accessToken: `APP_USR-renovado-${n}`,
+      refreshToken: `TG-renova-${n}`,
+    });
   }
   createPreference(
     accessToken: string,
