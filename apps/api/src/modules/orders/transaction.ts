@@ -28,8 +28,17 @@ export type LockedOrder = Awaited<ReturnType<typeof lockOrder>>;
  * e dos pagamentos, na transação da operação que os mudou (DOMAIN_MODEL §5).
  */
 export async function recalculateOrder(tx: Transaction, orderId: string): Promise<void> {
+  // A leitura passa pelo filtro da organização; o SQL cru da trava repete o filtro, como em
+  // `lockOrder`, para nunca travar o pedido de outra loja.
+  const { organizationId } = await tx.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: { organizationId: true },
+  });
   // Trava antes de ler: um pagamento simultâneo não pode ficar de fora da conta.
-  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`
+    SELECT id FROM orders
+    WHERE organization_id = ${organizationId}::uuid AND id = ${orderId}::uuid
+    FOR UPDATE`;
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
     include: { items: true, payments: true },
