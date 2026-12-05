@@ -49,19 +49,6 @@ export const PLANS: Readonly<Record<PlanId, PlanSpec>> = {
   },
 };
 
-/** Mensal ou anual; o anual sai por dez mensalidades, com dois meses grátis (PRODUCT §6.12). */
-export const BILLING_PERIODS = ['monthly', 'annual'] as const;
-export type BillingPeriod = (typeof BILLING_PERIODS)[number];
-export const ANNUAL_MONTHS_CHARGED = 10n;
-
-/** Quanto se paga por período, em centavos de real. */
-export const pricePerPeriod = (plan: PlanSpec, period: BillingPeriod): bigint =>
-  period === 'annual' ? plan.priceMonthlyMinor * ANNUAL_MONTHS_CHARGED : plan.priceMonthlyMinor;
-
-/** O anual dividido por doze, sem a fração de centavo: o que ele custa por mês. */
-export const monthlyEquivalent = (plan: PlanSpec, period: BillingPeriod): bigint =>
-  period === 'annual' ? pricePerPeriod(plan, 'annual') / 12n : plan.priceMonthlyMinor;
-
 /**
  * `pilot`: quem participa do piloto não paga e tem tudo liberado, sem limites. É também o que
  * toda loja é enquanto a cobrança não existe.

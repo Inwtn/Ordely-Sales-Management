@@ -13,7 +13,6 @@ export function SettingsHeader() {
   const tabs = [
     ...(can('store.manage') ? [{ href: '/configuracoes', label: 'Loja' }] : []),
     ...(can('team.manage') ? [{ href: '/configuracoes/equipe', label: 'Equipe' }] : []),
-    { href: '/configuracoes/plano', label: 'Plano' },
     {
       href: can('store.manage') ? '/configuracoes/conta' : '/configuracoes',
       label: 'Minha conta',

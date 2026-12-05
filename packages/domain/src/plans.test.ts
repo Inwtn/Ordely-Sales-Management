@@ -5,10 +5,8 @@ import {
   type SubscriptionState,
   entitlements,
   hasFeature,
-  monthlyEquivalent,
   ordersLimit,
   planAllows,
-  pricePerPeriod,
 } from './plans.js';
 
 const NOW = new Date('2026-12-10T12:00:00Z');
@@ -98,18 +96,5 @@ describe('plans (PRODUCT §6.12)', () => {
       percent: null,
       blockedFrom: null,
     });
-  });
-});
-
-describe('preço por período', () => {
-  it('o anual custa dez mensalidades: dois meses grátis', () => {
-    expect(pricePerPeriod(PLANS.professional, 'monthly')).toBe(5_900n);
-    expect(pricePerPeriod(PLANS.professional, 'annual')).toBe(59_000n);
-  });
-
-  it('o anual por mês descarta a fração de centavo', () => {
-    // R$ 290,00 / 12 = R$ 24,1666…
-    expect(monthlyEquivalent(PLANS.essential, 'annual')).toBe(2_416n);
-    expect(monthlyEquivalent(PLANS.essential, 'monthly')).toBe(2_900n);
   });
 });

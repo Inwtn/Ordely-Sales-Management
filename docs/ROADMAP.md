@@ -354,8 +354,6 @@ O que o piloto ia responder sai do uso real, sem uma etapa própria:
 
 **Estado (01/12/2026):** feita a parte que não depende do provedor de cobrança: tabela `subscriptions`, planos e limites verificados no servidor (pessoas, pedidos por mês, recursos), modo somente leitura, avisos na interface, seção Plano nas configurações, exportação dos dados da loja e a administração da plataforma (`/admin`, só para os e-mails de `PLATFORM_ADMIN_EMAILS`). Lojas existentes seguem gratuitas (tudo liberado). Faltam, e entram com a E11 e com plano pago: teste com cartão, cobrança, troca e cancelamento no provedor e o aviso do provedor que atualiza a situação (hoje, a administração muda a situação à mão).
 
-**Estado (05/12/2026):** as telas da assinatura estão prontas em `/configuracoes/plano`: meu plano com situação e próxima cobrança, os planos lado a lado (mensal e anual), assinar, trocar e cancelar, e como funciona a cobrança. Os botões chamam `POST /subscription/checkout` e `POST /subscription/cancel`, que ainda não existem no servidor: ficam desligados enquanto `billingActive` é falso. Falta a cobrança de verdade no Mercado Pago (assinatura recorrente, T4), na conta do CPF do dono do projeto.
-
 **Dependências:** E9 · T4 · plano pago de hospedagem · dados da empresa que vai faturar.
 
 **Critérios de aceite**

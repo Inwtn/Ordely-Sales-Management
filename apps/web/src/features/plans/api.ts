@@ -1,21 +1,10 @@
-import {
-  type CancelInput,
-  type CheckoutInput,
-  checkoutResultSchema,
-  subscriptionSchema,
-} from '@ordely/contracts';
+import { subscriptionSchema } from '@ordely/contracts';
 import { api } from '@/lib/api';
 
 export const SUBSCRIPTION_KEY = ['subscription'] as const;
 
 export const plansApi = {
   subscription: () => api.get('/subscription', subscriptionSchema),
-  /** Assinar ou trocar de plano: devolve a página de pagamento do Mercado Pago. */
-  checkout: async (input: CheckoutInput) =>
-    checkoutResultSchema.parse(await api.post('/subscription/checkout', input)),
-  cancel: async (input: CancelInput) => {
-    await api.post('/subscription/cancel', input);
-  },
 };
 
 /** Baixa o arquivo com os dados da loja. Vale também com a assinatura vencida. */
