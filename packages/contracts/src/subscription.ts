@@ -1,10 +1,11 @@
-import { FEATURES, PLAN_IDS, SUBSCRIPTION_STATUSES } from '@ordely/domain';
+import { BILLING_PERIODS, FEATURES, PLAN_IDS, SUBSCRIPTION_STATUSES } from '@ordely/domain';
 import { z } from 'zod';
 
 export const planIdSchema = z.enum(PLAN_IDS);
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 export const featureSchema = z.enum(FEATURES);
 export const accessModeSchema = z.enum(['full', 'read_only']);
+export const billingPeriodSchema = z.enum(BILLING_PERIODS);
 
 /** O mínimo que a interface precisa em toda tela: o que o plano libera e se a loja só lê. */
 export const subscriptionSummarySchema = z.object({
@@ -75,3 +76,16 @@ export const adminSubscriptionUpdateSchema = z
   })
   .refine((input) => Object.keys(input).length > 0, 'Informe o que mudar.');
 export type AdminSubscriptionUpdate = z.infer<typeof adminSubscriptionUpdateSchema>;
+
+/**
+ * Assinar ou trocar de plano. A resposta leva à página de pagamento do provedor de cobrança
+ * (Mercado Pago), onde o cartão é digitado; a Ordely nunca o recebe (PRODUCT §6.12).
+ */
+export const checkoutInputSchema = z.object({ plan: planIdSchema, period: billingPeriodSchema });
+export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
+export const checkoutResultSchema = z.object({ url: z.url() });
+
+export const CANCEL_REASONS = ['price', 'missing', 'stopped', 'other'] as const;
+/** O motivo é opcional e só serve para a Ordely entender quem sai. */
+export const cancelInputSchema = z.object({ reason: z.enum(CANCEL_REASONS).nullable() });
+export type CancelInput = z.infer<typeof cancelInputSchema>;
