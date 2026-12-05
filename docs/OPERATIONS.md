@@ -116,6 +116,7 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Exportação e exclusão (LGPD) | ✔ script acima, testado |
 | Backup diário e restauração testada | **✘ pendente, severidade alta**: scripts e CI prontos; falta o dono configurar os segredos e fazer o primeiro ensaio real |
 | Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |
+| Verificação em duas etapas para quem usa o Ordely | ✔ opcional, em Minha conta (aplicativo autenticador e códigos de reserva). Torná-la obrigatória para Proprietários é decisão do dono |
 | Autenticação em dois fatores nas contas de operação (Vercel, GitHub, Neon e a conta Gmail que envia os e-mails) | ✘ pendente, a cargo do dono |
 
 `script-src` só aceita scripts com o nonce de cada página (gerado em `apps/web/src/proxy.ts`), então as páginas são geradas no servidor a cada pedido. `'unsafe-inline'` ficou só em `style-src`, que não executa código.

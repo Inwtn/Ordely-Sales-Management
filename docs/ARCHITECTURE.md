@@ -155,7 +155,7 @@ SQL cru (locks, relatórios) usa só template tags parametrizadas e filtra a org
 
 **Sessão:** cookie `httpOnly`, `SameSite=Lax` e `Secure` em HTTPS, com a sessão no banco (revogável), válida por 30 dias e renovada com o uso. Sem JWT no navegador.
 
-**Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`), abaixo do formulário de e-mail e senha.
+**Contas:** senha com pelo menos 10 caracteres; e-mail verificado é obrigatório para entrar; trocar a senha encerra as outras sessões. **Verificação em duas etapas** opcional (plugin `twoFactor`): em Minha conta, com a senha, a pessoa liga o aplicativo autenticador (TOTP) e recebe 10 códigos de reserva; ligar só vale depois de confirmar um código. Daí em diante, entrar com e-mail e senha devolve `twoFactorRedirect` sem sessão, e a sessão só nasce em `/two-factor/verify-totp` ou `/two-factor/verify-backup-code` (vale 10 minutos; depois de 5 códigos errados, é preciso entrar de novo). O segredo e os códigos ficam cifrados pela biblioteca com `AUTH_SECRET` (tabela `two_factors`). Quem entra pelo Google usa a verificação do Google. O login com Google só se vincula a uma conta existente se o e-mail dela estiver verificado. O botão aparece apenas quando as credenciais existem (`GET /auth-options`), abaixo do formulário de e-mail e senha.
 
 **Autorização**, em guards globais nesta ordem:
 - `OriginGuard`: escrita só a partir da origem do web (proteção contra CSRF), salvo as rotas com chave de API, que vêm de um servidor;

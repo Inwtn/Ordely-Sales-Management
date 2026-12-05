@@ -2,6 +2,7 @@ import { PASSWORD_MIN_LENGTH } from '@ordely/contracts';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { twoFactor } from 'better-auth/plugins/two-factor';
 import { actionEmail } from '../../infrastructure/email-template.js';
 import type { Env } from '../../infrastructure/env.js';
 import type { Mailer } from '../../infrastructure/mailer.js';
@@ -156,6 +157,9 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
         },
       },
     },
+    // Segundo fator opcional: aplicativo autenticador e códigos de reserva. Vale para entrar com
+    // senha; quem entra com o Google usa a verificação em duas etapas do Google.
+    plugins: [twoFactor({ issuer: 'Ordely' })],
     // Contador no banco, compartilhado entre instâncias (ARCHITECTURE.md §6).
     rateLimit: {
       enabled: true,

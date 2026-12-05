@@ -77,7 +77,13 @@ export const switchOrganizationSchema = z.object({ organizationId: z.uuid() });
 export type SwitchOrganizationInput = z.infer<typeof switchOrganizationSchema>;
 
 export const meSchema = z.object({
-  user: z.object({ id: z.uuid(), name: z.string(), email: z.string() }),
+  user: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.string(),
+    /** Entrar com senha pede também o código do aplicativo autenticador. */
+    twoFactorEnabled: z.boolean(),
+  }),
   organizations: z.array(
     organizationSchema.extend({ role: roleSchema, subscription: subscriptionSummarySchema }),
   ),

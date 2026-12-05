@@ -146,6 +146,7 @@ Estoque com contagem, estoque mínimo, depósitos e inventário · recebimento o
 - **[DECIDIDO]** Toda organização tem pelo menos um Proprietário ativo.
 - **[DECIDIDO]** (29/11/2026) Só um Proprietário dá ou tira o perfil de Proprietário, ou mexe em quem o tem. Um Gerente cuida das demais pessoas.
 - **[DECIDIDO]** (29/11/2026) E-mails saem sem domínio próprio: por um Gmail padrão da Ordely, com o nome da loja nos convites, ou pelo Gmail que o Proprietário conectar. Confirmação de conta e recuperação de senha saem sempre pelo padrão. Todo convite também pode ser copiado ou enviado pelo WhatsApp.
+- **[DECIDIDO]** (05/12/2026) Cada pessoa pode ligar a **verificação em duas etapas** em Minha conta: entrar com e-mail e senha passa a pedir o código de um aplicativo autenticador, ou um dos 10 códigos de reserva (cada um vale uma vez). É opcional para todos os perfis; torná-la obrigatória para o Proprietário fica para decisão futura.
 - **[DECIDIDO]** (29/11/2026) **Desativar** tira o acesso na hora e mantém o histórico com o nome da pessoa; dá para reativar, ou convidar de novo.
 - **[DECIDIDO]** (28/11/2026, E9) Cada pessoa tem um perfil, e **qualquer perfil pode ser dado a várias pessoas**, inclusive o de Proprietário (sócios com acesso total). O limite é o número de pessoas do plano (seção 6.12).
 - **[DECIDIDO]** (28/11/2026, E9) Quatro perfis no lugar de "Membro":

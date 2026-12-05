@@ -45,6 +45,10 @@ export class AccountService {
     const subscriptions = await this.prisma.subscription.findMany({
       where: { organizationId: { in: memberships.map(({ organization }) => organization.id) } },
     });
+    const account = await this.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { twoFactorEnabled: true },
+    });
     const now = new Date();
     const organizations = memberships.map(({ role, organization }) => {
       const state = stateOf(
@@ -63,7 +67,12 @@ export class AccountService {
       };
     });
     return {
-      user: { id: user.id, name: user.name, email: user.email },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        twoFactorEnabled: account.twoFactorEnabled,
+      },
       platformAdmin: isPlatformAdmin(this.env, user),
       organizations,
       activeOrganizationId: organizations.some((o) => o.id === activeOrganizationId)
