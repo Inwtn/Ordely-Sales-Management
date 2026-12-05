@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAwesomeQuotes } from './market-quotes.js';
+import { parseAwesomeQuotes, plausibleQuotes } from './market-quotes.js';
 
 describe('parseAwesomeQuotes', () => {
   it('reads the selling price of commercial and tourism quotes', () => {
@@ -44,5 +44,43 @@ describe('parseAwesomeQuotes', () => {
       }),
     ).toEqual([]);
     expect(parseAwesomeQuotes('erro')).toEqual([]);
+  });
+});
+
+describe('plausibleQuotes', () => {
+  const now = new Date('2026-12-05T15:00:00Z');
+  const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000);
+  const stored = [
+    {
+      currency: 'USD',
+      quoteCurrency: 'BRL',
+      kind: 'commercial',
+      rate: '5.65',
+      quotedAt: hoursAgo(1),
+    },
+    {
+      currency: 'ARS',
+      quoteCurrency: 'BRL',
+      kind: 'commercial',
+      rate: '0.0060',
+      quotedAt: hoursAgo(100),
+    },
+  ];
+  const usd = (rate: string, quotedAt = now) =>
+    ({ currency: 'USD', quoteCurrency: 'BRL', kind: 'commercial', rate, quotedAt }) as const;
+
+  it('keeps normal moves and new pairs', () => {
+    const fresh = [usd('5.90'), { ...usd('6.04'), kind: 'tourism' as const }];
+    expect(plausibleQuotes(fresh, stored, now)).toEqual({ accepted: fresh, rejected: [] });
+  });
+
+  it('ignores a quote that doubles, halves, comes from the future or is older', () => {
+    const odd = [usd('11.40'), usd('2.80'), usd('5.70', hoursAgo(-1)), usd('5.70', hoursAgo(2))];
+    expect(plausibleQuotes(odd, stored, now)).toEqual({ accepted: [], rejected: odd });
+  });
+
+  it('accepts a big move once the stored quote is days old', () => {
+    const devalued = { ...usd('0.0030'), currency: 'ARS' };
+    expect(plausibleQuotes([devalued], stored, now).accepted).toEqual([devalued]);
   });
 });

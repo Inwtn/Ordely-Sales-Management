@@ -51,6 +51,51 @@ export function parseAwesomeQuotes(body: unknown): FetchedQuote[] {
   return quotes;
 }
 
+/** Quanto uma cotação pode mudar de uma leitura para outra sem parecer erro da fonte. */
+const MAX_JUMP = 2;
+/** Depois disto sem cotação aceita, a nova vale mesmo com um salto grande (desvalorização real). */
+const TRUST_STORED_FOR_MS = 3 * 24 * 60 * 60 * 1000;
+/** Folga para relógios diferentes; uma cotação mais no futuro que isso é descartada. */
+const CLOCK_SKEW_MS = 10 * 60 * 1000;
+
+interface StoredQuote {
+  readonly currency: string;
+  readonly quoteCurrency: string;
+  readonly kind: string;
+  readonly rate: { toString(): string };
+  readonly quotedAt: Date;
+}
+
+/**
+ * Descarta o que parece erro da fonte: cotação do futuro, mais antiga que a guardada, ou que
+ * dobra ou cai à metade da guardada nos últimos dias. A guardada continua valendo, com a hora
+ * dela, e o descarte vai para o log.
+ */
+export function plausibleQuotes(
+  fetched: readonly FetchedQuote[],
+  stored: readonly StoredQuote[],
+  now: Date,
+): { accepted: FetchedQuote[]; rejected: FetchedQuote[] } {
+  const accepted: FetchedQuote[] = [];
+  const rejected: FetchedQuote[] = [];
+  for (const quote of fetched) {
+    const previous = stored.find(
+      (row) =>
+        row.currency === quote.currency &&
+        row.quoteCurrency === quote.quoteCurrency &&
+        row.kind === quote.kind,
+    );
+    const future = quote.quotedAt.getTime() > now.getTime() + CLOCK_SKEW_MS;
+    const older = previous !== undefined && quote.quotedAt < previous.quotedAt;
+    const ratio = previous ? Number(quote.rate) / Number(previous.rate.toString()) : 1;
+    const recent =
+      previous !== undefined && now.getTime() - previous.quotedAt.getTime() < TRUST_STORED_FOR_MS;
+    const jump = recent && !(ratio <= MAX_JUMP && ratio >= 1 / MAX_JUMP);
+    (future || older || jump ? rejected : accepted).push(quote);
+  }
+  return { accepted, rejected };
+}
+
 /** A fonte das cotações. O endereço é fixo: nada que a loja informe decide para onde vai. */
 @Injectable()
 export class QuoteFeed {
@@ -112,8 +157,16 @@ export class MarketQuotes {
 
   private async refresh(now: Date): Promise<void> {
     try {
-      const quotes = await this.feed.fetch();
-      if (quotes.length === 0) throw new Error('The quote feed returned no quotes');
+      const fetched = await this.feed.fetch();
+      if (fetched.length === 0) throw new Error('The quote feed returned no quotes');
+      const stored = await this.prisma.marketQuote.findMany();
+      const { accepted: quotes, rejected } = plausibleQuotes(fetched, stored, now);
+      for (const quote of rejected) {
+        this.logger.warn(
+          `Ignored an implausible ${quote.kind} quote for ${quote.currency}-${quote.quoteCurrency}: ${quote.rate}`,
+        );
+      }
+      if (quotes.length === 0) throw new Error('The quote feed returned no plausible quotes');
       await this.prisma.$transaction(
         quotes.map((quote) =>
           this.prisma.marketQuote.upsert({
