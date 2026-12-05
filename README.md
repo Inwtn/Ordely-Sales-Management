@@ -141,4 +141,4 @@ Testes de navegador: depois de `pnpm build` e das migrations, rode `pnpm --filte
 
 Esses documentos são a fonte de verdade do projeto, para pessoas e agentes de IA.
 
-Para abrir um pull request a partir de um fork, siga o [CONTRIBUTING.md](CONTRIBUTING.md).
+Para contribuir com código, siga o [CONTRIBUTING.md](CONTRIBUTING.md).

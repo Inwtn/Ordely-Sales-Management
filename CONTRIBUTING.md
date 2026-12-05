@@ -1,33 +1,34 @@
 # Como contribuir
 
-Para quem abre pull requests a partir de um fork. Seguir estes passos evita que o PR fique parado.
+Quem tem acesso de escrita ao repositório envia direto para a `main`, sem pull request. A `main` é publicada em produção a cada envio.
 
-## Antes de começar
-
-1. Atualize a `main` do seu fork com a do projeto (no GitHub, **Sync fork**).
-2. Crie um branch para a mudança, com um nome curto (`feat/tela-de-login`). Não abra o PR a partir da `main` do fork.
-3. Um PR por mudança. Se um PR novo substitui um antigo, feche o antigo.
-
-## Antes de abrir o PR
-
-Rode as mesmas checagens rápidas da CI, na raiz do repositório:
+## Uma vez, ao clonar
 
 ```sh
+git clone https://github.com/th1agx/Ordely-Sales-Management.git
+cd Ordely-Sales-Management
 pnpm install
-pnpm lint
-pnpm typecheck
-pnpm test --filter @ordely/web --filter @ordely/domain --filter @ordely/contracts
 ```
 
-Se algum falhar, corrija antes de abrir o PR: a CI roda os mesmos comandos e recusa o PR.
+O `pnpm install` instala o gancho `pre-push` (de `scripts/git-hooks`): antes de cada envio ele roda o lint, o typecheck e os testes rápidos de `apps/web`, `packages/domain` e `packages/contracts`, as mesmas checagens da CI. Se algum falhar, o envio não sai da sua máquina.
 
-## Ao abrir o PR
+## A cada mudança
 
-- Deixe marcada a opção **Allow edits by maintainers**. Assim o dono do projeto consegue resolver um conflito pequeno no seu branch, sem esperar por você.
-- Mudança de comportamento atualiza o documento correspondente em `docs/` no mesmo PR (veja o [README](README.md#documentação)).
-- Mudança visual segue o [docs/DESIGN.md](docs/DESIGN.md). Se a proposta muda a direção visual, diga isso na descrição, com um print.
+1. Antes de começar, traga o que os outros enviaram: `git pull --rebase origin main`.
+2. Faça a mudança e o commit. Mudança de comportamento atualiza o documento correspondente em `docs/` no mesmo commit (veja o [README](README.md#documentação)). Mudança visual segue o [docs/DESIGN.md](docs/DESIGN.md).
+3. Envie com `git push origin main`.
 
-## Enquanto o PR está aberto
+Se o envio for recusado com "rejected (fetch first)", alguém enviou antes de você:
 
-- **"Workflow awaiting approval"**: no primeiro PR, o GitHub espera o dono do projeto liberar a CI. Não é preciso fazer nada.
-- **"This branch has conflicts"**: a `main` mudou nos mesmos arquivos. Atualize o branch (botão **Update branch**, ou `git pull upstream main`), resolva o conflito mantendo o que entrou na `main` e envie de novo.
+```sh
+git pull --rebase origin main
+# se houver conflito: resolva os arquivos, mantendo o que já estava na main,
+# depois `git add <arquivo>` e `git rebase --continue`
+git push origin main
+```
+
+`git push --no-verify` pula o gancho. Use só numa emergência: a CI ainda roda depois do envio, mas o que estiver errado já terá entrado na `main`.
+
+## Sem acesso de escrita
+
+Abra um pull request a partir de um fork, a partir de um branch atualizado com a `main`, com a opção **Allow edits by maintainers** marcada e as mesmas checagens acima passando.

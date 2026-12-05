@@ -1,0 +1,9 @@
+#!/bin/sh
+# Antes de enviar para o GitHub, as mesmas checagens rápidas da CI (cerca de 1 minuto).
+# Quem envia direto para a main publica em produção: código que não passa aqui não sai da máquina.
+# Numa emergência, `git push --no-verify` pula esta checagem.
+set -e
+echo "pre-push: lint, typecheck e testes rápidos..."
+pnpm lint
+pnpm typecheck
+pnpm turbo run test --filter=@ordely/web --filter=@ordely/domain --filter=@ordely/contracts

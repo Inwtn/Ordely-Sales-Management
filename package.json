@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "db:start": "pnpm --filter @ordely/api db:start",
     "db:stop": "pnpm --filter @ordely/api db:stop",
-    "db:migrate": "pnpm --filter @ordely/api db:migrate"
+    "db:migrate": "pnpm --filter @ordely/api db:migrate",
+    "prepare": "node scripts/install-git-hooks.mjs"
   },
   "devDependencies": {
     "eslint": "^10.15.0",

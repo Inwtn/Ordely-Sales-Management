@@ -9,4 +9,4 @@
 - [ ] A opção **Allow edits by maintainers** está marcada.
 - [ ] Os documentos de `docs/` afetados foram atualizados.
 
-Passo a passo em [CONTRIBUTING.md](../CONTRIBUTING.md).
+Quem tem acesso de escrita envia direto para a `main`, sem pull request. Passo a passo em [CONTRIBUTING.md](../CONTRIBUTING.md).
