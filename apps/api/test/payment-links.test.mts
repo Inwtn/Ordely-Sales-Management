@@ -218,6 +218,67 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     await checkout(token).expect(409);
   });
 
+  it('warns the store about money that did not fit the order until someone resolves it', async () => {
+    await connectInfinitePay().expect(200);
+    const seller = await addMember(context, ana, 'beto@teste.dev', 'seller');
+    const token = tokenOf(await createLink());
+    await checkout(token).expect(201);
+    const [{ reference }] = context.infinitePay.links as [
+      (typeof context.infinitePay.links)[number],
+    ];
+    // O cliente pagou por fora antes de o aviso do link chegar: o pedido já está quitado.
+    await ana
+      .post(`/api/v1/orders/${order.id}/payments`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ amountMinor: '10000', method: 'pix' })
+      .expect(201);
+    context.infinitePay.paid.set(`lojadaana:${reference}:nsu-9:slug-9`, {
+      paid: true,
+      amountMinor: 10000n,
+      captureMethod: 'pix',
+    });
+    context.mailer.sent.length = 0;
+    const body = { transaction_nsu: 'nsu-9', invoice_slug: 'slug-9' };
+    // O provedor repete o aviso: um aviso só, um e-mail só.
+    await notice(`infinitepay/${reference}`, body);
+    await notice(`infinitepay/${reference}`, body);
+
+    const warned = await read();
+    expect(warned.paidMinor).toBe('10000');
+    expect(warned.payments).toHaveLength(1);
+    expect(warned.unappliedPayments).toEqual([
+      {
+        provider: 'infinitepay',
+        providerPaymentId: 'nsu-9',
+        amountMinor: '10000',
+        occurredAt: expect.any(String),
+      },
+    ]);
+    expect(context.mailer.sent.map((email) => [email.to, email.subject])).toEqual([
+      ['ana@teste.dev', `Pagamento pelo link não entrou no pedido #${order.number}`],
+    ]);
+    expect(context.mailer.sent[0]!.text).toContain(`/pedidos/${order.id}`);
+
+    const resolve = (client: Client, providerPaymentId = 'nsu-9') =>
+      client
+        .post(`/api/v1/orders/${order.id}/unapplied-payments/resolve`)
+        .send({ provider: 'infinitepay', providerPaymentId });
+    await resolve(ana, 'outro').expect(404);
+    const resolved = (await resolve(seller).expect(200)).body as OrderDto;
+    expect(resolved.unappliedPayments).toEqual([]);
+    await resolve(ana).expect(404);
+    // Um aviso atrasado do mesmo pagamento não reabre o que já foi resolvido.
+    await notice(`infinitepay/${reference}`, body);
+    expect((await read()).unappliedPayments).toEqual([]);
+    const history = (await ana.get(`/api/v1/orders/${order.id}/history`).expect(200)).body as {
+      action: string;
+      actorName: string | null;
+    }[];
+    expect(
+      history.filter((event) => event.action.startsWith('payment_link.unapplied')).map((e) => e.action),
+    ).toEqual(['payment_link.unapplied', 'payment_link.unapplied_resolved']);
+  });
+
   it('ignores notices for unknown checkouts', async () => {
     await notice(`infinitepay/${randomUUID()}`, { transaction_nsu: 'x', invoice_slug: 'y' });
     await notice('infinitepay/nao-e-um-id', {});

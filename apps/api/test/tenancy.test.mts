@@ -40,6 +40,10 @@ const bodies: Record<string, object> = {
   'POST /api/v1/orders/:orderId/payments': { amountMinor: '100', method: 'pix' },
   'POST /api/v1/customers/:customerId/receipts': { amountMinor: '100', method: 'pix' },
   'POST /api/v1/orders/:orderId/payments/:paymentId/refund': { amountMinor: '100' },
+  'POST /api/v1/orders/:orderId/unapplied-payments/resolve': {
+    provider: 'mercadopago',
+    providerPaymentId: '1',
+  },
   'POST /api/v1/orders/:orderId/items/:itemId/release': { quantity: 1 },
   'POST /api/v1/purchase-cycles/:cycleId/orders': {
     orderIds: ['019a0000-0000-7000-8000-000000000000'],

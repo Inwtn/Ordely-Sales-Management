@@ -5,6 +5,7 @@ import type {
   ReceiptDto,
   ReceiptInput,
   RefundInput,
+  ResolveUnappliedInput,
 } from '@ordely/contracts';
 import { canStillDeletePayment, distributeReceipt } from '@ordely/domain';
 import { type Tenant, TenantContext } from '../../infrastructure/tenant-context.js';
@@ -15,6 +16,7 @@ import { conflict } from './errors.js';
 import { refundableOf } from './mappers.js';
 import { OrdersReader } from './reader.js';
 import { type LockedOrder, type Transaction, lockOrder, recalculateOrder } from './transaction.js';
+import { UNAPPLIED_RESOLVED, unappliedPayments } from './unapplied.js';
 
 /** Registra um pagamento já com o pedido travado (ou recém-criado) pela transação. */
 export async function insertPayment(
@@ -282,6 +284,35 @@ export class PaymentsService {
           amountMinor: String(payment.amountMinor),
           method: payment.method,
           paidAt: payment.paidAt.toISOString(),
+        },
+      });
+    });
+  }
+
+  /**
+   * Tira o aviso do pagamento pelo link que não coube no pedido: a loja devolveu ao cliente ou
+   * acertou de outro jeito. O registro fica no histórico, com quem resolveu.
+   */
+  resolveUnapplied(orderId: string, input: ResolveUnappliedInput): Promise<OrderDto> {
+    const { organizationId, userId } = this.tenant.require();
+    return this.onLockedOrder(orderId, async (tx) => {
+      const found = (await unappliedPayments(tx, orderId)).find(
+        (payment) =>
+          payment.provider === input.provider &&
+          payment.providerPaymentId === input.providerPaymentId,
+      );
+      if (!found) throw new NotFoundException();
+      await this.audit.record(tx, {
+        organizationId,
+        actorUserId: userId,
+        action: UNAPPLIED_RESOLVED,
+        entityType: 'order',
+        entityId: orderId,
+        orderId,
+        data: {
+          provider: found.provider,
+          providerPaymentId: found.providerPaymentId,
+          amountMinor: found.amountMinor,
         },
       });
     });

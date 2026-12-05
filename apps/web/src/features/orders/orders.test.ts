@@ -135,4 +135,26 @@ describe('history', () => {
       'Pedido alterado: Fone: quantidade de 2 para 4; total de R$ 100,00 para R$ 200,00',
     );
   });
+
+  it('tells when a payment by link did not enter the order, and when it was resolved', () => {
+    const event = (action: string) =>
+      plain(
+        describeEvent(
+          {
+            id: 'e',
+            action,
+            actorName: null,
+            occurredAt: '2026-12-05T12:00:00.000Z',
+            data: { provider: 'infinitepay', providerPaymentId: 'nsu-9', amountMinor: '10000' },
+          },
+          'BRL',
+        ),
+      );
+    expect(event('payment_link.unapplied')).toBe(
+      'Pagamento de R$ 100,00 pelo link não entrou no pedido: estava cancelado ou quitado',
+    );
+    expect(event('payment_link.unapplied_resolved')).toBe(
+      'Pagamento de R$ 100,00 pelo link marcado como resolvido',
+    );
+  });
 });

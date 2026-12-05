@@ -3,11 +3,15 @@ import { ConflictException, Inject, Injectable, Logger, NotFoundException } from
 import type { CheckoutDto, PublicPaymentPageDto } from '@ordely/contracts';
 import {
   type PaymentProvider,
+  currencyExponent,
+  isCurrencyCode,
   linkAmount,
   linkRefusal,
   providerPaymentMethod,
 } from '@ordely/domain';
+import { actionEmail } from '../../infrastructure/email-template.js';
 import { ENV, type Env } from '../../infrastructure/env.js';
+import { Mailer } from '../../infrastructure/mailer.js';
 import { reportError } from '../../infrastructure/error-reporting.js';
 import {
   InfinitePayApi,
@@ -17,6 +21,7 @@ import {
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { PublicTenant } from '../identity/public-tenant.js';
 import { recalculateOrder, lockOrder } from '../orders/transaction.js';
+import { UNAPPLIED } from '../orders/unapplied.js';
 import { AuditLog } from '../platform/audit-log.service.js';
 import { connectionOf, mercadoPagoToken } from './connections.js';
 import { LINK_CURRENCY, hashLinkToken } from './links.service.js';
@@ -25,6 +30,12 @@ const PROVIDER_NAMES: Record<PaymentProvider, string> = {
   mercadopago: 'Mercado Pago',
   infinitepay: 'InfinitePay',
 };
+
+/** Só para o texto do e-mail: o valor exato está no pedido. */
+const formatMoney = (amountMinor: bigint, currency: string) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(
+    Number(amountMinor) / 10 ** (isCurrencyCode(currency) ? currencyExponent(currency) : 2),
+  );
 
 /** O que o provedor confirmou, já conferido na API dele. */
 interface Settlement {
@@ -56,6 +67,7 @@ export class PublicPaymentsService {
     private readonly mercadoPago: MercadoPagoApi,
     private readonly infinitePay: InfinitePayApi,
     @Inject(ENV) private readonly env: Env,
+    private readonly mailer: Mailer,
   ) {}
 
   async page(token: string): Promise<PublicPaymentPageDto> {
@@ -270,6 +282,7 @@ export class PublicPaymentsService {
     const { organizationId, link } = checkout;
     const key = `${settlement.provider}:${settlement.paymentId}`;
     const source = PROVIDER_NAMES[settlement.provider];
+    let unapplied: { orderId: string; orderNumber: number; currency: string } | null = null;
 
     await this.prisma.$transaction(async (tx) => {
       const order = await lockOrder(tx, organizationId, link.orderId);
@@ -278,10 +291,20 @@ export class PublicPaymentsService {
       if (settlement.approved && !recorded) {
         const balance = order.totalMinor - order.paidMinor;
         if (order.lifecycle !== 'confirmed' || settlement.amountMinor > balance) {
+          // O provedor repete o aviso: o mesmo pagamento entra uma vez só, e avisa uma vez só.
+          const known = await tx.auditEvent.findFirst({
+            where: {
+              orderId: order.id,
+              action: UNAPPLIED,
+              data: { path: ['providerPaymentId'], equals: settlement.paymentId },
+            },
+            select: { id: true },
+          });
+          if (known) return;
           await this.audit.record(tx, {
             organizationId,
             actorUserId: null,
-            action: 'payment_link.unapplied',
+            action: UNAPPLIED,
             entityType: 'payment_link',
             entityId: link.id,
             orderId: order.id,
@@ -295,6 +318,7 @@ export class PublicPaymentsService {
             requestId: key,
             route: `webhook ${settlement.provider}`,
           });
+          unapplied = { orderId: order.id, orderNumber: order.number, currency: order.currency };
           return;
         }
         recorded = await tx.payment.create({
@@ -374,6 +398,45 @@ export class PublicPaymentsService {
       await recalculateOrder(tx, order.id);
     });
     this.logger.log({ provider: settlement.provider, key }, 'payment link notice settled');
+    if (unapplied) await this.warnOwners(unapplied, settlement);
+  }
+
+  /**
+   * Avisa os proprietários do dinheiro que entrou e não coube no pedido. Falhar no envio não
+   * desfaz nada: o aviso também fica na tela do pedido até alguém marcar como resolvido.
+   */
+  private async warnOwners(
+    order: { orderId: string; orderNumber: number; currency: string },
+    settlement: Settlement,
+  ): Promise<void> {
+    try {
+      const owners = await this.prisma.membership.findMany({
+        where: { role: 'owner', deactivatedAt: null },
+        select: { user: { select: { email: true } } },
+      });
+      const amount = formatMoney(settlement.amountMinor, order.currency);
+      for (const { user } of owners) {
+        await this.mailer.send(
+          actionEmail(this.env.APP_URL, {
+            to: user.email,
+            subject: `Pagamento pelo link não entrou no pedido #${order.orderNumber}`,
+            title: 'Um pagamento precisa de você',
+            message:
+              'O cliente pagou pelo link, mas o pedido estava cancelado ou já quitado. O valor não foi lançado: devolva ao cliente pelo provedor ou acerte com ele.',
+            details: [
+              { label: 'Pedido', value: `#${order.orderNumber}` },
+              { label: 'Valor', value: amount },
+              { label: 'Provedor', value: PROVIDER_NAMES[settlement.provider] },
+              { label: 'Pagamento', value: settlement.paymentId },
+            ],
+            action: { label: 'Abrir o pedido', url: `${this.env.APP_URL}/pedidos/${order.orderId}` },
+            note: 'O aviso fica no pedido até alguém da loja marcar como resolvido.',
+          }),
+        );
+      }
+    } catch (error) {
+      reportError(error, { requestId: settlement.paymentId, route: 'payment link owner warning' });
+    }
   }
 
   /** O link do token, com a loja dele ativada no contexto. */

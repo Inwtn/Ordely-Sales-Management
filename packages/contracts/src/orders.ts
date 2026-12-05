@@ -1,3 +1,4 @@
+import { PAYMENT_PROVIDERS } from '@ordely/domain';
 import { z } from 'zod';
 import { optionalText } from './fields.js';
 
@@ -186,6 +187,25 @@ export const paymentSchema = z.object({
 });
 export type PaymentDto = z.infer<typeof paymentSchema>;
 
+/**
+ * Dinheiro pago pelo link que não coube no pedido (cancelado ou já quitado por outro meio): não
+ * entra no pedido, e a loja precisa devolver ao cliente ou acertar. Some quando alguém marca
+ * como resolvido.
+ */
+export const unappliedPaymentSchema = z.object({
+  provider: z.enum(PAYMENT_PROVIDERS),
+  providerPaymentId: z.string(),
+  amountMinor: sumAmount,
+  occurredAt: z.iso.datetime(),
+});
+export type UnappliedPaymentDto = z.infer<typeof unappliedPaymentSchema>;
+
+export const resolveUnappliedInputSchema = z.object({
+  provider: z.enum(PAYMENT_PROVIDERS),
+  providerPaymentId: z.string().min(1).max(200),
+});
+export type ResolveUnappliedInput = z.infer<typeof resolveUnappliedInputSchema>;
+
 const orderBase = {
   id: z.uuid(),
   number: z.number().int(),
@@ -265,6 +285,7 @@ export const orderSchema = z.object({
   items: z.array(orderItemSchema),
   payments: z.array(paymentSchema),
   deliveries: z.array(deliverySchema),
+  unappliedPayments: z.array(unappliedPaymentSchema),
 });
 export type OrderDto = z.infer<typeof orderSchema>;
 

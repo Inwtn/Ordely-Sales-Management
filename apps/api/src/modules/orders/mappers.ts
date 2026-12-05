@@ -2,6 +2,7 @@ import {
   type OrderDto,
   type OrderSummaryDto,
   type PaymentDto,
+  type UnappliedPaymentDto,
   externalInfoSchema,
 } from '@ordely/contracts';
 import { PAYMENT_DELETION_WINDOW_MS, canStillDeletePayment, itemSubtotal } from '@ordely/domain';
@@ -83,6 +84,8 @@ export interface OrderContext {
   /** Sobra disponível por produto. */
   leftovers: ReadonlyMap<string, number>;
   userNames: ReadonlyMap<string, string>;
+  /** Pagamentos pelo link que não couberam no pedido e esperam a loja. */
+  unapplied: UnappliedPaymentDto[];
 }
 
 const baseOf = (row: OrderRow) => ({
@@ -198,5 +201,6 @@ export function toDetail(row: OrderDetailRow, context: OrderContext, now = new D
           ? new Date(payment.createdAt.getTime() + PAYMENT_DELETION_WINDOW_MS).toISOString()
           : null,
     })),
+    unappliedPayments: context.unapplied,
   };
 }

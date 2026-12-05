@@ -12,6 +12,7 @@ import {
   orderPageSchema,
   orderSchema,
   receiptSchema,
+  type ResolveUnappliedInput,
 } from '@ordely/contracts';
 import { api } from '@/lib/api';
 
@@ -63,6 +64,8 @@ export const ordersApi = {
   release: (id: string, itemId: string, quantity: number) =>
     asOrder(api.post(`/orders/${id}/items/${itemId}/release`, { quantity })),
   useLeftovers: (id: string) => asOrder(api.post(`/orders/${id}/use-leftovers`)),
+  resolveUnapplied: (id: string, input: ResolveUnappliedInput) =>
+    asOrder(api.post(`/orders/${id}/unapplied-payments/resolve`, input)),
   removePayment: (id: string, paymentId: string) =>
     asOrder(api.delete(`/orders/${id}/payments/${paymentId}`)),
 };

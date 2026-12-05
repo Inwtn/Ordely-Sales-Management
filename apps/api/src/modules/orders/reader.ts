@@ -3,6 +3,7 @@ import type { OrderDto } from '@ordely/contracts';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { AllocationLedger } from '../fulfillment/ledger.js';
 import { detailInclude, toDetail } from './mappers.js';
+import { unappliedPayments } from './unapplied.js';
 
 @Injectable()
 export class OrdersReader {
@@ -26,6 +27,10 @@ export class OrdersReader {
       select: { id: true, name: true },
     });
     const userNames = new Map(users.map((user) => [user.id, user.name]));
-    return toDetail(order, { leftovers, userNames });
+    return toDetail(order, {
+      leftovers,
+      userNames,
+      unapplied: await unappliedPayments(this.prisma, id),
+    });
   }
 }

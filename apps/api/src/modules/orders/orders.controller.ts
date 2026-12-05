@@ -32,6 +32,8 @@ import {
   orderUpdateSchema,
   paymentInputSchema,
   refundInputSchema,
+  type ResolveUnappliedInput,
+  resolveUnappliedInputSchema,
 } from '@ordely/contracts';
 import { readKey, requireKey } from '../../infrastructure/idempotency.js';
 import { resourceId } from '../../infrastructure/resource-id.js';
@@ -138,6 +140,17 @@ export class OrdersController {
     @Headers('idempotency-key') key?: string,
   ) {
     return this.payments.refund(id, paymentId, input, requireKey(key));
+  }
+
+  /** O dinheiro pago pelo link que não coube no pedido já foi devolvido ou acertado. */
+  @Requires('sales.write')
+  @Post(':orderId/unapplied-payments/resolve')
+  @HttpCode(HttpStatus.OK)
+  resolveUnapplied(
+    @Param('orderId', resourceId) id: string,
+    @Body(new ZodPipe(resolveUnappliedInputSchema)) input: ResolveUnappliedInput,
+  ) {
+    return this.payments.resolveUnapplied(id, input);
   }
 
   @Requires('delivery.write')

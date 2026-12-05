@@ -24,6 +24,7 @@ import { balanceOf, isAdvance, paymentMethodLabels } from './labels';
 import { useOrderActions } from './order-actions';
 import { RefundSheet } from './payment-sheets';
 import { OrderFromSite } from './order-external';
+import { UnappliedPayments } from './order-unapplied';
 import { OrderHistory } from './order-history';
 import { OrderItems } from './order-items';
 import { OrderCustomer } from './order-side';
@@ -149,6 +150,7 @@ function OrderView({ order }: { order: OrderDto }) {
           ]}
         />
         <OrderStages order={order} amount={amount} />
+        <UnappliedPayments order={order} amount={amount} editable={selling} onResolved={apply} />
         <OrderFromSite order={order} amount={amount} />
 
         {leftovers > 0 && handlingStock ? (

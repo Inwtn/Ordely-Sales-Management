@@ -89,6 +89,10 @@ export function describeEvent(event: OrderEventDto, currency: string): string {
       })`;
     case 'payment.refunded':
       return `Estorno de ${amount(data.amountMinor)}`;
+    case 'payment_link.unapplied':
+      return `Pagamento de ${amount(data.amountMinor)} pelo link não entrou no pedido: estava cancelado ou quitado`;
+    case 'payment_link.unapplied_resolved':
+      return `Pagamento de ${amount(data.amountMinor)} pelo link marcado como resolvido`;
     case 'payment.deleted':
       return `Pagamento de ${amount(data.amountMinor)} excluído`;
     case 'allocation.created':
