@@ -13,7 +13,8 @@ Publicação em [DEPLOYMENT.md](DEPLOYMENT.md); decisões em [ARCHITECTURE.md §
   - **Ligado em produção (04/12/2026):** o DSN de `ordely-api` está em `SENTRY_DSN` e o de `ordely-web` em `NEXT_PUBLIC_SENTRY_DSN`, nas variáveis da Vercel (Production, tipo Config). Um erro de teste da página em produção chegou sem usuário nem IP (ORDELY-WEB-1). Trocar o DSN só vale depois de um Redeploy.
   - Nos dois SDKs, `dataCollection` desliga usuário, cookies, cabeçalhos, corpos, query, variáveis locais e dados de banco: no SDK 11, sem ele, tudo isso é coletado.
   - Alternativa gratuita compatível: GlitchTip aceita o mesmo SDK; trocar é só mudar os DSN.
-- **Pendente:** alertas de taxa de erro e latência. No Sentry, um alerta de "novo problema" por e-mail já cobre o essencial. No plano gratuito, os logs da Vercel ficam por pouco tempo.
+- **Disponibilidade** (05/12/2026): o workflow [`uptime.yml`](../.github/workflows/uptime.yml) confere a cada 15 minutos `/api/v1/health` (com o banco) e a página de entrada, com três tentativas. Se falhar, o GitHub manda e-mail a quem fez o último commit do agendamento. Para outro endereço, definir a variável de repositório `PRODUCTION_URL`. Conferir em GitHub, Settings, Notifications, que "Actions: failed workflows only" está ligado. O GitHub desliga agendamentos de repositório sem commits por 60 dias: um commit reativa.
+- **Pendente, a cargo do dono:** no Sentry, criar em Alerts um alerta de "novo problema" por e-mail para `ordely-api` e `ordely-web` (gratuito). Latência e taxa de erro ficam para quando houver plano pago. No plano gratuito, os logs da Vercel ficam por pouco tempo.
 
 ## Administração da plataforma
 

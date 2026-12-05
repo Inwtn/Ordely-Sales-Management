@@ -112,6 +112,23 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 - Sem nenhum provedor, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 - Cada loja pode ainda conectar o **próprio Gmail** (Configurações → Loja), usado nos convites dela.
 
+## Migrations e rollback
+
+(05/12/2026) O código volta atrás num clique (Vercel, Deployments, "Instant Rollback"); o banco não: migration só anda para a frente. Por isso toda migration precisa funcionar com o código de **antes** e o de **depois**, e uma mudança que quebraria isso é feita em duas publicações:
+
+1. **Acrescentar.** Coluna nova anulável ou com valor padrão, tabela nova, índice (`CREATE INDEX CONCURRENTLY` em tabela grande fica num arquivo próprio). O código novo passa a gravar e ler o novo; o antigo ignora.
+2. **Tirar ou apertar**, numa publicação seguinte, depois de a anterior estar no ar sem rollback: apagar coluna, renomear (é acrescentar a nova, copiar, trocar a leitura, e só então apagar a velha), `NOT NULL` ou `CHECK` que dados antigos não cumprem.
+
+Nunca, numa publicação só: apagar ou renomear coluna que o código no ar lê, mudar o tipo de uma coluna em uso, apagar dados.
+
+O cabeçalho de cada `migration.sql` diz em uma linha se ela só acrescenta. Uma migration que não só acrescenta diz qual publicação anterior a preparou.
+
+**Rollback, passo a passo:**
+
+1. Código com defeito e migration compatível (o caso normal): Instant Rollback na Vercel. O banco fica como está, e o código anterior funciona com ele.
+2. Migration com defeito: **não** reverter à mão em produção. Publicar uma migration nova que corrige, pelo caminho normal. Se dados se perderam, restaurar a cópia num banco à parte (OPERATIONS, "Restaurar uma cópia") e copiar de volta só o que falta.
+3. Anotar no OPERATIONS o que aconteceu, a hora e o que foi feito.
+
 ## Link de pagamento
 
 - **InfinitePay** não precisa de nada no servidor: cada loja informa a InfiniteTag e ativa o checkout integrado no app da InfinitePay.

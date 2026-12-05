@@ -1,0 +1,35 @@
+name: Disponibilidade
+
+# A cada 15 minutos, confere se a página e a API de produção respondem, com o banco no ar. Se não,
+# a execução falha e o GitHub avisa por e-mail quem fez o último commit deste agendamento (o dono).
+# Gratuito; o GitHub pode atrasar execuções agendadas em alguns minutos (OPERATIONS, "Acompanhar").
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: ${{ vars.PRODUCTION_URL || 'https://ordely-app.vercel.app' }}
+    steps:
+      # Três tentativas espaçadas: uma falha isolada de rede não vira alarme.
+      - name: API e banco
+        run: |
+          curl --fail --silent --show-error --max-time 20 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            "$SITE/api/v1/health" | tee health.json
+          grep -q '"database":"up"' health.json
+      - name: Página de entrada
+        run: |
+          curl --fail --silent --show-error --max-time 20 --output /dev/null \
+            --retry 3 --retry-delay 20 --retry-all-errors "$SITE/entrar"
