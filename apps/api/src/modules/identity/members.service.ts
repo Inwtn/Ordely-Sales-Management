@@ -63,7 +63,7 @@ export class MembersService {
       this.assertMayTouch(membership.role);
       if (active === (membership.deactivatedAt === null)) return;
       // Voltar ocupa um lugar do plano, como entrar.
-      if (active) await this.plans.assertRoomForPerson();
+      if (active) await this.plans.assertRoomForPerson(tx);
       if (!active && membership.role === 'owner') this.assertAnotherOwner(owners, membershipId);
       await tx.membership.update({
         where: { id: membershipId },

@@ -203,6 +203,20 @@ describe.skipIf(!databaseUrl)('plans and subscription', () => {
     await post(ana, 'invitations', { email: 'c@teste.dev', role: 'seller' }).expect(201);
   });
 
+  it('does not fill the last place twice with invitations sent at once', async () => {
+    await plan('professional');
+    await addMember(context, ana, 'a@teste.dev');
+    const statuses = (
+      await Promise.all(
+        ['x@teste.dev', 'y@teste.dev', 'z@teste.dev'].map((email) =>
+          post(ana, 'invitations', { email, role: 'seller' }),
+        ),
+      )
+    ).map((response) => response.status);
+    expect(statuses.sort()).toEqual([201, 402, 402]);
+    expect((await subscription()).usage).toMatchObject({ people: 2, pendingInvitations: 1 });
+  });
+
   it('holds a reactivation back when the plan is full', async () => {
     await plan('professional');
     await addMember(context, ana, 'a@teste.dev');

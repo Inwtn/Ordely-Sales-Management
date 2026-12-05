@@ -12,6 +12,9 @@ const paymentRequired = (code: string, message: string) =>
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /** Limites e uso do plano da loja (PRODUCT §6.12), aplicados no servidor. */
+/** A transação de quem ocupa um lugar no plano: a conferência e a gravação vão juntas. */
+export type PlanTransaction = Parameters<Parameters<TenantPrisma['$transaction']>[0]>[0];
+
 @Injectable()
 export class PlansService {
   constructor(
@@ -77,12 +80,20 @@ export class PlansService {
    * Cabe mais uma pessoa? Conta quem está na loja e os convites que ainda valem. `replacing` é o
    * e-mail de um convite que o novo substitui: ele não ocupa dois lugares.
    */
-  async assertRoomForPerson(replacing?: string, now = new Date()): Promise<void> {
+  async assertRoomForPerson(
+    tx: PlanTransaction,
+    replacing?: string,
+    now = new Date(),
+  ): Promise<void> {
     const { people: limit } = this.tenant.require().access;
     if (limit === null) return;
+    // Dois convites juntos não ocupam o último lugar duas vezes: quem chega depois espera o
+    // primeiro terminar a transação e já conta o convite dele.
+    await tx.$executeRaw`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`plan-people:${this.organizationId}`}, 0))`;
     const [active, pending] = await Promise.all([
-      this.prisma.membership.count({ where: { deactivatedAt: null } }),
-      this.prisma.invitation.count({
+      tx.membership.count({ where: { deactivatedAt: null } }),
+      tx.invitation.count({
         where: {
           acceptedAt: null,
           revokedAt: null,

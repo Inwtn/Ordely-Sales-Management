@@ -113,11 +113,10 @@ export class InvitationsService {
     });
     for (const pending of replaced) this.assertMayAssign(pending.role);
 
-    await this.plans.assertRoomForPerson(email);
-
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000);
     const invitation = await this.tenantPrisma.$transaction(async (tx) => {
+      await this.plans.assertRoomForPerson(tx, email);
       // Um convite novo substitui o pendente para o mesmo e-mail.
       await tx.invitation.updateMany({
         where: { email, acceptedAt: null, revokedAt: null },
