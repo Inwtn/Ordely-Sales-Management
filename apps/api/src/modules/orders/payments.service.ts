@@ -8,6 +8,7 @@ import type {
   ResolveUnappliedInput,
 } from '@ordely/contracts';
 import { canStillDeletePayment, distributeReceipt } from '@ordely/domain';
+import { isUniqueViolation } from '../../infrastructure/database-errors.js';
 import { type Tenant, TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -101,16 +102,32 @@ export class PaymentsService {
     input: ReceiptInput,
     idempotencyKey: string,
   ): Promise<ReceiptDto> {
+    try {
+      return await this.receiveOnce(customerId, input, idempotencyKey);
+    } catch (error) {
+      // Dois envios juntos com a mesma chave: o segundo esbarra na chave única e, de novo,
+      // encontra o recebimento do primeiro.
+      if (!isUniqueViolation(error)) throw error;
+      return this.receiveOnce(customerId, input, idempotencyKey);
+    }
+  }
+
+  private async receiveOnce(
+    customerId: string,
+    input: ReceiptInput,
+    idempotencyKey: string,
+  ): Promise<ReceiptDto> {
     const tenant = this.tenant.require();
     const amountMinor = BigInt(input.amountMinor);
     return this.prisma.$transaction(async (tx) => {
       // Cada pagamento leva a chave do recebimento mais o pedido; achar um é achar o recebimento.
-      const earlier = await tx.payment.findMany({
-        where: { idempotencyKey: { startsWith: `${idempotencyKey}:` } },
-        include: { order: { select: { number: true, customerId: true } } },
-        orderBy: { order: { number: 'asc' } },
-      });
-      if (earlier.length > 0) {
+      const replay = async (): Promise<ReceiptDto | null> => {
+        const earlier = await tx.payment.findMany({
+          where: { idempotencyKey: { startsWith: `${idempotencyKey}:` } },
+          include: { order: { select: { number: true, customerId: true } } },
+          orderBy: { order: { number: 'asc' } },
+        });
+        if (earlier.length === 0) return null;
         const total = earlier.reduce((sum, payment) => sum + payment.amountMinor, 0n);
         if (earlier[0]!.order.customerId !== customerId || total !== amountMinor) {
           throw conflict('IDEMPOTENCY_CONFLICT');
@@ -122,7 +139,9 @@ export class PaymentsService {
             amountMinor: payment.amountMinor,
           })),
         );
-      }
+      };
+      const before = await replay();
+      if (before) return before;
 
       if (!(await tx.customer.findFirst({ where: { id: customerId }, select: { id: true } }))) {
         throw new NotFoundException();
@@ -136,6 +155,9 @@ export class PaymentsService {
           AND total_minor > paid_minor
         ORDER BY number
         FOR UPDATE`;
+      // Outro envio com a mesma chave pode ter terminado enquanto esperávamos a trava.
+      const during = await replay();
+      if (during) return during;
       const orders = await tx.order.findMany({
         where: { id: { in: open.map((row) => row.id) } },
         orderBy: { number: 'asc' },

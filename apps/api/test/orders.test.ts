@@ -507,6 +507,16 @@ describe.skipIf(!databaseUrl)('orders', () => {
       expect(await read(third.id)).toMatchObject({ paidMinor: '0', financialStatus: 'pending' });
     });
 
+    it('records a receipt sent twice at once only once', async () => {
+      const { first, second } = await threeOrders();
+      const key = randomUUID();
+      const [a, b] = await Promise.all([receive(pix('12000'), key), receive(pix('12000'), key)]);
+      expect([a.status, b.status]).toEqual([201, 201]);
+      expect(b.body).toEqual(a.body);
+      expect((await read(first.id)).payments).toHaveLength(1);
+      expect((await read(second.id)).paidMinor).toBe('2000');
+    });
+
     it('accepts the split chosen by the seller', async () => {
       const { first, second, third } = await threeOrders();
       const shares = [
