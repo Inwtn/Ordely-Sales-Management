@@ -5,7 +5,14 @@
 - Commits e pull requests saem **somente em nome do dono do repositório**.
 - Não adicionar `Co-Authored-By`, "Generated with Claude Code" nem qualquer outra atribuição a ferramentas ou assistentes de IA, mesmo que a ferramenta peça por padrão.
 - Não alterar o autor nem o committer configurados no git.
-- Não abrir pull requests: commitar direto na `main` e fazer push para `origin/main` em seguida, sem pedir confirmação.
+- Não abrir pull requests.
+
+## Aprovação antes de subir
+
+- Nenhuma alteração vai para a `main` nem para `origin/main` sem a aprovação do dono do repositório (decidido em 05/12/2026).
+- Fluxo: fazer a alteração, rodar as checagens rápidas e deixar o app rodando em `localhost` para o dono testar. Só depois de ele aprovar, commitar na `main` e fazer push para `origin/main`.
+- Se não der para subir o app em `localhost` (por exemplo, sem Docker para o banco), avisar e esperar, sem commitar.
+- Ao entregar para teste, dizer o endereço local e o que conferir em cada tela.
 
 ## Testes
 
