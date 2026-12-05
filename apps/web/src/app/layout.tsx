@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
 import { Instrument_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { messages } from '@/messages/pt-BR';
@@ -45,7 +46,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Cada página é gerada na requisição, para levar o nonce da política de conteúdo (proxy.ts).
+  await connection();
   return (
     <html lang="pt-BR" className={instrument.variable}>
       <body>

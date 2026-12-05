@@ -118,4 +118,4 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Proteção da `main` contra merge com a CI vermelha | ✘ pendente (configuração no GitHub) |
 | Autenticação em dois fatores nas contas de operação (Vercel, GitHub, Neon e a conta Gmail que envia os e-mails) | ✘ pendente, a cargo do dono |
 
-`'unsafe-inline'` permanece em `script-src` porque o Next embute scripts nas páginas estáticas; trocar por nonce exigiria gerar cada página no servidor.
+`script-src` só aceita scripts com o nonce de cada página (gerado em `apps/web/src/proxy.ts`), então as páginas são geradas no servidor a cada pedido. `'unsafe-inline'` ficou só em `style-src`, que não executa código.
