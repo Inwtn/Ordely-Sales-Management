@@ -112,6 +112,17 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 - Sem nenhum provedor, nada é enviado. Atenção: o cadastro **parece** funcionar, mas a confirmação nunca chega; o erro aparece só no log da API.
 - Cada loja pode ainda conectar o **próprio Gmail** (Configurações → Loja), usado nos convites dela.
 
+## Publicar só com a CI verde
+
+(05/12/2026) Hoje a Vercel publica cada push na `main` sozinha, em paralelo com a CI: um commit com teste vermelho chega à produção, e a migration dele roda (`release`, no build da API). A CI já tem o job `deploy`, que publica só depois do `verify` verde, por um Deploy Hook da Vercel. Ele fica desligado até o dono fazer, nesta ordem:
+
+1. Na Vercel, projeto `ordely-app`, Settings → Git → Deploy Hooks: criar um gancho para a branch `main` e copiar o endereço.
+2. No GitHub, Settings → Secrets and variables → Actions: criar o segredo `VERCEL_DEPLOY_HOOK_URL` com o endereço, e a variável `DEPLOY_FROM_CI` com `true`.
+3. Num commit, desligar a publicação automática da `main` em `vercel.json`, acrescentando `"git": { "deploymentEnabled": { "main": false } }` no topo. As prévias de outras branches continuam.
+4. Conferir no próximo push: a CI termina, o job `deploy` chama o gancho e a Vercel publica.
+
+Até o passo 3, as duas coisas publicam (a Vercel no push e a CI depois): é a mesma `main`, sem dano, só um build a mais. A migration continua no build da API (`release`), agora depois da CI verde. Se o `verify` falhar, nada é publicado; corrigir e fazer push de novo. O gancho publica a ponta da `main`: se outro push chegou antes da CI terminar, quem publica é a CI do commit novo.
+
 ## Migrations e rollback
 
 (05/12/2026) O código volta atrás num clique (Vercel, Deployments, "Instant Rollback"); o banco não: migration só anda para a frente. Por isso toda migration precisa funcionar com o código de **antes** e o de **depois**, e uma mudança que quebraria isso é feita em duas publicações:

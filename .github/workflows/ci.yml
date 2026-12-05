@@ -64,6 +64,25 @@ jobs:
           node main.js > api.log 2>&1 &
           curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3299/api/v1/health || { cat api.log; exit 1; }
 
+  deploy:
+    # Publica na Vercel só depois das checagens verdes (DEPLOYMENT.md, "Publicar só com a CI verde").
+    # Fica desligado até existirem o segredo VERCEL_DEPLOY_HOOK_URL e a variável DEPLOY_FROM_CI=true.
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_FROM_CI == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicar este commit, se ainda for o último da main
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::Falta o segredo VERCEL_DEPLOY_HOOK_URL"; exit 1; fi
+          # O gancho publica a ponta da main: se outro push chegou, a CI dele publica.
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then echo "A main andou ($head); a CI do novo commit publica."; exit 0; fi
+          curl --fail --silent --show-error -X POST "$HOOK"
+
   browser:
     # Só à noite e pelo botão: o push publica sem esperar por isto.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
