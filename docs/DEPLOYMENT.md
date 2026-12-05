@@ -16,7 +16,7 @@ Preços e limites consultados em 28/11/2026; confirmar nas páginas oficiais.
 
 ## Publicar o protótipo na Vercel
 
-**Estado: publicado em 28/11/2026** em <https://ordely-sales-management.vercel.app/prototipo>, projeto `ordely-sales-management`, com a configuração de [`apps/web/vercel.json`](../apps/web/vercel.json). Cada push na `main` publica uma nova versão.
+**Estado:** o protótipo sai junto com o app, em <https://ordely-app.vercel.app/prototipo>. O projeto `ordely-sales-management`, que o publicou sozinho de 28/11/2026 até ganhar o app, foi apagado em 05/12/2026.
 
 Verificado como visitante sem login: telas em celular e desktop, criação de um pedido, ícones e imagem de compartilhamento. As páginas estáticas saem da borda em São Paulo, e as funções rodam na mesma região (`regions: ["gru1"]`; o padrão seria Washington). O banco, na E2, deve ficar junto.
 

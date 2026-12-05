@@ -57,7 +57,7 @@ SEM PILOTO (04/12/2026): quem entra já é cliente real, desde a E10.
 - Banco local sem Docker (Postgres embutido do Prisma), primeira migration (`pg_trgm`), health check com banco real e teste de integração; a CI aplica as migrations e roda esse teste.
 - Menu "Mais" na navegação móvel e página de Configurações.
 - Hospedagem decidida: Vercel, com custo zero no início ([DEPLOYMENT.md](DEPLOYMENT.md)); web preparado para publicar o protótipo.
-- Protótipo publicado em <https://ordely-sales-management.vercel.app/prototipo> (28/11/2026).
+- Protótipo publicado em 28/11/2026; hoje em <https://ordely-app.vercel.app/prototipo>.
 - Funções fixadas em São Paulo (`gru1`).
 - Protótipo conferido no celular pelo dono do projeto (28/11/2026).
 - CI conferida num PR de exemplo com erro de tipo proposital: barrou (PR #1, 28/11/2026). O PR foi incorporado por engano e desfeito em seguida. Recomendado: proteger a `main` contra merge com a CI vermelha.
