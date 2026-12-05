@@ -43,7 +43,7 @@ O degradê é só do símbolo: não se estende a botões, fundos ou gráficos.
 
 Quem usa a Ordely está conduzindo pedidos: vender, comprar, entregar, receber. A interface mostra em que etapa cada coisa está e deixa os números à mão.
 
-- **O painel abre com o mês e o que fazer** (03/12/2026): o vendido, o gráfico dos seis meses e a lista "Para fazer", que leva à tela onde cada coisa se resolve (§9).
+- **O painel é uma mesa de análise** (05/12/2026): os números do mês com a tendência, o gráfico dos seis meses ao lado de "Para fazer" e um gráfico por pergunta (§9).
 - **Menu lateral escuro e largo**, com ícone e nome, em grupos (03/12/2026); no celular, barra inferior escura.
 - **Filetes no lugar de caixas** nas listas, nos formulários e nas telas de um registro. Cada seção tem um filete no alto e o título; as linhas se separam por filetes, direto sobre o fundo.
 - **Números grandes sobre a página**, entre dois filetes: o saldo de um pedido, o que falta comprar numa lista. Sem cartão em volta.
@@ -71,7 +71,7 @@ Aprovado em maquete pelo dono do projeto, depois de duas rodadas (a primeira rep
 - **O conteúdo num painel claro sobre um fundo mais escuro** (`--canvas`), com 8 px de margem e borda fina, no desktop.
 - **Tudo o que é clicável mostra a mãozinha** (botões, links, abas, opções, caixas de marcar); desabilitado mostra o cursor de bloqueado. A regra é global, em `globals.css`.
 - **Ícones só no menu e nos controles que precisam deles** (buscar, fechar, abrir e recolher, remover). Botões, títulos, abas e listas ficam só com texto.
-- **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só no gráfico do painel e no progresso de uma lista de compras.
+- **Sem medidores nas linhas**: o próximo passo e o quanto falta receber são texto. Barras ficam só nos gráficos do painel (inclusive sob as linhas das listas ordenadas dele, desde 05/12/2026) e no progresso de uma lista de compras.
 - **Títulos mais leves**: tela em 26 px e seção em 14 px, peso 600; o número em destaque na cor do texto, não em violeta.
 
 ### Referências de aprendizado (sem copiar)
@@ -108,6 +108,9 @@ Definidos em `apps/web/src/app/globals.css`.
 | `--ink` | `#11151B` | `#06080A` | Navegação e avisos |
 | `--chart-sold` | `#6A42E0` | `#8F72F0` | Gráfico: vendido |
 | `--chart-received` | `#0B857A` | `#2BB8A6` | Gráfico: recebido |
+| `--chart-profit` | `#B36A00` | `#F2B04A` | Gráfico: lucro realizado |
+| `--chart-1` a `--chart-5` | `#6A42E0` `#0B857A` `#C98A1C` `#2F6FD6` `#C2417A` | `#8F72F0` `#2BB8A6` `#E0A040` `#5B9BF0` `#E070A0` | Partes de um todo no painel, da maior para a menor (05/12/2026) |
+| `--chart-rest` | `#AEB5C1` | `#4A5363` | "Outras" e barras neutras do painel |
 
 **Dois ajustes à paleta da marca, por contraste:**
 - o laranja original da folha foi trocado pelo violeta. O texto sobre violeta é branco (6,1:1 no claro) e o texto violeta usa um tom próprio em cada tema (`#5630C4` e `#B6A1FF`);
@@ -343,10 +346,14 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Uma tela aberta pelo endereço, sem permissão, diz isso e leva ao painel.
 
 ### Painel
-- Redesenhado em 03/12/2026 (maquete aprovada pelo dono do projeto), no lugar da faixa de etapas e da tabela de meses.
-- **À esquerda, o mês**: "Vendido em <mês>" como o número da tela, a variação sobre o mês anterior e os pedidos; abaixo, recebido, lucro realizado e ticket médio. Depois, **o gráfico dos seis meses**: uma série só (vendido), o mês escolhido em violeta com o valor escrito e os outros em cinza; ao passar o mouse, vendido, recebido e pedidos do mês. A tabela com todos os números (vendas, recebido, lucro realizado, pedidos, ticket médio e a variação) fica em "Ver os números dos seis meses" e é o que o leitor de tela lê.
-- **À direita (no celular, antes), "Para fazer"** (PRODUCT §8): comprar (as unidades e os pedidos sem lista), atrasados, rascunhos (confirmados na própria linha), prontos, entregues com saldo e indisponíveis. Cada assunto se abre nos itens com a ação direta.
-- **Embaixo, três colunas**: "A receber" (o total e uma linha por idade do saldo, com os pedidos, o valor e a parte do total, sem barras; o valor acima de 30 dias em âmbar), "Quem mais deve" (os cinco maiores, com a data do mais antigo) e "Mais vendidos" (produtos, categorias ou clientes, com a parte de cada um).
+- **Mesa de análise** (05/12/2026, escolhida pelo dono do projeto entre três maquetes, porque o painel de 03/12 parecia "uma lista de texto"; ele pediu "um BI completo"). Substitui o desenho de 03/12, que punha o mês à esquerda, "Para fazer" à direita e três colunas de texto embaixo.
+- **Uma folha só**, com borda e cantos de 8 px, dividida em quadros por filetes de 1 px, sem cartões soltos nem sombra.
+- **No alto, a fileira de números do mês**: "Vendido em <mês>" em destaque (40 px), recebido, lucro realizado e ticket médio, cada um com a variação sobre o mês anterior e a linha dos seis meses embaixo. Na última posição fica "A receber", com a parte acima de 30 dias em âmbar e a barra repartida por idade no lugar da linha. No celular, o vendido ocupa a largura e os outros ficam dois por linha.
+- **Depois, o gráfico dos seis meses** (2/3 da largura): vendido em barras, o mês escolhido em violeta cheio e os outros claros; recebido em linha cheia com círculos e lucro realizado em linha tracejada com quadrados, para não depender só da cor. O eixo tem cinco marcas redondas ("40 mil"). Ao passar o mouse, os números do mês. A tabela com todos os números continua em "Ver os números dos seis meses" e é o que o leitor de tela lê.
+- **"Para fazer" ao lado do gráfico** (no celular, antes dele; PRODUCT §8): comprar (as unidades e os pedidos sem lista), atrasados, rascunhos (confirmados na própria linha), prontos, entregues com saldo e indisponíveis. Cada assunto se abre nos itens com a ação direta.
+- **Embaixo, dois blocos de três quadros, um por pergunta**: "Vendas por categoria" (rosca com o total no meio e a lista com valor e parte; a rosca fica acima da lista até 1536 px), "Produtos mais vendidos" (com as unidades), "Vendido e recebido por semana" (barras lado a lado), "A receber" (barra por idade e uma linha por parte; o valor acima de 30 dias em âmbar), "Quem mais deve" (os cinco maiores, com a data do mais antigo; a barra fica âmbar quando a dívida passa de 30 dias) e "Melhores clientes" (com os pedidos).
+- Nas listas ordenadas, cada linha tem uma barra fina embaixo, do tamanho proporcional à maior. É a exceção à regra "sem medidores nas linhas" (§1), só no painel.
+- Os gráficos são SVG desenhados na largura real do quadro (`features/dashboard/charts.tsx`), com o texto sempre no mesmo tamanho, e ficam fora do leitor de tela: os números estão escritos ao lado ou numa tabela.
 - Quem não vê o financeiro fica com as contagens do mês (pedidos, prontos e com saldo) e "Para fazer".
 - **Sem nenhum pedido, "Primeiros passos"** (04/12/2026, onboarding da E14): uma lista numerada em texto, sem ícones nem barra de progresso. Loja (logo ou WhatsApp), produtos, primeiro pedido, compras e equipe, cada passo só para quem tem a permissão. O próximo passo tem o botão principal; os outros, um link; os feitos ficam marcados "· feito". Some quando chega o primeiro pedido.
 - Todo número ou gráfico novo responde a uma pergunta e tem definição no PRODUCT §8.

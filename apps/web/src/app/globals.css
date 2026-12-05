@@ -35,6 +35,14 @@
   --ink: #11151b;
   --chart-sold: #6a42e0;
   --chart-received: #0b857a;
+  /* Lucro realizado e as partes de um todo, na ordem das maiores (DESIGN §2). */
+  --chart-profit: #b36a00;
+  --chart-1: #6a42e0;
+  --chart-2: #0b857a;
+  --chart-3: #c98a1c;
+  --chart-4: #2f6fd6;
+  --chart-5: #c2417a;
+  --chart-rest: #aeb5c1;
   color-scheme: light;
 }
 
@@ -61,6 +69,13 @@
     --ink: #06080a;
     --chart-sold: #8f72f0;
     --chart-received: #2bb8a6;
+    --chart-profit: #f2b04a;
+    --chart-1: #8f72f0;
+    --chart-2: #2bb8a6;
+    --chart-3: #e0a040;
+    --chart-4: #5b9bf0;
+    --chart-5: #e070a0;
+    --chart-rest: #4a5363;
     color-scheme: dark;
   }
 }
@@ -87,6 +102,13 @@
   --ink: #06080a;
   --chart-sold: #8f72f0;
   --chart-received: #2bb8a6;
+  --chart-profit: #f2b04a;
+  --chart-1: #8f72f0;
+  --chart-2: #2bb8a6;
+  --chart-3: #e0a040;
+  --chart-4: #5b9bf0;
+  --chart-5: #e070a0;
+  --chart-rest: #4a5363;
   color-scheme: dark;
 }
 

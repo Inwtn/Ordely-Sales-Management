@@ -1,120 +1,148 @@
-'use client';
-
 import type { InsightsDto } from '@ordely/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
-import { StageTabs } from '@/components/ui/stage-tabs';
-import { monthName } from './months';
+import { Panel } from '@/components/page-header';
+import { compact, Donut, Meter, REST, SERIES } from './charts';
 
-type View = 'products' | 'categories' | 'customers';
+type Amount = (minor: string) => string;
 
-const VIEWS: Record<View, { tab: string; name: string; rest: string }> = {
-  products: { tab: 'Produtos', name: 'Produto', rest: 'Demais produtos' },
-  categories: { tab: 'Categorias', name: 'Categoria', rest: 'Outras' },
-  customers: { tab: 'Clientes', name: 'Cliente', rest: 'Demais clientes' },
-};
+const soldIn = (insights: InsightsDto) => Number(insights.trend.at(-1)!.salesMinor);
+const percent = (minor: string, total: number) =>
+  total === 0 ? 0 : Math.round((Number(minor) / total) * 100);
 
-interface Row {
+/** De onde vêm as vendas do mês: a rosca por categoria e a lista com valor e parte. */
+export function Categories({ insights, amount }: { insights: InsightsDto; amount: Amount }) {
+  const total = soldIn(insights);
+  const rows = insights.categories.map((category, i) => ({
+    id: `${category.others}-${category.name}`,
+    label: category.others ? 'Outras' : (category.name ?? 'Sem categoria'),
+    salesMinor: category.salesMinor,
+    color: category.others ? REST : (SERIES[i % SERIES.length] ?? REST),
+  }));
+  return (
+    <Panel title="Vendas por categoria">
+      {rows.length === 0 ? (
+        <p className="py-3 text-text-muted">Nada vendido neste mês.</p>
+      ) : (
+        <div className="flex flex-col items-center gap-4 2xl:flex-row">
+          <Donut
+            parts={rows.map((row) => ({ value: Number(row.salesMinor), color: row.color }))}
+            center={compact(total)}
+            caption={rows.length === 1 ? '1 categoria' : `${rows.length} categorias`}
+          />
+          <ul aria-label="Vendas por categoria" className="flex w-full min-w-0 flex-col gap-2">
+            {rows.map((row) => (
+              <li key={row.id} className="flex items-center gap-2.5 text-[13px]">
+                <span
+                  aria-hidden
+                  className="size-2.5 shrink-0 rounded-[2px]"
+                  style={{ background: row.color }}
+                />
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <span className="whitespace-nowrap font-mono font-semibold">
+                  {amount(row.salesMinor)}
+                </span>
+                <span className="w-9 text-right font-mono text-text-muted">
+                  {percent(row.salesMinor, total)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+interface Ranked {
   id: string;
   label: string;
+  detail: string;
   salesMinor: string;
   href?: string;
 }
 
-function rowsOf(insights: InsightsDto, view: View): Row[] {
-  if (view === 'categories') {
-    return insights.categories.map((category) => ({
-      id: `${category.others}-${category.name}`,
-      label: category.others ? 'Outras' : (category.name ?? 'Sem categoria'),
-      salesMinor: category.salesMinor,
-    }));
-  }
-  const top: Row[] =
-    view === 'products'
-      ? insights.topProducts.map((product) => ({
-          id: product.productId,
-          label: product.name,
-          salesMinor: product.salesMinor,
-        }))
-      : insights.topCustomers.map((customer) => ({
-          id: customer.customerId,
-          label: customer.name,
-          salesMinor: customer.salesMinor,
-          href: `/pedidos?cliente=${customer.customerId}`,
-        }));
-  const sales = BigInt(insights.trend.at(-1)!.salesMinor);
-  const rest = top.reduce((left, row) => left - BigInt(row.salesMinor), sales);
-  return rest > 0n
-    ? [...top, { id: 'rest', label: VIEWS[view].rest, salesMinor: String(rest) }]
-    : top;
-}
-
-/** O que vendeu no mês, por produto, categoria ou cliente, numa tabela só. */
-export function Sold({
-  insights,
+function RankedList({
+  title,
+  rows,
+  color,
   amount,
 }: {
-  insights: InsightsDto;
-  amount: (minor: string) => string;
+  title: string;
+  rows: Ranked[];
+  color: string;
+  amount: Amount;
 }) {
-  const [view, setView] = useState<View>('products');
-  const rows = rowsOf(insights, view);
-  const total = Number(insights.trend.at(-1)!.salesMinor);
-  const share = (minor: string) => (total === 0 ? 0 : (Number(minor) / total) * 100);
-  const { name } = VIEWS[view];
-  const title = `O que vendeu em ${monthName(insights.month)}`;
-
+  const max = Math.max(0, ...rows.map((row) => Number(row.salesMinor)));
   return (
-    <section aria-label="O que vendeu" className="min-w-0">
-      <header className="flex min-h-10 flex-wrap items-center justify-between gap-x-3">
-        <h2 className="text-[14px] font-semibold">Mais vendidos</h2>
-        <StageTabs
-          inline
-          label="Agrupar por"
-          tabs={(Object.keys(VIEWS) as View[]).map((value) => ({ value, label: VIEWS[value].tab }))}
-          value={view}
-          onChange={setView}
-        />
-      </header>
+    <Panel title={title}>
       {rows.length === 0 ? (
         <p className="py-3 text-text-muted">Nada vendido neste mês.</p>
       ) : (
-        <table className="w-full text-right">
-          <caption className="sr-only">{title}</caption>
-          <thead>
-            <tr className="border-b border-border text-xs text-text-muted">
-              <th scope="col" className="py-2 text-left font-medium">
-                {name}
-              </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                Valor
-              </th>
-              <th scope="col" className="py-2 pl-2 font-medium">
-                Parte
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.map((row) => (
-              <tr key={row.id} className="text-[13px]">
-                <th scope="row" className="w-full max-w-0 truncate py-2.5 text-left font-medium">
-                  {row.href ? (
-                    <Link href={row.href} className="hover:text-accent-text">
-                      {row.label}
-                    </Link>
-                  ) : (
-                    row.label
-                  )}
-                </th>
-                <td className="whitespace-nowrap px-2 font-mono">{amount(row.salesMinor)}</td>
-                <td className="whitespace-nowrap pl-2 font-mono">
-                  {Math.round(share(row.salesMinor))}%
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ol className="flex flex-col gap-1">
+          {rows.map((row) => {
+            const line = (
+              <>
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate">
+                    <span className="font-medium">{row.label}</span>
+                    <span className="text-text-muted"> · {row.detail}</span>
+                  </span>
+                  <span className="whitespace-nowrap font-mono font-semibold">
+                    {amount(row.salesMinor)}
+                  </span>
+                </span>
+                <Meter value={Number(row.salesMinor)} max={max} color={color} />
+              </>
+            );
+            return (
+              <li key={row.id} className="text-[13px]">
+                {row.href ? (
+                  <Link href={row.href} className="block py-1.5 hover:text-accent-text">
+                    {line}
+                  </Link>
+                ) : (
+                  <span className="block py-1.5">{line}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
-    </section>
+    </Panel>
+  );
+}
+
+/** Os cinco produtos com maior valor vendido no mês, com as unidades (PRODUCT §8). */
+export function TopProducts({ insights, amount }: { insights: InsightsDto; amount: Amount }) {
+  return (
+    <RankedList
+      title="Produtos mais vendidos"
+      color="var(--chart-1)"
+      amount={amount}
+      rows={insights.topProducts.map((product) => ({
+        id: product.productId,
+        label: product.name,
+        detail: product.units === 1 ? '1 un.' : `${product.units} un.`,
+        salesMinor: product.salesMinor,
+      }))}
+    />
+  );
+}
+
+/** Os cinco clientes que mais compraram no mês, com os pedidos (PRODUCT §8). */
+export function TopCustomers({ insights, amount }: { insights: InsightsDto; amount: Amount }) {
+  return (
+    <RankedList
+      title="Melhores clientes"
+      color="var(--chart-2)"
+      amount={amount}
+      rows={insights.topCustomers.map((customer) => ({
+        id: customer.customerId,
+        label: customer.name,
+        detail: customer.orders === 1 ? '1 pedido' : `${customer.orders} pedidos`,
+        salesMinor: customer.salesMinor,
+        href: `/pedidos?cliente=${customer.customerId}`,
+      }))}
+    />
   );
 }

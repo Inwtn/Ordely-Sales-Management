@@ -1,11 +1,10 @@
 import type { InsightsDto } from '@ordely/contracts';
+import type { ReactNode } from 'react';
 import { change } from './change';
+import { Key, Sparkline, TrendChart } from './charts';
 import { monthName, shortMonthName } from './months';
 
 type Month = InsightsDto['trend'][number];
-
-/** Altura da maior barra, em px. */
-const TALLEST = 168;
 
 /** Vendas divididas pelos pedidos do mês; sem pedidos, não há ticket. */
 const ticket = (month: Month) =>
@@ -22,10 +21,112 @@ function Change({ current, previous }: { current: string; previous: string }) {
   );
 }
 
+const delta = (current: string, previous: string) => {
+  const percent = change(current, previous);
+  return percent === null ? null : (
+    <span className={percent < 0 ? 'text-danger' : percent > 0 ? 'text-success' : ''}>
+      {percent > 0 ? '+' : percent < 0 ? '−' : ''}
+      {Math.abs(percent)}%
+    </span>
+  );
+};
+
 /**
- * O mês em um número só, o vendido, com três apoios e o gráfico dos seis meses: uma série, o mês
- * escolhido em violeta e os outros em cinza (DESIGN §7). A tabela com todos os números fica a um
- * clique, para quem quer comparar linha a linha e para o leitor de tela.
+ * A fileira de números do mês (DESIGN §9): o vendido em destaque, depois recebido, lucro realizado,
+ * ticket médio e a receber, cada um com a variação sobre o mês anterior e a linha dos seis meses.
+ */
+export function Figures({
+  trend,
+  amount,
+  receivable,
+}: {
+  trend: Month[];
+  amount: (minor: string) => string;
+  receivable: ReactNode;
+}) {
+  const current = trend.at(-1)!;
+  const previous = trend.at(-2)!;
+  const before = shortMonthName(previous.month);
+  const figures = [
+    {
+      label: `Vendido em ${monthName(current.month).split(' ')[0]}`,
+      value: current.salesMinor,
+      series: trend.map((m) => Number(m.salesMinor)),
+      color: 'var(--chart-sold)',
+      note: (
+        <>
+          {delta(current.salesMinor, previous.salesMinor)} sobre {before} ·{' '}
+          {current.orders === 1 ? '1 pedido' : `${current.orders} pedidos`}
+        </>
+      ),
+    },
+    {
+      label: 'Recebido',
+      value: current.receivedMinor,
+      series: trend.map((m) => Number(m.receivedMinor)),
+      color: 'var(--chart-received)',
+      note: (
+        <>
+          {delta(current.receivedMinor, previous.receivedMinor)} sobre {before}
+        </>
+      ),
+    },
+    ...(current.realizedProfitMinor === null
+      ? []
+      : [
+          {
+            label: 'Lucro realizado',
+            value: current.realizedProfitMinor,
+            series: trend.map((m) => Number(m.realizedProfitMinor ?? 0)),
+            color: 'var(--chart-profit)',
+            note: (
+              <>
+                {delta(current.realizedProfitMinor, previous.realizedProfitMinor ?? '0')} sobre{' '}
+                {before}
+              </>
+            ),
+          },
+        ]),
+    {
+      label: 'Ticket médio',
+      value: ticket(current),
+      series: trend.map((m) => Number(ticket(m))),
+      color: 'var(--chart-4)',
+      note: (
+        <>
+          {delta(ticket(current), ticket(previous))} sobre {before}
+        </>
+      ),
+    },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-px md:grid-cols-3 xl:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]">
+      {figures.map((figure, i) => (
+        <div
+          key={figure.label}
+          className={`flex min-w-0 flex-col bg-surface px-5 pb-4 pt-4 ${i === 0 ? 'col-span-2 md:col-span-3 xl:col-span-1' : ''}`}
+        >
+          <dt className="text-[13px] text-text-muted">{figure.label}</dt>
+          <dd
+            className={`whitespace-nowrap font-semibold tracking-[-0.03em] ${i === 0 ? 'text-[34px] leading-tight md:text-[40px]' : 'text-[22px]'}`}
+          >
+            {amount(figure.value)}
+          </dd>
+          <dd className="text-[12px] text-text-muted">{figure.note}</dd>
+          <dd className="mt-auto pt-3">
+            <Sparkline values={figure.series} color={figure.color} />
+          </dd>
+        </div>
+      ))}
+      {receivable}
+    </dl>
+  );
+}
+
+/**
+ * Os seis meses num gráfico: vendido em barras, recebido e lucro realizado em linhas, o mês
+ * escolhido em violeta cheio. A tabela com todos os números fica a um clique, para quem quer
+ * comparar linha a linha e para o leitor de tela.
  */
 export function Statement({
   trend,
@@ -39,101 +140,61 @@ export function Statement({
 }) {
   const current = trend.at(-1)!;
   const previous = trend.at(-2)!;
-  const largest = Math.max(1, ...trend.map((month) => Number(month.salesMinor)));
-  const height = (minor: string) => Math.max(2, (Number(minor) / largest) * TALLEST);
-  const sold = change(current.salesMinor, previous.salesMinor);
-
-  const facts = [
-    { label: 'Recebido', value: amount(current.receivedMinor) },
-    ...(current.realizedProfitMinor === null
-      ? []
-      : [{ label: 'Lucro realizado', value: amount(current.realizedProfitMinor) }]),
-    { label: 'Ticket médio', value: amount(ticket(current)) },
-  ];
+  const profit = current.realizedProfitMinor !== null;
 
   const rows = [
     { label: 'Vendas', value: (m: Month) => m.salesMinor },
     { label: 'Recebido', value: (m: Month) => m.receivedMinor },
-    ...(current.realizedProfitMinor === null
-      ? []
-      : [{ label: 'Lucro realizado', value: (m: Month) => m.realizedProfitMinor ?? '0' }]),
+    ...(profit
+      ? [{ label: 'Lucro realizado', value: (m: Month) => m.realizedProfitMinor ?? '0' }]
+      : []),
     { label: 'Pedidos', value: (m: Month) => String(m.orders), count: true },
     { label: 'Ticket médio', value: ticket },
   ];
 
   return (
     <section aria-label="Resultado dos últimos seis meses" className="min-w-0">
-      <h2 className="text-[13px] font-medium text-text-muted">
-        Vendido em {monthName(current.month)}
-      </h2>
-      <p className="mt-1 text-[36px] font-semibold leading-[1.05] tracking-[-0.035em] md:text-[48px]">
-        {amount(current.salesMinor)}
-      </p>
-      <p className="mt-2 text-[13px] text-text-muted">
-        {sold === null ? null : (
-          <>
-            <span className={`font-semibold ${sold < 0 ? 'text-danger' : 'text-success'}`}>
-              {sold > 0 ? '+' : ''}
-              {sold}%
-            </span>{' '}
-            sobre {monthName(previous.month).split(' ')[0]} ·{' '}
-          </>
-        )}
-        {current.orders === 1 ? '1 pedido' : `${current.orders} pedidos`}
-      </p>
-      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-4">
-        {facts.map((fact) => (
-          <div key={fact.label}>
-            <dt className="text-[12px] text-text-muted">{fact.label}</dt>
-            <dd className="mt-0.5 whitespace-nowrap text-[17px] font-semibold tracking-[-0.01em]">
-              {fact.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* O gráfico repete o que a tabela abaixo diz: fica de fora do leitor de tela. */}
-      <div
-        aria-hidden
-        className="mt-7 grid grid-cols-6 items-end gap-2"
-        style={{ height: TALLEST + 52 }}
-      >
-        {trend.map((month) => {
-          const now = month === current;
-          return (
-            <div
-              key={month.month}
-              className="group relative flex h-full flex-col items-center justify-end"
-            >
-              {now ? (
-                <span className="mb-1.5 text-[12px] font-semibold">{amount(month.salesMinor)}</span>
-              ) : null}
-              <span
-                className={`w-full max-w-9 rounded-t ${now ? 'bg-accent' : 'bg-border-strong group-hover:bg-text-faint'}`}
-                style={{ height: height(month.salesMinor) }}
-              />
-              <span
-                className={`mt-2 text-[12px] ${now ? 'font-semibold text-text' : 'text-text-muted'}`}
-              >
-                {shortMonthName(month.month)}
+      <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="text-[14px] font-semibold">
+          {profit ? 'Vendido, recebido e lucro' : 'Vendido e recebido'}
+        </h2>
+        <Key
+          items={[
+            { label: 'Vendido', color: 'var(--chart-sold)' },
+            { label: 'Recebido', color: 'var(--chart-received)', line: true },
+            ...(profit
+              ? [{ label: 'Lucro realizado', color: 'var(--chart-profit)', line: true }]
+              : []),
+          ]}
+        />
+      </header>
+      <TrendChart
+        points={trend.map((month) => ({
+          label: shortMonthName(month.month),
+          sold: Number(month.salesMinor),
+          received: Number(month.receivedMinor),
+          profit: month.realizedProfitMinor === null ? null : Number(month.realizedProfitMinor),
+          tip: (
+            <>
+              <span className="block pb-1 font-semibold">{monthName(month.month)}</span>
+              <span className="flex justify-between">
+                Vendido <span className="font-mono">{amount(month.salesMinor)}</span>
               </span>
-              <span className="menu pointer-events-none absolute bottom-full z-10 mb-1 hidden w-44 p-2.5 text-[12px] group-hover:block">
-                <span className="block pb-1 font-semibold">{monthName(month.month)}</span>
-                <span className="flex justify-between">
-                  Vendido <span className="font-mono">{amount(month.salesMinor)}</span>
-                </span>
-                <span className="flex justify-between">
-                  Recebido <span className="font-mono">{amount(month.receivedMinor)}</span>
-                </span>
-                <span className="flex justify-between">
-                  Pedidos <span className="font-mono">{month.orders}</span>
-                </span>
+              <span className="flex justify-between">
+                Recebido <span className="font-mono">{amount(month.receivedMinor)}</span>
               </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="border-t border-border" />
+              {month.realizedProfitMinor === null ? null : (
+                <span className="flex justify-between">
+                  Lucro <span className="font-mono">{amount(month.realizedProfitMinor)}</span>
+                </span>
+              )}
+              <span className="flex justify-between">
+                Pedidos <span className="font-mono">{month.orders}</span>
+              </span>
+            </>
+          ),
+        }))}
+      />
 
       <details className="group mt-3">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[13px] font-medium text-accent-text [&::-webkit-details-marker]:hidden">

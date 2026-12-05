@@ -4,7 +4,7 @@ import { type DashboardDto, dashboardSchema, insightsSchema } from '@ordely/cont
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader, Panel } from '@/components/page-header';
 import { ListSkeleton } from '@/components/ui/record-list';
 import { Select } from '@/components/ui/select';
 import { amountIn } from '@/features/orders/labels';
@@ -13,11 +13,12 @@ import { QueryState } from '@/features/settings/section';
 import { api } from '@/lib/api';
 import { messages } from '@/messages/pt-BR';
 import { Attention } from './attention';
-import { Debtors, Receivable } from './debtors';
+import { Key, WeekBars } from './charts';
+import { Debtors, Receivable, ReceivableFigure } from './debtors';
 import { FirstSteps } from './first-steps';
 import { currentMonth, monthName, recentMonths } from './months';
-import { Sold } from './sold';
-import { Statement } from './statement';
+import { Categories, TopCustomers, TopProducts } from './sold';
+import { Figures, Statement } from './statement';
 
 const MONTHS = 12;
 
@@ -75,9 +76,9 @@ export function DashboardScreen() {
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * A visão do negócio (DESIGN §7): à esquerda, o mês em um número e o gráfico dos seis meses; à
- * direita, o que fazer agora; embaixo, três colunas com quem deve e o que vendeu. A análise é
- * lida à parte: soma seis meses, e o resto do painel não espera por ela.
+ * A visão do negócio (DESIGN §9): uma folha só, dividida por filetes. No alto, os números do mês
+ * com a linha dos seis meses; depois o gráfico dos seis meses ao lado do que fazer agora; embaixo,
+ * um quadro por pergunta. A análise é lida à parte: soma seis meses, e "Para fazer" não espera.
  */
 function Analysis({
   month,
@@ -94,16 +95,25 @@ function Analysis({
     placeholderData: keepPreviousData,
     staleTime: 0,
   });
+  const ready = insights.data;
+  const cell = 'min-w-0 bg-surface p-5';
   return (
-    <div className="flex flex-col gap-10">
-      <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border">
+      {ready ? (
+        <Figures
+          trend={ready.trend}
+          amount={amount}
+          receivable={<ReceivableFigure data={data} aging={ready.aging} amount={amount} />}
+        />
+      ) : null}
+      <div className="grid gap-px xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {/* No celular, o que fazer vem antes do resultado. */}
-        <div className="min-w-0 xl:order-2">
+        <div className={`${cell} xl:order-2`}>
           <Attention data={data} amount={amount} />
         </div>
-        <div className="min-w-0 xl:border-r xl:border-border xl:pr-10">
-          {insights.data ? (
-            <Statement trend={insights.data.trend} amount={amount} ready={data.ordersReady} />
+        <div className={cell}>
+          {ready ? (
+            <Statement trend={ready.trend} amount={amount} ready={data.ordersReady} />
           ) : insights.error ? (
             <QueryState error={insights.error} onRetry={() => insights.refetch()} />
           ) : (
@@ -111,12 +121,86 @@ function Analysis({
           )}
         </div>
       </div>
-      <div className="grid items-start gap-x-10 gap-y-8 border-t border-border pt-6 lg:grid-cols-3">
-        <Receivable data={data} aging={insights.data?.aging} amount={amount} />
-        <Debtors data={data} amount={amount} />
-        {insights.data ? <Sold insights={insights.data} amount={amount} /> : null}
-      </div>
+      {ready ? (
+        <>
+          <div className="grid gap-px lg:grid-cols-3">
+            <div className={cell}>
+              <Categories insights={ready} amount={amount} />
+            </div>
+            <div className={cell}>
+              <TopProducts insights={ready} amount={amount} />
+            </div>
+            <div className={cell}>
+              <Weeks data={data} amount={amount} />
+            </div>
+          </div>
+          <div className="grid gap-px lg:grid-cols-3">
+            <div className={cell}>
+              <Receivable data={data} aging={ready.aging} amount={amount} />
+            </div>
+            <div className={cell}>
+              <Debtors data={data} amount={amount} />
+            </div>
+            <div className={cell}>
+              <TopCustomers insights={ready} amount={amount} />
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
+  );
+}
+
+/** Vendido e recebido em cada quarto do mês escolhido (PRODUCT §8). */
+function Weeks({ data, amount }: { data: DashboardDto; amount: (minor: string) => string }) {
+  const sold = data.weeks.reduce((sum, week) => sum + BigInt(week.salesMinor), 0n);
+  return (
+    <Panel
+      title="Vendido e recebido por semana"
+      action={
+        <Key
+          items={[
+            { label: 'Vendido', color: 'var(--chart-sold)' },
+            { label: 'Recebido', color: 'var(--chart-received)' },
+          ]}
+        />
+      }
+    >
+      {data.weeks.length === 0 || sold === 0n ? (
+        <p className="py-3 text-text-muted">Nada vendido neste mês.</p>
+      ) : (
+        <>
+          <WeekBars
+            weeks={data.weeks.map((week) => ({
+              label: `${week.fromDay}–${week.toDay}`,
+              sold: Number(week.salesMinor),
+              received: Number(week.receivedMinor),
+            }))}
+          />
+          <table className="sr-only">
+            <caption>Vendido e recebido por semana</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dias</th>
+                <th scope="col">Vendido</th>
+                <th scope="col">Recebido</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.weeks.map((week) => (
+                <tr key={week.fromDay}>
+                  <th scope="row">
+                    {week.fromDay} a {week.toDay}
+                  </th>
+                  <td>{amount(week.salesMinor)}</td>
+                  <td>{amount(week.receivedMinor)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </Panel>
   );
 }
 

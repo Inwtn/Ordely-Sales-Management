@@ -526,7 +526,7 @@ O painel serve para responder "o que precisa da minha atenção?". Ele não é u
 | **Quem mais deve** | Os cinco clientes com maior soma de saldos em pedidos confirmados pendentes ou parcialmente pagos, independentemente de período, com a data de confirmação do pedido mais antigo em aberto. |
 | **Lucro realizado por mês** (gráfico, E10) | Responde "estou ganhando mais ou menos que antes?". O indicador **Lucro realizado** de cada um dos seis meses que terminam no mês selecionado. Pode ser negativo. Só para quem vê lucro. |
 
-**Análise do painel** — **[DECIDIDO]** (30/11/2026, E10) A pedido do dono do projeto, o painel ganha uma visão de negócio, com o desenho de DESIGN §9. O gráfico por semana saiu da tela, no lugar do mensal. Só para quem vê o Financeiro; as mesmas regras de moeda, período e exclusão de rascunhos e cancelados.
+**Análise do painel** — **[DECIDIDO]** (30/11/2026, E10) A pedido do dono do projeto, o painel ganha uma visão de negócio, com o desenho de DESIGN §9. O gráfico por semana saiu da tela, no lugar do mensal, e voltou em 05/12/2026, num quadro próprio, quando o painel virou a mesa de análise (DESIGN §9). Só para quem vê o Financeiro; as mesmas regras de moeda, período e exclusão de rascunhos e cancelados.
 
 | Indicador | Pergunta | Definição |
 |---|---|---|
