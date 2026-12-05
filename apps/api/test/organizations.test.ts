@@ -233,6 +233,22 @@ describe.skipIf(!databaseUrl)('organizations, members and invitations', () => {
     });
   });
 
+  it('limits invitation previews from the same address', async () => {
+    const { client } = await owner();
+    const { token } = await invite(context, client, 'beto@teste.dev');
+    const stranger = createClient(context);
+    for (let i = 0; i < 20; i += 1) {
+      await stranger.post('/api/v1/invitations/preview').send({ token }).expect(200);
+    }
+    const refused = await stranger.post('/api/v1/invitations/preview').send({ token }).expect(429);
+    expect(refused.body.code).toBe('TOO_MANY_REQUESTS');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    // Outro endereço segue livre, e o banco não guarda o IP.
+    await createClient(context).post('/api/v1/invitations/preview').send({ token }).expect(200);
+    const keys = await context.prisma.requestLimit.findMany();
+    expect(keys.map((row) => row.key).join()).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+  });
+
   it('stores only a hash of the invitation token', async () => {
     const { client } = await owner();
     const { token } = await invite(context, client, 'beto@teste.dev');

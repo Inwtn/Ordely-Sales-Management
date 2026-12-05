@@ -360,6 +360,15 @@ describe.skipIf(!databaseUrl)('plans and subscription', () => {
     expect(audit).toHaveLength(1);
   });
 
+  it('limits each person to a few exports per hour', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await ana.get('/api/v1/organizations/current/export').expect(200);
+    }
+    const refused = await ana.get('/api/v1/organizations/current/export').expect(429);
+    expect(refused.body.code).toBe('TOO_MANY_REQUESTS');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(3000);
+  });
+
   it('lets only the owner export', async () => {
     const manager = await addMember(context, ana, 'gerente@teste.dev', 'manager');
     expect((await manager.get('/api/v1/organizations/current/export').expect(403)).body.code).toBe(

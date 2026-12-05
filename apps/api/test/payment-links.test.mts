@@ -279,6 +279,16 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
     ).toEqual(['payment_link.unapplied', 'payment_link.unapplied_resolved']);
   });
 
+  it('limits payment attempts from the same address', async () => {
+    await connectInfinitePay().expect(200);
+    const token = tokenOf(await createLink());
+    for (let i = 0; i < 10; i += 1) await checkout(token).expect(201);
+    expect((await checkout(token).expect(429)).body.code).toBe('TOO_MANY_REQUESTS');
+    // Outro aparelho segue pagando; a página continua abrindo.
+    await checkout(token).set('X-Forwarded-For', '203.0.113.50').expect(201);
+    await page(token);
+  });
+
   it('ignores notices for unknown checkouts', async () => {
     await notice(`infinitepay/${randomUUID()}`, { transaction_nsu: 'x', invoice_slug: 'y' });
     await notice('infinitepay/nao-e-um-id', {});

@@ -107,7 +107,7 @@ node scripts/organization-data.mjs delete <id-da-organização> "<nome exato da 
 | Senhas com hash forte | ✔ Better Auth (scrypt) |
 | Cookies `httpOnly`, `Secure`, `SameSite`; origem conferida nas escritas | ✔ testes de integração |
 | Cabeçalhos de segurança no web e na API | ✔ CSP, HSTS, `nosniff`, sem cache na API |
-| Limite de tentativas | ✔ por IP; falta conferir no ar a partir de uma segunda rede |
+| Limite de tentativas | ✔ por IP na entrada, no link de pagamento e na prévia de convite; por pessoa na exportação. Falta conferir no ar a partir de uma segunda rede |
 | Isolamento entre organizações | ✔ suíte que percorre todas as rotas |
 | Segredos fora do repositório | ✔ variáveis do provedor |
 | Auditoria das operações críticas | ✔ somente inserção |

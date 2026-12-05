@@ -176,7 +176,7 @@ Um recurso de outra organização responde `404`, nunca `403`.
 
 **Convites:** token aleatório de 256 bits, guardado só como hash; vale 7 dias, uma vez, e só para o e-mail convidado e verificado. O link leva o token no fragmento (`/convite#…`), que não chega a logs de servidor. A resposta da criação devolve o link, para ser enviado também por WhatsApp; só o e-mail convidado consegue usá-lo.
 
-**Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos; troca de senha: 5 a cada 5 minutos). Convites: 20 por hora por organização. Sem Redis.
+**Limite de tentativas:** o contador fica no Postgres, compartilhado entre instâncias (entrada e cadastro: 5 por minuto; recuperação de senha: 3 a cada 5 minutos; troca de senha: 5 a cada 5 minutos). Convites: 20 por hora por organização. Rotas da API com `@LimitRequests` (`modules/identity/request-limit.ts`, tabela `request_limits`, chave com hash do IP, nunca o IP puro): página pública de pagamento, logo e fotos, 300 por minuto por IP; "Pagar", 10 por minuto por IP; prévia de convite, 20 por minuto por IP; exportação dos dados da loja, 5 por hora por pessoa. Acima do limite, `429 TOO_MANY_REQUESTS` com `Retry-After`. Sem Redis.
 O limite é **por IP do cliente**, lido de `x-forwarded-for`. Sem esse cabeçalho, todos dividem o mesmo contador, e se um intermediário não o sobrescrever, ele pode ser falsificado. **Conferir no ambiente publicado antes de abrir a API** (DEPLOYMENT).
 
 ---

@@ -25,6 +25,7 @@ import type { Response } from 'express';
 import { resourceId } from '../../infrastructure/resource-id.js';
 import { ZodPipe } from '../../infrastructure/zod.pipe.js';
 import { Public, Requires, Webhook } from '../identity/access.js';
+import { LimitRequests } from '../identity/request-limit.js';
 import { PaymentLinksService } from './links.service.js';
 import { PaymentProvidersService } from './providers.service.js';
 import { PublicPaymentsService } from './public.service.js';
@@ -108,6 +109,9 @@ export class OrderPaymentLinkController {
   }
 }
 
+/** Abrir a página carrega o logo e as fotos: o limite cobre vários clientes atrás de um IP. */
+const VIEW_LIMIT = { bucket: 'payment-link-view', max: 300, windowSeconds: 60 } as const;
+
 const token = (value: string) => {
   if (!/^[A-Za-z0-9_-]{12,64}$/.test(value)) return 'invalido';
   return value;
@@ -119,17 +123,20 @@ const token = (value: string) => {
 export class PublicPaymentLinkController {
   constructor(private readonly payments: PublicPaymentsService) {}
 
+  @LimitRequests(VIEW_LIMIT)
   @Get()
   page(@Param('token') value: string) {
     return this.payments.page(token(value));
   }
 
+  @LimitRequests(VIEW_LIMIT)
   @Get('logo')
   async logo(@Param('token') value: string): Promise<StreamableFile> {
     const { contentType, data } = await this.payments.logo(token(value));
     return new StreamableFile(data, { type: contentType });
   }
 
+  @LimitRequests(VIEW_LIMIT)
   @Get('items/:index/photo')
   async itemPhoto(
     @Param('token') value: string,
@@ -140,7 +147,9 @@ export class PublicPaymentLinkController {
     return new StreamableFile(data, { type: contentType });
   }
 
+  // Cada tentativa de pagar cria uma cobrança no provedor.
   @Post('checkout')
+  @LimitRequests({ bucket: 'payment-link-checkout', max: 10, windowSeconds: 60 })
   checkout(@Param('token') value: string) {
     return this.payments.checkout(token(value));
   }

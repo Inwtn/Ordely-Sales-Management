@@ -189,7 +189,7 @@ export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE users, verifications, rate_limits, market_quotes, organizations, audit_events CASCADE',
+    'TRUNCATE users, verifications, rate_limits, request_limits, market_quotes, organizations, audit_events CASCADE',
   );
 }
 

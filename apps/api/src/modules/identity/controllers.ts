@@ -40,6 +40,7 @@ import { DataExportService } from './data-export.service.js';
 import { EmailSenderService } from './email-sender.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MembersService } from './members.service.js';
+import { LimitRequests } from './request-limit.js';
 import { OrganizationService } from './organization.service.js';
 
 @Controller('auth-options')
@@ -102,6 +103,8 @@ export class OrganizationController {
   /** Exportar os dados fica disponível mesmo com a assinatura vencida. */
   @Get('export')
   @Requires('organization.own')
+  // A exportação lê todas as tabelas da loja: poucas por hora bastam.
+  @LimitRequests({ bucket: 'organization-export', max: 5, windowSeconds: 3600, by: 'user' })
   async exportData(): Promise<StreamableFile> {
     const { filename, json } = await this.dataExport.export();
     return new StreamableFile(Buffer.from(json), {
@@ -211,6 +214,7 @@ export class InvitationsController {
 
   @Post('preview')
   @Public()
+  @LimitRequests({ bucket: 'invitation-preview', max: 20, windowSeconds: 60 })
   @HttpCode(HttpStatus.OK)
   preview(@Body(new ZodPipe(invitationTokenSchema)) input: InvitationTokenInput) {
     return this.invitations.preview(input.token);

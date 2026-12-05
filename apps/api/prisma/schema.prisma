@@ -106,6 +106,17 @@ model RateLimit {
   @@map("rate_limits")
 }
 
+/// Contagem de requisições por janela nas rotas da API com limite próprio (públicas ou caras).
+/// A chave junta a rota e o hash do IP ou o usuário; nunca o IP puro.
+model RequestLimit {
+  key             String   @id
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz
+  count           Int
+
+  @@index([windowStartedAt])
+  @@map("request_limits")
+}
+
 // Organizações (DOMAIN_MODEL.md §4.1)
 
 model Organization {
