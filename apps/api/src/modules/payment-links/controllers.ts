@@ -135,7 +135,7 @@ export class PublicPaymentLinkController {
     @Param('token') value: string,
     @Param('index') index: string,
   ): Promise<StreamableFile> {
-    if (!/^d{1,3}$/.test(index)) throw new NotFoundException();
+    if (!/^\d{1,3}$/.test(index)) throw new NotFoundException();
     const { contentType, data } = await this.payments.itemPhoto(token(value), Number(index));
     return new StreamableFile(data, { type: contentType });
   }

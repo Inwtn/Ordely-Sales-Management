@@ -20,6 +20,12 @@ import {
   signUp,
 } from './support/app.js';
 
+/** Uma imagem PNG de 1 pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 describe.skipIf(!databaseUrl)('payment links (E11)', () => {
   let context: TestApp;
   let ana: Client;
@@ -147,10 +153,28 @@ describe.skipIf(!databaseUrl)('payment links (E11)', () => {
       refusal: null,
     });
     await visitor().get('/api/v1/public/payment-links/nao-existe-este-token-aqui').expect(404);
+  });
+
+  it('serves the photo of each item by its position, and nothing else', async () => {
+    await connectInfinitePay().expect(200);
+    const token = tokenOf(await createLink());
+    const photo = (index: string) =>
+      visitor().get(`/api/v1/public/payment-links/${token}/items/${index}/photo`);
     // Sem foto cadastrada, a rota da foto do item não acha nada.
-    await visitor()
-      .get(`/api/v1/public/payment-links/${tokenOf(await createLink())}/items/0/photo`)
-      .expect(404);
+    await photo('0').expect(404);
+    await ana
+      .put(`/api/v1/products/${order.items[0]!.productId}/photo`)
+      .set('Content-Type', 'image/png')
+      .send(PNG)
+      .expect(200);
+    const served = await photo('0').expect(200);
+    expect(served.headers['content-type']).toBe('image/png');
+    expect(Buffer.compare(served.body as Buffer, PNG)).toBe(0);
+    expect((await page(token)).order.items[0]!.photoUrl).toBe(
+      `/api/v1/public/payment-links/${token}/items/0/photo`,
+    );
+    // Posição que não existe ou que não é número: 404, sem tocar no banco de outra loja.
+    for (const index of ['1', 'd', '-1', '1e2', '0001']) await photo(index).expect(404);
   });
 
   it('settles an InfinitePay payment once, only after payment_check confirms it', async () => {
