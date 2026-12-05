@@ -81,6 +81,7 @@ A API é compilada pelo `tsc` e depois reunida com as dependências num único a
 | Variável | Valor |
 |---|---|
 | `AUTH_SECRET` | `openssl rand -base64 32`, exclusivo de produção |
+| `DATA_ENCRYPTION_KEYS` | `k1:` seguido de `openssl rand -base64 32`, exclusivo de produção. Cifra senhas de app, tokens de provedor e códigos dos links; sem ela, o `AUTH_SECRET` cifra tudo, como antes. Depois de definir, rodar a troca descrita em OPERATIONS, "Trocar as chaves" |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | ver "E-mails em produção" |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ver "Login com Google" |

@@ -5,6 +5,33 @@ const optionalSecret = z
   .optional()
   .transform((value) => value || undefined);
 
+/**
+ * `id:segredo` separados por vírgula; a primeira cifra o que é gravado agora (secret-box.ts).
+ * Cada segredo com 32 caracteres ou mais, e cada id uma vez só.
+ */
+const encryptionKeys = z
+  .string()
+  .optional()
+  .transform((value, context) => {
+    const keys = (value ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => {
+        const colon = entry.indexOf(':');
+        return { id: entry.slice(0, colon), secret: entry.slice(colon + 1) };
+      });
+    const valid = keys.every((key) => /^[a-z0-9]{1,16}$/i.test(key.id) && key.secret.length >= 32);
+    if (!valid || new Set(keys.map((key) => key.id)).size !== keys.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Use id:segredo, com ids diferentes e segredos de 32 caracteres ou mais.',
+      });
+      return z.NEVER;
+    }
+    return keys;
+  });
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,6 +44,9 @@ const envSchema = z
     // Endereço público do web. Origem confiável e base dos links enviados por e-mail.
     APP_URL: z.url().default('http://localhost:3000'),
     AUTH_SECRET: z.string().min(32),
+    // Chaves dos dados cifrados (senhas de app, tokens de provedor, códigos dos links), separadas
+    // do segredo das sessões para uma troca não derrubar a outra (OPERATIONS, "Trocar as chaves").
+    DATA_ENCRYPTION_KEYS: encryptionKeys,
     GOOGLE_CLIENT_ID: optionalSecret,
     GOOGLE_CLIENT_SECRET: optionalSecret,
     // Remetente padrão: uma conta Gmail com senha de app. Tem prioridade sobre o Resend.

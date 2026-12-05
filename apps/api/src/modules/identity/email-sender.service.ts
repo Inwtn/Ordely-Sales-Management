@@ -4,7 +4,7 @@ import { actionEmail } from '../../infrastructure/email-template.js';
 import { ENV, type Env } from '../../infrastructure/env.js';
 import { GmailTransport } from '../../infrastructure/gmail.js';
 import { type Email, Mailer } from '../../infrastructure/mailer.js';
-import { open, seal } from '../../infrastructure/secret-box.js';
+import { keyRingOf, open, seal } from '../../infrastructure/secret-box.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -70,7 +70,7 @@ export class EmailSenderService {
     }
     const stored = {
       address,
-      secret: seal(appPassword, this.env.AUTH_SECRET, PURPOSE, organizationId),
+      secret: seal(appPassword, keyRingOf(this.env), PURPOSE, organizationId),
     };
     await this.prisma.$transaction(async (tx) => {
       await tx.organizationEmailSender.upsert({
@@ -117,7 +117,7 @@ export class EmailSenderService {
     const sender = await this.prisma.organizationEmailSender.findFirst();
     if (sender) {
       try {
-        const appPassword = open(sender.secret, this.env.AUTH_SECRET, PURPOSE, organizationId);
+        const appPassword = open(sender.secret, keyRingOf(this.env), PURPOSE, organizationId);
         await this.gmail.send({ address: sender.address, appPassword }, organization.name, email);
         return 'store';
       } catch {

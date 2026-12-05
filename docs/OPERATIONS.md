@@ -63,6 +63,22 @@ O ensaio automático da CI prova que a cópia e a restauração funcionam. O **e
 | ---- | ---- | ------- | --------- |
 | —    | ensaio real ainda não feito | — | — |
 
+## Trocar as chaves
+
+Há dois segredos, com papéis separados (05/12/2026):
+
+- `AUTH_SECRET` assina as sessões e o `state` do Mercado Pago. Trocar desconecta todo mundo, e nada mais se perde.
+- `DATA_ENCRYPTION_KEYS` cifra o que fica guardado: a senha de app do Gmail de cada loja, os tokens do Mercado Pago e o código dos links de pagamento. É uma lista `id:segredo` separada por vírgula. A primeira cifra o que é gravado agora; as outras só abrem o que foi gravado com elas. Cada valor guarda o id da chave que o cifrou (`k1.<dados>`). Valor sem id foi cifrado pelo `AUTH_SECRET`, antes desta lista existir, e continua abrindo com ele.
+
+Para trocar a chave de dados (por rotina ou suspeita de vazamento):
+
+1. Gerar a nova: `openssl rand -base64 32`.
+2. Na Vercel, pôr a nova **na frente** da antiga: `DATA_ENCRYPTION_KEYS=k2:<nova>,k1:<antiga>`. Fazer o Redeploy.
+3. Rodar `node --env-file=<variáveis de produção> scripts/rotate-encryption-key.mjs` em `apps/api`, depois de `pnpm --filter @ordely/api build`. Ele abre cada valor com a chave dele e cifra de novo com a primeira, numa transação só, e mostra quantos trocou por tabela. Pode rodar de novo sem efeito.
+4. Só então tirar a antiga: `DATA_ENCRYPTION_KEYS=k2:<nova>`, e Redeploy.
+
+A primeira vez é igual: `DATA_ENCRYPTION_KEYS=k1:<nova>` e o passo 3 passa tudo o que o `AUTH_SECRET` cifrou para a chave nova. Depois disso, trocar o `AUTH_SECRET` não afeta os dados guardados.
+
 ## Pedidos de titulares (LGPD)
 
 Confirmar a identidade de quem pede (o Proprietário da organização) antes de qualquer passo. Rodar de `apps/api`, com `DATABASE_URL_UNPOOLED` de produção no ambiente, sem gravar a conexão em arquivo:

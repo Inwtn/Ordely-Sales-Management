@@ -3,7 +3,7 @@ import type { PaymentProvider } from '@ordely/domain';
 import type { Env } from '../../infrastructure/env.js';
 import type { MercadoPagoApi } from '../../infrastructure/payment-gateways.js';
 import type { TenantPrisma } from '../../infrastructure/tenant-prisma.js';
-import { open, seal } from '../../infrastructure/secret-box.js';
+import { keyRingOf, open, seal } from '../../infrastructure/secret-box.js';
 
 const PURPOSE = 'payment-provider';
 /** Renova o token do Mercado Pago quando falta menos que isto para vencer. */
@@ -15,7 +15,7 @@ interface MercadoPagoSecret {
 }
 
 export const sealTokens = (secret: MercadoPagoSecret, env: Env, organizationId: string) =>
-  seal(JSON.stringify(secret), env.AUTH_SECRET, PURPOSE, organizationId);
+  seal(JSON.stringify(secret), keyRingOf(env), PURPOSE, organizationId);
 
 export const providerMissing = () =>
   new ConflictException({
@@ -39,7 +39,7 @@ export async function mercadoPagoToken(
   const connection = await connectionOf(prisma, 'mercadopago');
   const { organizationId } = connection;
   const secret = JSON.parse(
-    open(connection.secret ?? '', env.AUTH_SECRET, PURPOSE, organizationId),
+    open(connection.secret ?? '', keyRingOf(env), PURPOSE, organizationId),
   ) as MercadoPagoSecret;
   const expiring =
     connection.expiresAt && connection.expiresAt.getTime() - Date.now() < RENEW_BEFORE_MS;
@@ -50,7 +50,10 @@ export async function mercadoPagoToken(
     where: { id: connection.id },
     data: {
       secret: sealTokens(
-        { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken ?? secret.refreshToken },
+        {
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken ?? secret.refreshToken,
+        },
         env,
         organizationId,
       ),

@@ -10,7 +10,7 @@ import {
 import type { PaymentLinkDto, PaymentLinkInput } from '@ordely/contracts';
 import { MIN_LINK_AMOUNT_MINOR, type PaymentProvider, hasFeature } from '@ordely/domain';
 import { ENV, type Env } from '../../infrastructure/env.js';
-import { open, seal } from '../../infrastructure/secret-box.js';
+import { keyRingOf, open, seal } from '../../infrastructure/secret-box.js';
 import { TenantContext } from '../../infrastructure/tenant-context.js';
 import { TENANT_PRISMA, type TenantPrisma } from '../../infrastructure/tenant-prisma.js';
 import { ValidationFailed } from '../../infrastructure/zod.pipe.js';
@@ -54,7 +54,10 @@ export class PaymentLinksService {
   ) {}
 
   async get(orderId: string): Promise<{ link: PaymentLinkDto | null }> {
-    const order = await this.prisma.order.findFirst({ where: { id: orderId }, select: { id: true } });
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId },
+      select: { id: true },
+    });
     if (!order) throw new NotFoundException();
     const link = await this.prisma.paymentLink.findFirst({ where: { orderId, revokedAt: null } });
     return { link: link ? await this.toDto(link) : null };
@@ -112,7 +115,7 @@ export class PaymentLinksService {
           organizationId,
           orderId,
           tokenHash: hashLinkToken(token),
-          token: seal(token, this.env.AUTH_SECRET, PURPOSE, organizationId),
+          token: seal(token, keyRingOf(this.env), PURPOSE, organizationId),
           provider: activePaymentProvider,
           amountMinor,
           createdById: userId,
@@ -161,7 +164,7 @@ export class PaymentLinksService {
       where: { id: link.createdById },
       select: { name: true },
     });
-    const token = open(link.token, this.env.AUTH_SECRET, PURPOSE, link.organizationId);
+    const token = open(link.token, keyRingOf(this.env), PURPOSE, link.organizationId);
     return {
       url: `${this.env.APP_URL}/p/${token}`,
       provider: link.provider as PaymentProvider,
