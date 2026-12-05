@@ -31,22 +31,31 @@ const SUGGEST_AFTER = 3;
 export function ProductForm({
   product,
   template,
+  initialName,
   baseCurrency,
   onClose,
   onOpen,
   onCreated,
+  onSaved,
 }: {
   product: ProductDto | null;
   template?: ProductDto | undefined;
+  /** O que foi digitado na busca, para o cadastro começar com o nome. */
+  initialName?: string | undefined;
   baseCurrency: CurrencyCode;
   onClose: () => void;
   onOpen: (product: ProductDto) => void;
   onCreated?: (product: ProductDto) => void;
+  /** Chamado ao salvar, ao criar e ao editar: um pedido aberto recebe o nome e o preço novos. */
+  onSaved?: ((product: ProductDto) => void) | undefined;
 }) {
   const queryClient = useQueryClient();
   const notify = useToast();
   const form = useForm<ProductValues>({
-    defaultValues: valuesOf(product ?? template ?? null, baseCurrency),
+    defaultValues: {
+      ...valuesOf(product ?? template ?? null, baseCurrency),
+      ...(product || template || !initialName ? {} : { name: initialName }),
+    },
   });
   const nextSku = useQuery({
     queryKey: ['products', 'next-sku'],
@@ -83,6 +92,7 @@ export function ProductForm({
             : `Produto cadastrado com o SKU ${saved.sku}.`,
       );
       if (!product) onCreated?.(saved);
+      onSaved?.(saved);
     },
   });
   // Sugestão ao digitar, sem bloquear a criação (D9).

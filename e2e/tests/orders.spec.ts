@@ -31,13 +31,21 @@ test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }
   };
   const createOption = (name: string) => page.getByRole('option', { name: `Criar “${name}”` });
 
+  const sheet = page.getByRole('dialog');
+
   await page.goto('/pedidos/novo');
-  // A escolha do cliente já vem aberta: é o primeiro dado do pedido.
-  await expect(page.getByRole('combobox', { name: 'Cliente' })).toBeFocused();
+  // Nenhum campo vem aberto nem com o cursor: a pessoa toca no que quer preencher.
+  await expect(page.getByRole('combobox', { name: 'Cliente' })).toBeHidden();
+  await tap(page.getByRole('button', { name: /^Cliente:/ }));
   await expectAccessible(page, 'pedido novo, escolha do cliente');
   await type('Carla Souza');
   await tap(createOption('Carla Souza'));
+  // Criar abre o cadastro completo numa folha, já com o nome.
+  await expect(sheet.getByLabel('Nome')).toHaveValue('Carla Souza');
+  await expectAccessible(page, 'pedido novo, cadastro do cliente');
+  await tap(sheet.getByRole('button', { name: 'Salvar cliente' }));
   await expect(page.getByRole('button', { name: 'Trocar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Editar Carla Souza' })).toBeVisible();
 
   for (const [name, price] of [
     ['Mouse sem fio', '8990'],
@@ -46,6 +54,8 @@ test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }
     await tap(page.getByRole('button', { name: /^Adicionar produto/ }));
     await type(name);
     await tap(createOption(name));
+    await expect(sheet.getByLabel('Nome')).toHaveValue(name);
+    await tap(sheet.getByRole('button', { name: 'Salvar', exact: true }));
     // O cursor vai para o preço do produto que acabou de entrar.
     await expect(page.getByLabel(`Preço de ${name} em BRL`)).toBeFocused();
     await type(price);
@@ -66,8 +76,9 @@ test('cria cliente e produtos novos sem sair da tela do pedido', async ({ page }
     type: 'tempo estimado',
     description: `${seconds.toFixed(1)} s (${taps} toques, ${keys} letras)`,
   });
-  // Um toque a mais que isto é uma regressão do fluxo rápido.
-  expect(taps).toBeLessThanOrEqual(6);
+  // Um toque a mais que isto é uma regressão do fluxo rápido. Desde 05/12/2026, abrir a busca
+  // do cliente e salvar cada cadastro novo na folha são toques à parte.
+  expect(taps).toBeLessThanOrEqual(10);
 });
 
 test('recebe, edita, envia a proposta, estorna e cancela', async ({ page }) => {
@@ -165,6 +176,7 @@ test('salva um rascunho e confirma depois', async ({ page }) => {
   const customer = await post(page, '/customers', { name: 'Maria' });
   await post(page, '/products', { name: 'Relógio', suggestedPriceMinor: '5000' });
   await page.goto('/pedidos/novo');
+  await page.getByRole('button', { name: /^Cliente:/ }).click();
   await page.getByRole('option', { name: /Maria/ }).click();
   await page.getByRole('button', { name: /^Adicionar produto/ }).click();
   await page.getByRole('option', { name: /Relógio/ }).click();

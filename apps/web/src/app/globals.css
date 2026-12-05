@@ -235,7 +235,12 @@ a {
   }
 
   .sheet {
-    animation-name: fade-in;
+    animation-name: fade-in !important;
+  }
+
+  .sheet[data-state='closed'],
+  .sheet.leaving {
+    animation-name: fade-out !important;
   }
 }
 
@@ -378,6 +383,31 @@ a {
 .sheet {
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.22);
   animation: sheet-in 180ms ease-out;
+}
+
+/* No desktop o painel vem da direita, de onde fica. */
+@media (min-width: 768px) {
+  .sheet {
+    animation-name: sheet-in-side;
+  }
+}
+
+/* A saída é mais curta que a entrada: some sem segurar quem já decidiu fechar. */
+.overlay[data-state='closed'],
+.overlay.leaving {
+  animation: fade-out 140ms ease-in forwards;
+}
+
+.sheet[data-state='closed'],
+.sheet.leaving {
+  animation: sheet-out 140ms ease-in forwards;
+}
+
+@media (min-width: 768px) {
+  .sheet[data-state='closed'],
+  .sheet.leaving {
+    animation-name: sheet-out-side;
+  }
 }
 
 /* Calendário. O seletor mais específico vence a folha da biblioteca, carregada depois. */
@@ -612,6 +642,33 @@ a {
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+@keyframes sheet-in-side {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sheet-out-side {
+  to {
+    opacity: 0;
+    transform: translateX(16px);
   }
 }
 

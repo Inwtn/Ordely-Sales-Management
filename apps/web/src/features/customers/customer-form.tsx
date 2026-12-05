@@ -22,8 +22,8 @@ const MINIMUM_PHONE_DIGITS = 8;
 
 type Values = z.input<typeof customerInputSchema>;
 
-const valuesOf = (customer: CustomerDto | null): Values => ({
-  name: customer?.name ?? '',
+const valuesOf = (customer: CustomerDto | null, name = ''): Values => ({
+  name: customer?.name ?? name,
   phone: customer?.phone ? formatPhone(customer.phone) : '',
   whatsapp: customer?.whatsapp ? formatPhone(customer.whatsapp) : '',
   email: customer?.email ?? '',
@@ -34,16 +34,22 @@ const valuesOf = (customer: CustomerDto | null): Values => ({
 /** Folha de cadastro e edição; sem `customer`, cria um novo. */
 export function CustomerForm({
   customer,
+  initialName,
   onClose,
+  onSaved,
 }: {
   customer: CustomerDto | null;
+  /** O que foi digitado na busca, para o cadastro começar com o nome. */
+  initialName?: string | undefined;
   onClose: () => void;
+  /** Quem abriu a folha recebe o cliente salvo: um pedido passa a usá-lo. */
+  onSaved?: ((customer: CustomerDto) => void) | undefined;
 }) {
   const queryClient = useQueryClient();
   const notify = useToast();
   const form = useForm<Values, unknown, z.output<typeof customerInputSchema>>({
     resolver: zodResolver(customerInputSchema),
-    defaultValues: valuesOf(customer),
+    defaultValues: valuesOf(customer, initialName),
   });
   const { errors, isDirty } = form.formState;
 
@@ -55,7 +61,10 @@ export function CustomerForm({
   const save = useMutation({
     mutationFn: (input: z.output<typeof customerInputSchema>) =>
       customer ? customersApi.update(customer.id, input) : customersApi.create(input),
-    onSuccess: () => done(customer ? 'Cliente atualizado.' : 'Cliente cadastrado.'),
+    onSuccess: async (saved) => {
+      onSaved?.(saved);
+      await done(customer ? 'Cliente atualizado.' : 'Cliente cadastrado.');
+    },
   });
   // Aviso, não bloqueio: familiares podem compartilhar um número (PRODUCT §6.2).
   const [phone, setPhone] = useState('');

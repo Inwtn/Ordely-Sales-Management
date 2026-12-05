@@ -10,6 +10,8 @@ export interface DraftItem {
   sku: string;
   quantity: number;
   unitPriceMinor: bigint;
+  /** O preço sugerido do cadastro, mostrado junto do item; o do pedido pode ser outro. */
+  listPriceMinor?: bigint | null;
   /** Abaixo disto há unidades alocadas ou entregues (PRODUCT §6.4). */
   minimum: number;
 }

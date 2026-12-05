@@ -2,9 +2,47 @@
 
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { type Back, BackButton } from './back-button';
 import { buttonClass } from './button';
+
+const EXIT_MS = 140;
+
+/**
+ * Uma cópia inerte do que está saindo, que esmaece e some. Quem fecha a folha costuma
+ * desmontá-la de uma vez, e sem a cópia ela sumiria sem saída.
+ */
+function leaveBehind(node: HTMLElement | null) {
+  if (!node?.isConnected || node.dataset.state !== 'open') return;
+  const ghost = node.cloneNode(true) as HTMLElement;
+  // Os valores digitados não são atributos: sem isto, os campos saem vazios.
+  const fields = node.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+  ghost
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
+    .forEach((field, index) => {
+      field.value = fields[index]?.value ?? '';
+    });
+  const scrollers = [node, ...node.querySelectorAll<HTMLElement>('*')];
+  const offsets = scrollers.map((element) => element.scrollTop);
+  for (const element of [ghost, ...ghost.querySelectorAll('*')]) element.removeAttribute('id');
+  ghost.inert = true;
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.pointerEvents = 'none';
+  ghost.classList.add('leaving');
+  // Só depois do commit: no modo estrito o efeito se desfaz e refaz com a folha ainda na tela.
+  queueMicrotask(() => {
+    if (node.isConnected) return;
+    document.body.append(ghost);
+    [ghost, ...ghost.querySelectorAll<HTMLElement>('*')].forEach((element, index) => {
+      if (offsets[index]) element.scrollTop = offsets[index];
+    });
+    const remove = () => ghost.remove();
+    ghost.addEventListener('animationend', (event) => {
+      if (event.target === ghost) remove();
+    });
+    window.setTimeout(remove, EXIT_MS + 100);
+  });
+}
 
 /**
  * Folha inferior no mobile, painel lateral no desktop. O Radix cuida do foco e do Esc.
@@ -29,12 +67,23 @@ export function Sheet({
 }) {
   // A folha abre por código, sem gatilho: o foco volta para onde estava.
   const opener = useRef<HTMLElement | null>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  // Fechada com `open` falso, o Radix anima a saída sozinho; desmontada, sai a cópia.
+  useLayoutEffect(
+    () => () => {
+      leaveBehind(overlay.current);
+      leaveBehind(content.current);
+    },
+    [],
+  );
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay fixed inset-0 z-40" />
+        <Dialog.Overlay ref={overlay} className="overlay fixed inset-0 z-40" />
         <Dialog.Content
+          ref={content}
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement as HTMLElement | null;

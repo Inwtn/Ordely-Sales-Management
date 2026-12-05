@@ -1,16 +1,19 @@
 'use client';
 
 import type { CustomerDto, ProductDto } from '@ordely/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Combobox } from '@/components/ui/combobox';
 import { ProductPhoto } from '@/components/ui/product-photo';
 import { FormError } from '@/features/auth/auth-shell';
 import { catalogApi } from '@/features/catalog/api';
+import { ProductForm } from '@/features/catalog/product-form';
 import { customersApi } from '@/features/customers/api';
+import { CustomerForm } from '@/features/customers/customer-form';
 import { useDebounced } from '@/features/list/use-filters';
+import { useSession } from '@/features/session/session-gate';
 import { formatPhone } from '@/lib/format';
-import { amountIn } from './labels';
+import { amountIn, asCurrency } from './labels';
 
 const OPTIONS = 6;
 const DELAY_MS = 150;
@@ -21,36 +24,22 @@ function useSearchTerm() {
   return { setQuery, term, typing: query.trim() !== term };
 }
 
-/** Busca o cliente no servidor ou cria um novo só com o nome. */
-export function CustomerPicker({
-  defaultOpen,
-  onPick,
-}: {
-  defaultOpen: boolean;
-  onPick: (customer: CustomerDto) => void;
-}) {
-  const queryClient = useQueryClient();
+/** Busca o cliente no servidor; criar abre a folha de cadastro, já com o nome digitado. */
+export function CustomerPicker({ onPick }: { onPick: (customer: CustomerDto) => void }) {
   const { setQuery, term, typing } = useSearchTerm();
+  const [creating, setCreating] = useState<string | null>(null);
   const found = useQuery({
     queryKey: ['customers', 'pick', term],
     // Sem busca, quem comprou há pouco vem primeiro: o cliente de agora costuma ser o de ontem.
     queryFn: () =>
       customersApi.list({ status: 'active', search: term, limit: OPTIONS, sort: 'recent' }),
   });
-  const create = useMutation({
-    mutationFn: (name: string) => customersApi.create({ name }),
-    onSuccess: async (customer) => {
-      onPick(customer);
-      await queryClient.invalidateQueries({ queryKey: ['customers'] });
-    },
-  });
 
   return (
     <>
       <Combobox
         label="Cliente"
-        placeholder={create.isPending ? 'Criando…' : 'Buscar ou criar cliente'}
-        defaultOpen={defaultOpen}
+        placeholder="Buscar ou criar cliente"
         searching={typing || found.isFetching}
         onSearch={setQuery}
         options={(found.data?.items ?? []).map((customer) => {
@@ -65,14 +54,22 @@ export function CustomerPicker({
           const customer = found.data?.items.find((item) => item.id === id);
           if (customer) onPick(customer);
         }}
-        onCreate={(name) => create.mutate(name)}
+        onCreate={setCreating}
       />
-      <FormError message={create.error?.message ?? found.error?.message} />
+      <FormError message={found.error?.message} />
+      {creating === null ? null : (
+        <CustomerForm
+          customer={null}
+          initialName={creating}
+          onSaved={onPick}
+          onClose={() => setCreating(null)}
+        />
+      )}
     </>
   );
 }
 
-/** Busca o produto ativo por nome ou SKU, ou cria um novo só com o nome. */
+/** Busca o produto ativo por nome ou SKU; criar abre a folha de cadastro, já com o nome. */
 export function ProductPicker({
   currency,
   onPick,
@@ -86,18 +83,12 @@ export function ProductPicker({
   /** Sobras por produto; só quem cuida de compras as vê. */
   leftovers?: ReadonlyMap<string, number>;
 }) {
-  const queryClient = useQueryClient();
+  const { organization } = useSession();
   const { setQuery, term, typing } = useSearchTerm();
+  const [creating, setCreating] = useState<string | null>(null);
   const found = useQuery({
     queryKey: ['products', 'pick', term],
     queryFn: () => catalogApi.products({ status: 'active', search: term, limit: OPTIONS }),
-  });
-  const create = useMutation({
-    mutationFn: (name: string) => catalogApi.createProduct({ name }),
-    onSuccess: async (product) => {
-      onPick(product);
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
-    },
   });
   const amount = amountIn(currency);
 
@@ -105,7 +96,7 @@ export function ProductPicker({
     <>
       <Combobox
         label="Adicionar produto"
-        placeholder={create.isPending ? 'Criando…' : 'Adicionar produto'}
+        placeholder="Adicionar produto"
         searching={typing || found.isFetching}
         onSearch={setQuery}
         // A lista continua aberta: quatro produtos não são quatro vezes abrir, buscar e escolher.
@@ -139,9 +130,70 @@ export function ProductPicker({
           const product = found.data?.items.find((item) => item.id === id);
           if (product) onPick(product);
         }}
-        onCreate={(name) => create.mutate(name)}
+        onCreate={setCreating}
       />
-      <FormError message={create.error?.message ?? found.error?.message} />
+      <FormError message={found.error?.message} />
+      {creating === null ? null : (
+        <ProductForm
+          product={null}
+          initialName={creating}
+          baseCurrency={asCurrency(organization.baseCurrency)}
+          onSaved={onPick}
+          // Um parecido que já existe entra no pedido no lugar do cadastro novo.
+          onOpen={(existing) => {
+            onPick(existing);
+            setCreating(null);
+          }}
+          onClose={() => setCreating(null)}
+        />
+      )}
     </>
+  );
+}
+
+/** Abre a ficha do cliente do pedido para corrigir os dados sem sair da tela. */
+export function CustomerSheet({
+  id,
+  onSaved,
+  onClose,
+}: {
+  id: string;
+  onSaved: (customer: CustomerDto) => void;
+  onClose: () => void;
+}) {
+  const customer = useQuery({
+    queryKey: ['customers', 'one', id],
+    queryFn: () => customersApi.get(id),
+  });
+  if (!customer.data) return null;
+  return <CustomerForm customer={customer.data} onSaved={onSaved} onClose={onClose} />;
+}
+
+/** Abre o cadastro do produto de um item; o preço do pedido não muda com ele. */
+export function ProductSheet({
+  id,
+  onSaved,
+  onClose,
+}: {
+  id: string;
+  onSaved: (product: ProductDto) => void;
+  onClose: () => void;
+}) {
+  const { organization } = useSession();
+  const [current, setCurrent] = useState(id);
+  const product = useQuery({
+    queryKey: ['products', 'one', current],
+    queryFn: () => catalogApi.product(current),
+  });
+  if (!product.data) return null;
+  return (
+    <ProductForm
+      key={current}
+      product={product.data}
+      baseCurrency={asCurrency(organization.baseCurrency)}
+      onSaved={onSaved}
+      onOpen={(other) => setCurrent(other.id)}
+      onClose={onClose}
+    />
   );
 }

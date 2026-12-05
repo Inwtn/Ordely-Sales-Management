@@ -3,7 +3,7 @@
 import type { OrderDto, PaymentMethodDto, ProductDto } from '@ordely/contracts';
 import { itemSubtotal } from '@ordely/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader, Panel } from '@/components/page-header';
@@ -16,7 +16,6 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { ChoiceGroup } from '@/components/ui/choice';
 import { useToast } from '@/components/ui/toast';
-import { customersApi } from '@/features/customers/api';
 import { LEFTOVERS_KEY, purchasingApi } from '@/features/purchasing/api';
 import { useSession } from '@/features/session/session-gate';
 import { ApiError } from '@/lib/api';
@@ -34,7 +33,7 @@ import {
   totalsOf,
 } from './form-values';
 import { acceptedMethods, amountIn, asCurrency } from './labels';
-import { CustomerPicker, ProductPicker } from './pickers';
+import { CustomerPicker, CustomerSheet, ProductPicker, ProductSheet } from './pickers';
 
 const errorMessage = (error: Error) =>
   error instanceof ApiError ? (error.fields[0]?.message ?? error.message) : error.message;
@@ -85,7 +84,8 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   const methods = acceptedMethods(organization.paymentMethods);
   const [method, setMethod] = useState<PaymentMethodDto>(() => methods[0]!.value);
   const [problem, setProblem] = useState<OrderProblem | null>(null);
-  const [whatsapp, setWhatsapp] = useState('');
+  // A folha aberta pelo lápis: a ficha do cliente ou o cadastro de um produto do pedido.
+  const [editing, setEditing] = useState<{ customer: string } | { product: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   // O item recém-adicionado sem preço recebe o cursor: é o próximo dado a informar.
   const [pricing, setPricing] = useState<string | null>(null);
@@ -133,6 +133,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
     const itemKey = crypto.randomUUID();
     const price = BigInt(product.suggestedPriceMinor ?? 0);
     if (price === 0n) setPricing(itemKey);
+    const listPriceMinor = product.suggestedPriceMinor ? price : null;
     setItems((current) => {
       const existing = current.find((item) => item.productId === product.id);
       if (existing) {
@@ -143,7 +144,7 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
       const added = { productId: product.id, name: product.name, sku: product.sku };
       return [
         ...current,
-        { ...added, key: itemKey, quantity: 1, unitPriceMinor: price, minimum: 1 },
+        { ...added, key: itemKey, quantity: 1, unitPriceMinor: price, listPriceMinor, minimum: 1 },
       ];
     });
   }
@@ -174,14 +175,25 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
   );
   const inOrder = new Map(items.map((item) => [item.productId, item.quantity]));
 
-  // O cliente criado na hora só tem o nome; o WhatsApp opcional deixa o "Enviar proposta" pronto.
-  const addWhatsapp = useMutation({
-    mutationFn: (value: string) => customersApi.update(customer!.id, { whatsapp: value }),
-    onSuccess: async (saved) => {
-      setCustomer((current) => (current ? { ...current, whatsapp: saved.whatsapp } : current));
-      await queryClient.invalidateQueries({ queryKey: ['customers'] });
-    },
-  });
+  /** O cadastro mudou: o item leva o nome novo, e um item ainda sem preço recebe o sugerido. */
+  function productSaved(product: ProductDto) {
+    const listPriceMinor = product.suggestedPriceMinor ? BigInt(product.suggestedPriceMinor) : null;
+    setItems((current) =>
+      current.map((item) =>
+        item.productId === product.id
+          ? {
+              ...item,
+              name: product.name,
+              sku: product.sku,
+              listPriceMinor,
+              ...(item.unitPriceMinor === 0n && listPriceMinor
+                ? { unitPriceMinor: listPriceMinor }
+                : {}),
+            }
+          : item,
+      ),
+    );
+  }
 
   const totals = totalsOf(items, discount);
 
@@ -269,34 +281,24 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
         <Panel title="Cliente">
           {customer ? (
             <div className="flex min-h-12 items-center justify-between gap-3">
-              <span className="truncate text-[16px] font-medium">{customer.name}</span>
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="truncate text-[16px] font-medium">{customer.name}</span>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Editar ${customer.name}`}
+                  onClick={() => setEditing({ customer: customer.id })}
+                >
+                  <Pencil size={16} aria-hidden />
+                </Button>
+              </span>
               <Button size="sm" onClick={() => change(setCustomer)(null)}>
                 Trocar
               </Button>
             </div>
           ) : (
-            <CustomerPicker defaultOpen={!order && !dirty} onPick={change(setCustomer)} />
+            <CustomerPicker onPick={change(setCustomer)} />
           )}
-          {customer && !order && !customer.whatsapp && !customer.phone ? (
-            <div className="pt-2">
-              <Field
-                label="WhatsApp (opcional)"
-                hint="Para enviar a proposta do pedido."
-                error={addWhatsapp.error?.message}
-              >
-                <Input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  value={whatsapp}
-                  onChange={(event) => setWhatsapp(event.target.value)}
-                  onBlur={() => {
-                    if (whatsapp.trim()) addWhatsapp.mutate(whatsapp.trim());
-                  }}
-                />
-              </Field>
-            </div>
-          ) : null}
           <FieldProblem message={errorAt('customer')} />
         </Panel>
 
@@ -306,9 +308,30 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
               {items.map((item) => (
                 <li key={item.key} className="py-3 first:pt-0">
                   <div className="mb-2 flex items-start justify-between gap-2">
-                    <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold leading-5">{item.name}</span>
-                      <span className="font-mono text-xs text-text-muted">{item.sku}</span>
+                    <span className="flex min-w-0 items-start gap-1">
+                      <span className="min-w-0">
+                        <span className="block text-[15px] font-semibold leading-5">
+                          {item.name}
+                        </span>
+                        <span className="text-xs text-text-muted">
+                          <span className="font-mono">{item.sku}</span>
+                          {item.listPriceMinor ? (
+                            <>
+                              {' · '}Preço de tabela{' '}
+                              <span className="font-mono">{amount(item.listPriceMinor)}</span>
+                            </>
+                          ) : null}
+                        </span>
+                      </span>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="-mt-1.5 shrink-0"
+                        aria-label={`Editar ${item.name}`}
+                        onClick={() => setEditing({ product: item.productId })}
+                      >
+                        <Pencil size={16} aria-hidden />
+                      </Button>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       <span className="font-mono text-[13px]">{amount(itemSubtotal(item))}</span>
@@ -322,15 +345,23 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
                       </Button>
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <QuantityStepper
-                      label={`Quantidade de ${item.name}`}
-                      value={item.quantity}
-                      min={item.minimum}
-                      max={9999}
-                      onChange={(quantity) => patchItem(item.key, { quantity })}
-                    />
-                    <div className="min-w-0 flex-1">
+                  <div className="flex items-end gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <span aria-hidden className="text-[13px] font-medium">
+                        Quantidade
+                      </span>
+                      <QuantityStepper
+                        label={`Quantidade de ${item.name}`}
+                        value={item.quantity}
+                        min={item.minimum}
+                        max={9999}
+                        onChange={(quantity) => patchItem(item.key, { quantity })}
+                      />
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span aria-hidden className="text-[13px] font-medium">
+                        Preço neste pedido
+                      </span>
                       <MoneyInput
                         label={`Preço de ${item.name}`}
                         currency={currency}
@@ -362,6 +393,28 @@ export function OrderForm({ order, start }: { order?: OrderDto; start?: OrderSta
           />
           <FieldProblem message={errorAt('items')} />
         </Panel>
+
+        {editing && 'customer' in editing ? (
+          <CustomerSheet
+            id={editing.customer}
+            onSaved={(saved) =>
+              setCustomer({
+                id: saved.id,
+                name: saved.name,
+                phone: saved.phone,
+                whatsapp: saved.whatsapp,
+              })
+            }
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+        {editing && 'product' in editing ? (
+          <ProductSheet
+            id={editing.product}
+            onSaved={productSaved}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
 
         <Panel title="Detalhes">
           <div className="flex flex-col gap-3">

@@ -65,6 +65,8 @@ export function DateField({
             mode="single"
             locale={ptBR}
             autoFocus
+            // Seis semanas em todo mês: a altura não muda e o calendário não pula de lado.
+            fixedWeeks
             selected={selected}
             defaultMonth={selected ?? limit}
             disabled={limit ? { after: limit } : []}

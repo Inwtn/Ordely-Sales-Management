@@ -30,15 +30,23 @@ test('do primeiro pedido ao pedido pago, com compra, entrega e cancelamento', as
 
   async function newOrder(customer: string, quantity: number, price: string, advance?: string) {
     await page.goto('/pedidos/novo');
-    await expect(page.getByRole('combobox', { name: 'Cliente' })).toBeFocused();
+    // Nenhum campo vem aberto: a pessoa escolhe por onde começar.
+    await expect(page.getByRole('combobox', { name: 'Cliente' })).toBeHidden();
+    await page.getByRole('button', { name: /^Cliente:/ }).click();
     await page.keyboard.type(customer);
     await page.getByRole('option', { name: `Criar “${customer}”` }).click();
+    // Criar abre o cadastro completo, já com o nome digitado.
+    await expect(sheet.getByLabel('Nome')).toHaveValue(customer);
+    await sheet.getByRole('button', { name: 'Salvar cliente' }).click();
+    await expect(page.getByRole('button', { name: 'Trocar' })).toBeVisible();
     await page.getByRole('button', { name: /^Adicionar produto/ }).click();
     await page.keyboard.type('Fone');
     const existing = page.getByRole('option', { name: /^Fone/ });
     const create = page.getByRole('option', { name: 'Criar “Fone”' });
     await expect(existing.or(create).first()).toBeVisible();
-    await ((await existing.count()) > 0 ? existing.first() : create).click();
+    const creating = (await existing.count()) === 0;
+    await (creating ? create : existing.first()).click();
+    if (creating) await sheet.getByRole('button', { name: 'Salvar', exact: true }).click();
     await page.getByLabel('Preço de Fone em BRL').fill(price);
     for (let i = 1; i < quantity; i += 1) {
       await page.getByRole('button', { name: 'Aumentar Quantidade de Fone' }).click();

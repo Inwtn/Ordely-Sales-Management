@@ -205,7 +205,6 @@ function SecondFactor({ onDone, onRestart }: { onDone: () => void; onRestart: ()
           <Input
             // A chave troca o campo ao alternar o tipo de código, limpando o preenchimento.
             key={backup ? 'backup' : 'totp'}
-            autoFocus
             autoComplete="one-time-code"
             inputMode={backup ? 'text' : 'numeric'}
             spellCheck={false}

@@ -205,10 +205,10 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **Field, Input / Textarea** | Rótulo acima, ajuda abaixo, erro substitui a ajuda. O erro vem pela prop `error` do `Field`, que marca o campo (`aria-invalid`) e o liga à mensagem (`aria-describedby`). Foco com contorno violeta; erro com contorno vermelho. Sem placeholder no lugar de rótulo. Num formulário longo, o erro aparece junto do campo e é repetido acima do botão de envio. |
 | **Select** | Toda lista suspensa (Radix Select). Nunca o `<select>` do navegador. |
 | **ChoiceGroup** | Até cinco opções à vista, com um toque (forma de pagamento, o que fazer com o valor pago). |
-| **DateField** | Calendário em português (`react-day-picker`). |
+| **DateField** | Calendário em português (`react-day-picker`), sempre com seis semanas: a altura não muda de um mês para outro e o calendário não troca de lado. |
 | **CheckRow** | Linha inteira marcável. |
 | **Disclosure** | Conteúdo opcional recolhido, com seta. |
-| **Combobox com criação** | Cliente, produto e categoria: um botão abre a lista com busca; a última opção é "Criar '{texto}'". Sobre Radix Popover e `cmdk`. Peça central da criação rápida de pedidos. |
+| **Combobox com criação** | Cliente, produto e categoria: um botão abre a lista com busca; a última opção é "Criar '{texto}'", que abre a folha de cadastro completa, com o nome já preenchido (05/12/2026). Sobre Radix Popover e `cmdk`. Peça central da criação rápida de pedidos. |
 | **MoneyInput** | Prefixo da moeda e entrada estilo caixa registradora (os dígitos entram pela direita: 1 → 0,01). Teclado numérico no mobile. |
 | **QuantityStepper** | − / campo / +, alvos de 44 px, aceita digitação direta. |
 | **RecordList** | Tabela no desktop, lista no celular. |
@@ -216,7 +216,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 | **Tile** | Quadro à esquerda da linha (§6). |
 | **Units** | Uma barra por unidade (§6). |
 | **StatusIndicator** | Ponto e rótulo, sem fundo (§6). |
-| **Sheet** | Painel inferior no celular e lateral no desktop, para ações rápidas. Cabeçalho com **um controle só**: fechar (X) ou, numa etapa interna, voltar. Rodapé só com ações, nunca com outro "fechar". |
+| **Sheet** | Painel inferior no celular e lateral no desktop, para ações rápidas. Cabeçalho com **um controle só**: fechar (X) ou, numa etapa interna, voltar. Rodapé só com ações, nunca com outro "fechar". Entra e sai esmaecendo (180 ms na entrada, 140 ms na saída), com 12 a 16 px de deslocamento vindo da borda onde fica; com movimento reduzido, só a opacidade. |
 | **ConfirmDialog** | `useConfirm()`: pergunta antes do que não se desfaz e antes de descartar alterações. Dois botões, o da ação repete o verbo. |
 | **Toast** | Confirmação de ação com "Desfazer" quando a reversão é segura. Canto inferior; acima da barra de navegação no mobile. Até três empilhados; some em 8 s, e espera enquanto o ponteiro ou o foco estão nele (WCAG 2.2.1). **Erro** (`notify(mensagem, 'error')`) fica até ser fechado e é anunciado na hora. |
 | **EmptyState** | Uma frase sobre o que aparece ali e uma ação primária. Sem ilustração. |
@@ -242,6 +242,7 @@ Seguem os tokens acima, em `apps/web/src/components/`. Componentes novos só qua
 - (04/12/2026) Endereços curtos: a ficha abre pelo número na loja (`/pedidos/41`, `/pedidos/41/editar`, `/clientes/7`, `/produtos/12`, `/compras/3`) e o link de pagamento é `/p/<código>`. Um link antigo, com o id, ainda abre a ficha e troca o endereço pelo número sem recarregar. Número que não existe na loja: "Não encontramos este endereço nesta loja", com o caminho de volta para a lista.
 
 ### Formulários
+- Nenhuma tela abre com um campo aberto ou com o cursor num campo: a pessoa toca no que quer preencher (05/12/2026). O cursor só se move em resposta a uma ação dela, como o preço do produto sem preço recém-adicionado.
 - Validação ao sair do campo e ao enviar, nunca a cada tecla.
 - Mensagens de erro dizem o que fazer ("Informe uma quantidade maior que zero"), não só o que está errado.
 - No mobile, o botão de envio fica fixo no rodapé e acima do teclado.
@@ -301,8 +302,8 @@ Objetivo: em 3 segundos, saber o que falta comprar, quanto e para quem.
 - Imprimir: versão de alto contraste, sem cor, agrupada, com caixas de marcação. CSV com os mesmos campos.
 
 ### Novo pedido
-- Uma tela só, sem passos. A escolha do cliente já vem aberta, o cursor vai para o preço do produto sem preço recém-adicionado e, no celular, a barra de navegação dá lugar ao rodapé com o total.
-- Cliente (combobox com criação; sem busca, quem comprou há pouco vem primeiro, e um cliente criado ali oferece o WhatsApp, opcional) → itens (produto com criação, quantidade, preço preenchido pelo sugerido e editável) → "Detalhes" sempre visíveis: desconto, previsão e observação (decidido em 28/11/2026, no lugar de recolhidos) → adiantamento opcional.
+- Uma tela só, sem passos. Nada vem aberto (05/12/2026): a pessoa toca na escolha do cliente. O cursor vai para o preço do produto sem preço recém-adicionado e, no celular, a barra de navegação dá lugar ao rodapé com o total.
+- Cliente (combobox com criação; sem busca, quem comprou há pouco vem primeiro; criar abre a folha do cadastro completo, e um lápis ao lado do nome escolhido abre a mesma folha para editar) → itens (produto com criação pela folha de cadastro e lápis ao lado do nome para editá-lo; abaixo do nome, o SKU e o preço de tabela; quantidade e "Preço neste pedido", preenchido pelo sugerido e editável só para este pedido) → "Detalhes" sempre visíveis: desconto, previsão e observação (decidido em 28/11/2026, no lugar de recolhidos) → adiantamento opcional.
 - Total fixo no rodapé, com o botão "Confirmar pedido". "Salvar rascunho" fica como ação secundária.
 - A busca de produto continua aberta depois de cada escolha, para adicionar vários (02/12/2026); um produto sem preço leva o cursor ao campo do preço, e a busca fecha; cada opção traz a foto, quantas unidades já estão no pedido e, para quem cuida de compras, a sobra. Ao escolher um produto com sobra: aviso inline "2 em sobra: dá para usar depois de salvar o pedido" (a sobra só se aloca a um pedido que já existe, §6.6). Forma de pagamento e tipo de desconto são `ChoiceGroup`, e ⌘ ou Ctrl com Enter confirma o pedido.
 
@@ -333,10 +334,16 @@ Pedido, cliente e produto seguem o mesmo desenho (aprovado em 30/11/2026): volta
 - Clientes: ver Fichas. Produtos: lista com a foto; o clique abre a ficha.
 
 ### Configurações
-- Três abas: **Loja** (organização, contato, vendas, mensagens, logo, pedidos do site (as chaves de API), e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
+- Quatro abas: **Loja** (organização, contato, vendas, mensagens, logo, pedidos do site (as chaves de API), e-mail que envia — só o Proprietário — e câmbio), **Equipe** (pessoas, convites e o que cada perfil faz), **Plano** (todos veem) e **Minha conta** (nome, senha e aparelhos). Cada perfil vê só as que alcança; quem não cuida da loja cai direto na própria conta.
 - Cada bloco salva o que é dele, com o botão no próprio bloco.
 - **Taxas de câmbio** (03/12/2026): uma linha por moeda com "1 USD", o nome e, na linha de apoio, a cotação em uso e a hora ("5,6539 (hoje, 16:21) · com margem: 5,8801"), ou "última usada" quando a moeda não tem cotação. Sem escolha salva, a origem aparece como Comercial, o padrão. À direita, a origem (Digitada, Comercial, Turismo — só as que existem para a moeda), o campo da taxa (Digitada) ou da margem em % (cotações) e "Salvar". No celular, os controles descem para a linha de baixo.
-- **Plano** (todos veem; só o Proprietário exporta): plano e situação, uso de pessoas e de pedidos do mês e o botão "Exportar meus dados". "Pedidos do site" fora do plano mostra o que falta, em vez de sumir.
+- **Plano** (`/configuracoes/plano`, 05/12/2026; a seção simples da aba Loja "não passava credibilidade para assinar", nas palavras do dono do projeto). De cima para baixo:
+  - **Meu plano**: uma folha com filetes, como o painel. À esquerda, o nome do plano em 28 px, a situação com um ponto colorido e uma frase com a data e o valor do que vem a seguir (teste até X e a primeira cobrança, próxima cobrança, atraso e quando a loja fica só para consulta, ou o acesso que resta depois de cancelar); "Cancelar assinatura" discreto, em vermelho, só para o Proprietário. À direita, pessoas e pedidos do mês com barra (violeta; no limite, âmbar; acima, vermelha).
+  - **Planos**: os três lado a lado numa folha só, com Mensal ou "Anual, 2 meses grátis" nas abas. Cada coluna tem nome, para quem é, o preço por mês em 32 px (no anual, o equivalente mensal e o total do ano), o botão e a lista do que inclui. Aqui o visto verde e o traço cinza são permitidos (exceção à regra de não usar ícone decorativo), com o texto "Inclui"/"Não inclui" para leitor de tela. O plano atual leva um filete violeta no alto e "Seu plano"; o Profissional, "Teste grátis de 14 dias" e o botão violeta. Quem não é Proprietário não vê botões e lê que só ele assina.
+  - **Como funciona a cobrança**: seis perguntas em duas colunas com filetes (onde pago, quando cobra, trocar e cancelar, pagamento que falha, percentual sobre vendas, os dados da loja).
+  - **Exportar meus dados**, só para o Proprietário.
+  - Assinar ou trocar abre uma folha com plano, período, valor e a data da primeira cobrança, e os passos até o Mercado Pago; "Continuar para o Mercado Pago" fica desligado enquanto a cobrança não está ativa, com a frase que explica. Cancelar abre uma folha que diz o que acontece, pergunta o motivo (opcional) e oferece "Manter assinatura" ao lado do botão destrutivo.
+  - A faixa de aviso do teste, do atraso e do limite de pedidos leva "Ver planos".
 - **Faixa de aviso** no topo do app: limite de pedidos perto ou passado, atraso, teste acabando e somente leitura. Informa e diz o que fazer; não bloqueia a leitura.
 - **Administração** (`/admin`, só quem cuida da plataforma, no menu da conta): lista das lojas com plano, situação e pessoas, e uma folha para editar. Não mostra pedidos, clientes nem valores.
 
