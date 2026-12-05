@@ -160,6 +160,27 @@ describe.skipIf(!databaseUrl)('authentication', () => {
     await createClient(context).get('/api/v1/me').set('Cookie', cookie.join('; ')).expect(401);
   });
 
+  it('lets an unused session expire after 7 days', async () => {
+    await signUp(context, 'ana@teste.dev');
+    const session = await context.prisma.session.findFirstOrThrow();
+    const days = (session.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+  });
+
+  it('ends a session 30 days after sign in, even while in use', async () => {
+    const client = await signUp(context, 'ana@teste.dev');
+    await client.get('/api/v1/me').expect(200);
+    const session = await context.prisma.session.findFirstOrThrow();
+    await context.prisma.session.update({
+      where: { id: session.id },
+      data: { createdAt: new Date(Date.now() - 31 * 86_400_000) },
+    });
+    const response = await client.get('/api/v1/me').expect(401);
+    expect(response.body.code).toBe('UNAUTHENTICATED');
+    expect(await context.prisma.session.count({ where: { id: session.id } })).toBe(0);
+  });
+
   it('resets the password and ends the other sessions', async () => {
     const client = await signUp(context, 'ana@teste.dev');
     await createClient(context)

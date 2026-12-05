@@ -24,7 +24,7 @@ import {
   PERMISSIONS,
   WEBHOOK,
 } from './access.js';
-import { AUTH, type Auth } from './auth.js';
+import { AUTH, type Auth, sessionOutlived } from './auth.js';
 import { loadAccess } from './subscription-access.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -60,6 +60,7 @@ export class SessionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(AUTH) private readonly auth: Auth,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -70,6 +71,14 @@ export class SessionGuard implements CanActivate {
       headers: fromNodeHeaders(request.headers),
       returnHeaders: true,
     });
+    // Limite absoluto: a sessão que passou do prazo some do banco, e a pessoa entra de novo.
+    if (result && sessionOutlived(new Date(result.session.createdAt))) {
+      await this.prisma.session.deleteMany({ where: { id: result.session.id } });
+      throw new UnauthorizedException({
+        code: 'UNAUTHENTICATED',
+        message: 'Sua sessão expirou. Entre de novo.',
+      });
+    }
     // Repassa a renovação do cookie quando a biblioteca estende a sessão.
     const cookies = headers?.getSetCookie() ?? [];
     if (cookies.length > 0) http.getResponse<Response>().append('Set-Cookie', cookies);

@@ -34,6 +34,15 @@ export const AUTH = Symbol('AUTH');
 
 const DAY_IN_SECONDS = 60 * 60 * 24;
 
+/** A sessão parada expira em 7 dias; o uso a renova, no máximo uma vez por dia. */
+export const SESSION_IDLE_DAYS = 7;
+/** Mesmo em uso, a sessão acaba 30 dias depois da entrada (o `SessionGuard` a apaga). */
+export const SESSION_MAX_DAYS = 30;
+
+export function sessionOutlived(createdAt: Date, now = new Date()): boolean {
+  return now.getTime() - createdAt.getTime() > SESSION_MAX_DAYS * DAY_IN_SECONDS * 1000;
+}
+
 export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
   return betterAuth({
     appName: 'Ordely',
@@ -138,7 +147,7 @@ export function createAuth(env: Env, prisma: PrismaService, mailer: Mailer) {
           }
         : {},
     session: {
-      expiresIn: 30 * DAY_IN_SECONDS,
+      expiresIn: SESSION_IDLE_DAYS * DAY_IN_SECONDS,
       updateAge: DAY_IN_SECONDS,
       additionalFields: {
         activeOrganizationId: { type: 'string', required: false, input: false },
