@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/session/session-gate';
 import { formatShortDate } from '@/lib/format';
@@ -13,6 +14,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysUntil = (iso: string) =>
   Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / DAY_MS));
 const days = (count: number) => (count === 1 ? '1 dia' : `${count} dias`);
+
+const plans = (
+  <Link href="/configuracoes/plano" className={buttonClass('secondary', 'sm')}>
+    Ver planos
+  </Link>
+);
 
 function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
@@ -63,7 +70,7 @@ export function SubscriptionNotice() {
   if (data.status === 'trialing' && data.trialEndsAt) {
     const left = daysUntil(data.trialEndsAt);
     return (
-      <Notice>
+      <Notice action={plans}>
         {left === 0 ? 'O teste termina hoje.' : `Faltam ${days(left)} do teste.`} Depois dele, a
         loja passa a só poder ser lida.
       </Notice>
@@ -71,7 +78,7 @@ export function SubscriptionNotice() {
   }
   if (data.status === 'past_due' && data.readOnlyFrom) {
     return (
-      <Notice>
+      <Notice action={plans}>
         O pagamento está atrasado. A loja passa a só poder ser lida em{' '}
         {formatShortDate(new Date(data.readOnlyFrom))}.
       </Notice>
@@ -80,7 +87,7 @@ export function SubscriptionNotice() {
   const { level, percent } = data.ordersLimit;
   if (level === 'blocked') {
     return (
-      <Notice>
+      <Notice action={plans}>
         A loja chegou ao limite de {data.limits.ordersPerMonth} pedidos por mês e não cria mais
         pedidos até o mês virar ou o plano mudar.
       </Notice>
@@ -88,7 +95,7 @@ export function SubscriptionNotice() {
   }
   if (level === 'over') {
     return (
-      <Notice>
+      <Notice action={plans}>
         A loja passou do limite de {data.limits.ordersPerMonth} pedidos por mês. Troque de plano:
         {data.ordersLimit.blockedFrom
           ? ` a criação de pedidos novos para em ${formatShortDate(new Date(data.ordersLimit.blockedFrom))}.`
@@ -98,7 +105,7 @@ export function SubscriptionNotice() {
   }
   if (level === 'warning') {
     return (
-      <Notice>
+      <Notice action={plans}>
         A loja usou {percent}% dos {data.limits.ordersPerMonth} pedidos do mês no plano{' '}
         {data.planName}.
       </Notice>

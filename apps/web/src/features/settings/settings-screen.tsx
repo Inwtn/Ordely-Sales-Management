@@ -9,7 +9,6 @@ import { IntegrationsSection } from './integrations-section';
 import { Section } from './section';
 import { OrganizationSection } from './organization-section';
 import { PaymentsSection } from './payments-section';
-import { PlanSection } from './plan-section';
 import { SettingsHeader } from './settings-header';
 import { LogoSection, StoreSections } from './store-sections';
 
@@ -26,7 +25,6 @@ export function SettingsScreen() {
           <StoreSections key={`dados-${organization.id}`} />
         </div>
         <div className="min-w-0">
-          <PlanSection />
           <LogoSection />
           {hasFeature('siteOrders') ? <IntegrationsSection /> : <SiteOrdersLocked />}
           {can('organization.own') ? <EmailSection /> : null}

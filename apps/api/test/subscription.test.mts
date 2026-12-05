@@ -231,11 +231,11 @@ describe.skipIf(!databaseUrl)('plans and subscription', () => {
 
   it('warns at 80% of the orders, asks for a plan at the limit and stops seven days later', async () => {
     await plan('essential');
-    const customer = await ordersThisMonth(80);
+    const customer = await ordersThisMonth(120);
     expect((await subscription()).ordersLimit).toMatchObject({ level: 'warning', percent: 80 });
-    expect((await subscription()).usage.ordersThisMonth).toBe(80);
+    expect((await subscription()).usage.ordersThisMonth).toBe(120);
 
-    await ordersThisMonth(20);
+    await ordersThisMonth(30);
     expect((await subscription()).ordersLimit.level).toBe('over');
     // Passou do limite: ainda cria, e o relógio dos sete dias começa a contar.
     await newOrder(ana, customer).then((response) => expect(response.status).toBe(201));
